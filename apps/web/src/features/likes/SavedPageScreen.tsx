@@ -1,7 +1,7 @@
 import { ukPublic as uk } from "@opika/i18n/public";
 import { Container } from "../../ui/Container";
 import { Heading } from "../../ui/Heading";
-import { SiteFooter } from "../chrome/SiteFooter";
+import { PublicSiteFooter } from "../chrome/PublicSiteFooter";
 import { SiteHeader } from "../chrome/SiteHeader";
 import { SavedCards } from "./SavedCards";
 
@@ -33,7 +33,7 @@ export function SavedPageScreen({ kabinetSignedIn = false }: SavedPageScreenProp
           }
         />
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

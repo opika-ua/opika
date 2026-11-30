@@ -32,7 +32,10 @@ import type { PhotoUploads } from "../photo-uploads";
 import { shelterCropAttemptKey, shelterUploadAttemptKey, shelterUploadKey } from "../rate-limits";
 import { actorOf, kabinetAnimalViewFor, type OwnErrors, owned } from "./animals";
 
-export type PhotoDeps = Pick<KabinetContext, "db" | "now" | "newId" | "photoUploads">;
+export type PhotoDeps = Pick<
+  KabinetContext,
+  "db" | "now" | "newId" | "photoUploads" | "showcaseChanged"
+>;
 
 type CasErrors = OwnErrors & ORPCErrorConstructorMap<{ CONFLICT: typeof apiErrors.CONFLICT }>;
 
@@ -85,14 +88,14 @@ const afterPhotoChange = (animal: Animal, photos: readonly AnimalPhoto[], now: D
  * writes nothing and the caller re-plans. The same statement drops a leaving photo's source row
  * and records `source`'s (crop frame).
  */
-const writePhotos = (
+const writePhotos = async (
   deps: PhotoDeps,
   scope: ShelterWriteScope,
   read: Animal,
   next: Animal,
   source: PhotoSourceChange = { kind: "none" },
-) =>
-  kabinetAnimalRepo(deps.db).writePhotosIf(
+) => {
+  const result = await kabinetAnimalRepo(deps.db).writePhotosIf(
     read.id,
     { next: next.photos, expected: read.photos },
     { next: next.listing, expected: read.listing },
@@ -100,6 +103,10 @@ const writePhotos = (
     photosLine(deps, scope, read),
     source,
   );
+  // The «Уже вдома» page lists only adopted animals with a photo: a committed change can add or drop one.
+  if (result.kind === "ok" && read.listing.kind === "adopted") deps.showcaseChanged?.();
+  return result;
+};
 
 type UploadsOn = Extract<PhotoUploads, { kind: "on" }>;
 type UploadErrors = ORPCErrorConstructorMap<{

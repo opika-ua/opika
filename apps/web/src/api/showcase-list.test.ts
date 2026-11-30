@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { anonymousRouterClient } from "./server-client";
 import { createTestHarness, type TestHarness } from "./test-harness";
 
-/** `showcase.list`, the «Вже вдома» page's one read (owner, 2026-11-30). */
+/** `showcase.list`, the «Уже вдома» page's one read (owner, 2026-11-30). */
 
 let h: TestHarness;
 let cityId: CityId;
@@ -71,7 +71,7 @@ describe("showcase.list", () => {
     expect(result.indexable).toBe(false);
     expect(result.animals).toEqual([
       expect.objectContaining({
-        shelter: { id: shelterId, displayName: "Притулок Тест" },
+        shelter: { id: shelterId, displayName: "Притулок Тест", verification: "verified" },
         cityId,
         adoptedMonth: { year: 2026, month: 12 },
       }),

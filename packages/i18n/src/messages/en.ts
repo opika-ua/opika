@@ -2355,4 +2355,17 @@ export const en = {
     seoDescription:
       "Shelters and volunteer initiatives that have listed animals on {site}. I check each one by hand. You write to them directly.",
   },
+
+  // --- The «Already home» page (/uzhe-vdoma) ---
+  showcase: {
+    heading: "Already home",
+    footerLink: "Already home",
+    seoTitle: "Already home: animals that found a family",
+    seoDescription:
+      "Animals that were on {site} and now live with their families: photos, names, shelters and the month they went home. Shelters decide who is shown here.",
+    intro:
+      "These animals were on {site} and now live with their families. Shelters decide who is shown here.",
+    homeSince: "Home since {month}",
+    more: "Who else is looking for a home →",
+  },
 } as const;

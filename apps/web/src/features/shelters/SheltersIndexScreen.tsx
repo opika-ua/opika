@@ -5,7 +5,7 @@ import { WORDMARK } from "../../brand";
 import { Container, Section } from "../../ui/Container";
 import { Heading } from "../../ui/Heading";
 import { TextLink } from "../../ui/TextLink";
-import { SiteFooter } from "../chrome/SiteFooter";
+import { PublicSiteFooter } from "../chrome/PublicSiteFooter";
 import { SiteHeader } from "../chrome/SiteHeader";
 import { ShelterLogoAvatar } from "./ShelterLogoAvatar";
 import { shelterPagePath } from "./shelter-url";
@@ -34,7 +34,7 @@ export function SheltersIndexScreen({
           <CityGroup key={group.cityId} group={group} />
         ))}
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

@@ -73,7 +73,7 @@ import type { KabinetContext } from "../context";
 import { recordFunnelStep, shelterStageOf } from "./shelter-stage";
 import { textAfterEdit } from "./text-after-edit";
 
-export type AnimalDeps = Pick<KabinetContext, "db" | "now" | "newId">;
+export type AnimalDeps = Pick<KabinetContext, "db" | "now" | "newId" | "showcaseChanged">;
 
 export type OwnErrors = ORPCErrorConstructorMap<{
   NOT_FOUND: typeof apiErrors.NOT_FOUND;
@@ -804,6 +804,8 @@ export async function animalsTransition(
   if (publishing !== null) {
     await recordFunnelStep(deps, publishing.registration, "first_published", scope.shelterId);
   }
+  // The two moves that put an animal on the «Уже вдома» page or take it off.
+  if (move.type === "adopt" || move.type === "set_showcase") deps.showcaseChanged?.();
   return kabinetAnimalViewFor(deps, scope, next);
 }
 

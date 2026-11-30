@@ -42,6 +42,7 @@ export function RateLimitedScreen() {
           </a>
         </Panel>
       </Container>
+      {/* The plain footer: this screen is prerendered, and the «Уже вдома» check would read the database at build. */}
       <SiteFooter />
     </div>
   );

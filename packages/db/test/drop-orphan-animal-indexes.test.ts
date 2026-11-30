@@ -118,7 +118,7 @@ describe("0021 drop orphan animal indexes", () => {
     await applyMigration(TAG);
     await applyMigration(TAG);
     await resetTo(null);
-    // Every migration: 0034 adds the «Вже вдома» page's index on top.
+    // Every migration: 0034 adds the «Уже вдома» page's index on top.
     expect(await animalIndexes()).toEqual(
       [...EXPECTED_ANIMAL_INDEXES, "animals_showcase_idx"].sort(),
     );

@@ -1,12 +1,16 @@
 import {
   type AnimalId,
+  type AnimalListingState,
   type AnimalPhoto,
   type AnimalSpecies,
   type CityId,
   clampGalleryPage,
   galleryPageCount,
   maxNavigablePage,
+  type PublicListingLabel,
+  publicListingBasisOfColumns,
   type ShelterId,
+  type VerificationStatus,
 } from "@opika/domain";
 import { and, asc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { Database } from "../client";
@@ -16,14 +20,21 @@ import { shelters } from "../schema/shelters";
 import { type CardCity, cardCityColumns, cardCityIdSql, toCardCity } from "./card-places";
 import { listedShelterCondition } from "./feed-predicate";
 
-/** One card of the «Вже вдома» page: the adoption instant stays here, the handler sends the month. */
+/** One card of the «Уже вдома» page: the listing stays here, the handler sends the month and the link. */
 export type ShowcaseRow = {
   readonly id: AnimalId;
   readonly name: string;
   readonly species: AnimalSpecies;
   readonly primaryPhoto: AnimalPhoto;
-  readonly adoptedAt: Date;
-  readonly shelter: { readonly id: ShelterId; readonly displayName: string };
+  readonly listing: Extract<AnimalListingState, { kind: "adopted" }>;
+  /** Whether the card was ever public: the animal's own «Уже вдома» page needs it. */
+  readonly everServedAt: Date | null;
+  readonly shelter: {
+    readonly id: ShelterId;
+    readonly displayName: string;
+    /** As on the gallery card: an early-listed shelter is labelled wherever it shows. */
+    readonly verification: PublicListingLabel;
+  };
   readonly cityId: CityId;
   readonly city: CardCity | null;
 };
@@ -63,8 +74,11 @@ export function showcaseRepo(db: Database) {
         species: animals.species,
         photos: animals.photos,
         listing: animals.listing,
+        everServedAt: animals.everServedAt,
         shelterId: shelters.id,
         shelterName: shelters.displayName,
+        shelterStatus: shelters.verificationStatus,
+        shelterEarlyListingSince: shelters.earlyListingSince,
         cityId: cardCityIdSql,
         city: cardCityColumns,
         total: sql<number>`count(*) OVER()`.mapWith(Number),
@@ -102,8 +116,19 @@ export function showcaseRepo(db: Database) {
       return {
         rows: rows.flatMap((row) => {
           const [photo] = row.photos;
-          // The predicate guarantees both; a row without them is skipped, never sent half-built.
-          if (photo === undefined || row.listing.kind !== "adopted" || row.cityId === null)
+          const basis = publicListingBasisOfColumns(
+            row.shelterStatus as VerificationStatus,
+            row.shelterEarlyListingSince,
+            opts.now,
+          );
+          const label = basis === "not_listed" ? null : basis;
+          // The predicate guarantees all four; a row without one is skipped, never sent half-built.
+          if (
+            photo === undefined ||
+            row.listing.kind !== "adopted" ||
+            row.cityId === null ||
+            label === null
+          )
             return [];
           return [
             {
@@ -111,8 +136,9 @@ export function showcaseRepo(db: Database) {
               name: row.name,
               species: row.species,
               primaryPhoto: photo,
-              adoptedAt: row.listing.adoptedAt,
-              shelter: { id: row.shelterId, displayName: row.shelterName },
+              listing: row.listing,
+              everServedAt: row.everServedAt,
+              shelter: { id: row.shelterId, displayName: row.shelterName, verification: label },
               cityId: row.cityId as CityId,
               city: row.city ? toCardCity(row.city) : null,
             },

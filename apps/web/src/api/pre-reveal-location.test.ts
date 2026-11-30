@@ -116,7 +116,7 @@ describe("served pre-reveal responses carry the city only (EM-Q10)", () => {
     const listed = await h.call("shelters.listed", {});
     expectCityOnly("shelters.listed", listed);
     expect((listed.body as { items: unknown[] }).items).toHaveLength(1);
-    // A fostered animal on the «Вже вдома» page: its card names the foster city only.
+    // A fostered animal on the «Уже вдома» page: its card names the foster city only.
     const adoptedAt = new Date("2026-11-01T00:00:00.000Z");
     const home = makeAnimal({
       shelterId: shelter.id,

@@ -345,7 +345,7 @@ describe("what puts an animal on the site", () => {
   });
 });
 
-describe("the «Вже вдома» showcase (owner, 2026-11-30)", () => {
+describe("the «Уже вдома» showcase (owner, 2026-11-30)", () => {
   const T2 = new Date("2026-07-01T00:00:00.000Z");
   const shown = (since: Date): AnimalListingState => ({
     kind: "adopted",

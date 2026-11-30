@@ -23,7 +23,7 @@ import {
   truncateAll,
 } from "../src/test-utils/index";
 
-/** The «Вже вдома» page's query (owner, 2026-11-30): who is on it, in what order, and the column. */
+/** The «Уже вдома» page's query (owner, 2026-11-30): who is on it, in what order, and the column. */
 
 let db: Awaited<ReturnType<typeof setupTestDatabase>>["db"];
 let cleanup: () => Promise<void>;
@@ -121,8 +121,8 @@ describe("showcaseRepo.list", () => {
       expect.objectContaining({
         id,
         primaryPhoto: expect.objectContaining({ storageKey: expect.stringContaining(id) }),
-        adoptedAt: daysBefore(3),
-        shelter: { id: verified, displayName: "Притулок Тест" },
+        listing: shown(daysBefore(3)),
+        shelter: { id: verified, displayName: "Притулок Тест", verification: "verified" },
         cityId,
         city: expect.objectContaining({ id: cityId }),
       }),
@@ -151,7 +151,10 @@ describe("showcaseRepo.list", () => {
     const pending = await shelter({ verification: PENDING });
     const inEarly = await adopted(early, shown(daysBefore(1)));
     for (const out of [lapsed, paused, pending]) await adopted(out, shown(daysBefore(1)));
-    expect((await list()).rows.map((row) => row.id)).toEqual([inEarly]);
+    const rows = (await list()).rows;
+    expect(rows.map((row) => row.id)).toEqual([inEarly]);
+    // The gallery's gate, so the gallery's label: «на перевірці» wherever it shows.
+    expect(rows[0]?.shelter.verification).toBe("listed_before_verification");
   });
 
   it("orders newest shown first, then by id, on numbered pages clamped to the last one", async () => {

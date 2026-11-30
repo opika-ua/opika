@@ -17,6 +17,7 @@ describe("buildSitemapEntries", () => {
         animals,
         cities,
         speciesCounts: species,
+        showcaseIndexable: async () => false,
         photoBaseUrl: undefined,
       }),
     ).toEqual([]);
@@ -24,6 +25,24 @@ describe("buildSitemapEntries", () => {
     expect(cities).not.toHaveBeenCalled();
     expect(species).not.toHaveBeenCalled();
   });
+
+  // Owner, 2026-11-30: noindex and out of the sitemap until the page shows its fifth animal.
+  it.each([
+    [false, false],
+    [true, true],
+  ])(
+    "lists /uzhe-vdoma exactly when showcase.list says indexable (%s)",
+    async (indexable, listed) => {
+      const entries = await buildSitemapEntries(true, {
+        animals: async () => [],
+        cities: async () => [],
+        speciesCounts,
+        showcaseIndexable: async () => indexable,
+        photoBaseUrl: undefined,
+      });
+      expect(entries.some((entry) => entry.url === `${SITE_ORIGIN}/uzhe-vdoma`)).toBe(listed);
+    },
+  );
 
   it("lists exactly the cities with a page, each with its newest indexable animal's update (SEO B3)", async () => {
     const kyivAt = new Date("2026-11-17T08:00:00.000Z");
@@ -35,6 +54,7 @@ describe("buildSitemapEntries", () => {
         { slug: "lviv", lastModified: lvivAt },
       ],
       speciesCounts,
+      showcaseIndexable: async () => false,
       photoBaseUrl: undefined,
     });
     const cityEntries = entries.filter((entry) => entry.url.includes("/tvaryny/misto/"));
@@ -54,6 +74,7 @@ describe("buildSitemapEntries", () => {
         animals,
         cities: async () => [],
         speciesCounts,
+        showcaseIndexable: async () => false,
         photoBaseUrl: undefined,
       })
     ).map((e) => e.url);
@@ -71,6 +92,7 @@ describe("buildSitemapEntries", () => {
         animals: async () => [],
         cities: async () => [],
         speciesCounts,
+        showcaseIndexable: async () => false,
         photoBaseUrl: undefined,
       })
     ).map((e) => e.url);
@@ -84,6 +106,7 @@ describe("buildSitemapEntries", () => {
           animals: async () => animals,
           cities: async () => [],
           speciesCounts,
+          showcaseIndexable: async () => false,
           photoBaseUrl: undefined,
         })
       ).map((e) => e.url);
@@ -105,6 +128,7 @@ describe("buildSitemapEntries", () => {
       animals: async () => items,
       cities: async () => [{ slug: "kyiv", lastModified: new Date() }],
       speciesCounts: async () => ({ dog: 10, cat: 10 }),
+      showcaseIndexable: async () => false,
       photoBaseUrl: undefined,
     });
     expect(out).toHaveLength(SITEMAP_URL_LIMIT);
@@ -118,6 +142,7 @@ describe("buildSitemapEntries", () => {
       animals: async () => [],
       cities: async () => [],
       speciesCounts: async () => ({ dog: 10, cat: 9 }),
+      showcaseIndexable: async () => false,
       photoBaseUrl: undefined,
     });
     expect(entries.filter((entry) => entry.url.includes("/tvaryny/vyd/"))).toEqual([
@@ -141,6 +166,7 @@ describe("buildSitemapEntries", () => {
       ],
       cities: async () => [{ slug: "kyiv", lastModified: new Date("2026-11-17T08:00:00.000Z") }],
       speciesCounts: async () => ({ dog: 10, cat: 0 }),
+      showcaseIndexable: async () => false,
       photoBaseUrl: PHOTO_BASE,
     });
     const withImages = entries.filter((entry) => "images" in entry);
@@ -164,6 +190,7 @@ describe("buildSitemapEntries", () => {
       ],
       cities: async () => [],
       speciesCounts,
+      showcaseIndexable: async () => false,
       photoBaseUrl: undefined,
     });
     expect(entries.some((entry) => "images" in entry)).toBe(false);
@@ -180,6 +207,7 @@ describe("buildSitemapEntries", () => {
       ],
       cities: async () => [{ slug: "kyiv", lastModified: kyivAt }],
       speciesCounts: async () => ({ dog: 10, cat: 0 }),
+      showcaseIndexable: async () => false,
       photoBaseUrl: PHOTO_BASE,
     });
     // The list today's code (before the images) produces for this source, in its order.

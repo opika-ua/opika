@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Container } from "../../ui/Container";
 import { Heading } from "../../ui/Heading";
-import { SiteFooter } from "./SiteFooter";
+import { PublicSiteFooter } from "./PublicSiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
 /**
@@ -41,7 +41,7 @@ export function ContentPageLayout({
           {children}
         </div>
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

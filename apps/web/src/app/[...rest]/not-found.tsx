@@ -2,7 +2,7 @@ import { ukPublic as uk } from "@opika/i18n/public";
 import type { Metadata } from "next";
 import { GALLERY_PATH } from "../../features/chrome/gallery-path";
 import { kabinetSessionCookiePresent } from "../../features/chrome/kabinet-signed-in";
-import { SiteFooter } from "../../features/chrome/SiteFooter";
+import { PublicSiteFooter } from "../../features/chrome/PublicSiteFooter";
 import { SiteHeader } from "../../features/chrome/SiteHeader";
 import { LinkButton } from "../../ui/Button";
 import { Container } from "../../ui/Container";
@@ -40,7 +40,7 @@ export default async function NotFound() {
           </LinkButton>
         </Panel>
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

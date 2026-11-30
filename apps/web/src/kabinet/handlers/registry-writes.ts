@@ -45,6 +45,7 @@ import { ORPCError, type ORPCErrorConstructorMap } from "@orpc/server";
 import { handOver } from "../notify/hand-over";
 import { withEvidenceOnFile } from "./evidence-on-file";
 import { loadShelterOr404, type RegistryDeps, registryShelterView } from "./registry-reads";
+import { changesShowcaseGate } from "./showcase-gate";
 import { optionalTextAfterEdit } from "./text-after-edit";
 
 type E<K extends keyof typeof apiErrors> = ORPCErrorConstructorMap<
@@ -80,7 +81,10 @@ export async function writePlanned(
     now: deps.now,
   });
   // A lost race recorded no history, so there is nothing to tell anyone.
-  if (result.kind === "ok") handOver(deps.notify, shelter, lines);
+  if (result.kind === "ok") {
+    handOver(deps.notify, shelter, lines);
+    if (changesShowcaseGate(plan.changes)) deps.showcaseChanged?.();
+  }
   return result.kind;
 }
 

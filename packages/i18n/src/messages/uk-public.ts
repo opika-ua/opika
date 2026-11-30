@@ -1155,4 +1155,19 @@ export const ukPublic = {
     seoDescription:
       "Притулки й волонтерські ініціативи, які розмістили тварин на {site}. Кожну я перевіряю вручну. Пишете їм напряму.",
   },
+  /** The «Уже вдома» page (/uzhe-vdoma), owner-approved 2026-11-30. */
+  showcase: {
+    heading: "Уже вдома",
+    /** The site footer's link, shown while the page has an animal. */
+    footerLink: "Уже вдома",
+    seoTitle: "Уже вдома: тварини, які знайшли родину",
+    seoDescription:
+      "Тварини, які були на {site} і вже живуть у своїх родинах: фото, імена, притулки й місяць, коли вони поїхали додому. Кого тут показати, вирішують притулки.",
+    intro:
+      "Ці тварини були на {site} і вже живуть у своїх родинах. Кого тут показати, вирішують притулки.",
+    /** `{month}` is the month and year in the genitive, «листопада 2026», never the day. */
+    homeSince: "Удома з {month}",
+    /** Below the grid, to the gallery: the page is no dead end (owner, 2026-11-30). */
+    more: "Хто ще шукає дім →",
+  },
 } as const;

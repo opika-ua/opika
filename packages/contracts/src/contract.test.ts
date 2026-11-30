@@ -27,7 +27,7 @@ describe("the contract surface", () => {
     // (the filter selectors' counts) after that. Nationwide N3 replaced the whole-settlement-list
     // procedure (which no page may ship) with `cities.byIds` and `cities.resolveTokens`,
     // and added `regions.list` (the 27 oblasts, from a constant). `showcase.list` is the
-    // «Вже вдома» page (owner, 2026-11-30).
+    // «Уже вдома» page (owner, 2026-11-30).
     expect([...procedurePaths(contract)].sort()).toEqual([
       "animals.byId",
       "animals.cardsByIds",
