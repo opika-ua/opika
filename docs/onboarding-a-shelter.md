@@ -402,7 +402,9 @@ SELECT count(*) FROM "animals" WHERE "listing_kind" = 'adopted' AND "listing"->'
 ```
 
 Expected: `UPDATE 0` or a small number (adoptions in the gap), then `0`. It never touches a row
-that has a showcase, so a shelter's «hidden» stays hidden.
+that has a showcase, so a shelter's «hidden» stays hidden. Until it runs, a gap row can't be
+written (a photo change or a showcase toggle answers 500, nothing is written), so run it right
+after the deploy, and before the kabinet's showcase toggle ships.
 
 ## Removing the demo corpus (once, after the first real shelter)
 

@@ -8,7 +8,7 @@ import {
   maxNavigablePage,
   type ShelterId,
 } from "@opika/domain";
-import { and, asc, desc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { Database } from "../client";
 import { animals } from "../schema/animals";
 import { cities } from "../schema/cities";
@@ -73,7 +73,8 @@ export function showcaseRepo(db: Database) {
       .innerJoin(shelters, eq(shelters.id, animals.shelterId))
       .leftJoin(cities, sql`${cities.id} = ${cardCityIdSql}`)
       .where(where)
-      .orderBy(desc(animals.showcaseSince), asc(animals.id))
+      // NULLS LAST as in `animals_showcase_idx`, so the index gives the order with no Sort.
+      .orderBy(sql`${animals.showcaseSince} DESC NULLS LAST`, asc(animals.id))
       .limit(pageSize)
       .offset((page - 1) * pageSize);
 

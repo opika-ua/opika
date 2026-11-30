@@ -469,11 +469,8 @@ export const KabinetListingEventInputSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("publish") }),
   z.strictObject({ type: z.literal("reserve") }),
   z.strictObject({ type: z.literal("release") }),
-  /**
-   * Absent reads as "shown", the checkbox's default, so a kabinet tab opened before this field
-   * existed doesn't get BAD_REQUEST on «Так, удома» (owner, 2026-11-30).
-   * TODO(2026-11-30): make `showcase` required in the next release.
-   */
+  /** Absent is "shown" (the checkbox's default), so a tab from before the field isn't refused. */
+  // TODO(2026-11-30): make `showcase` required in the next release (owner).
   z.strictObject({ type: z.literal("adopt"), showcase: ShowcaseChoiceSchema.optional() }),
   z.strictObject({ type: z.literal("withdraw"), reason: WithdrawalReasonInputSchema }),
   z.strictObject({ type: z.literal("restore_to_draft") }),

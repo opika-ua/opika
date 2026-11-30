@@ -472,7 +472,7 @@ describe("the «Вже вдома» showcase through the kabinet (owner, 2026-11
     expect((await linesOf(animal.id)).map((line) => line.kind)).toEqual(["animal_listing_changed"]);
   });
 
-  it("hides and shows an adopted card with no history line, and a repeat writes nothing", async () => {
+  it("hides and shows an adopted card with no history line, and a repeat keeps the state", async () => {
     const animal = await animalAt("adopted");
     const show = await transition(animal.id, { type: "set_showcase", showcase: "shown" });
     expect(show.status, JSON.stringify(show.body)).toBe(200);

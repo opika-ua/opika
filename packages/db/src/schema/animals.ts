@@ -96,10 +96,8 @@ export const animals = pgTable(
      */
     lastConfirmedAt: timestamp("last_confirmed_at", { withTimezone: true }),
     /**
-     * Derived from `showcaseAnchorOf(listing)` at write time: when an adopted animal was last put
-     * on the «Вже вдома» page, the page's ordering key. Null means not on it; only an adopted row
-     * may have one (`animals_showcase_since_check`). Never in any view: it can be the adoption
-     * instant, and the page says the month only.
+     * `showcaseAnchorOf(listing)`: the «Вже вдома» page's order, null when off it. In no view: it
+     * can be the exact adoption instant, and the page says the month only.
      */
     showcaseSince: timestamp("showcase_since", { withTimezone: true }),
     /**
