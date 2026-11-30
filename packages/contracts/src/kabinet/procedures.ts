@@ -39,6 +39,7 @@ import {
   ShelterDisplayNameInputSchema,
   ShelterIdSchema,
   ShelterLegalEntitySchema,
+  ShowcaseChoiceSchema,
   SizeBucketSchema,
   TEMPERAMENT_CUSTOM_MAX_CHARACTERS,
   TemperamentSchema,
@@ -468,9 +469,13 @@ export const KabinetListingEventInputSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("publish") }),
   z.strictObject({ type: z.literal("reserve") }),
   z.strictObject({ type: z.literal("release") }),
-  z.strictObject({ type: z.literal("adopt") }),
+  /** Absent is "shown" (the checkbox's default), so a tab from before the field isn't refused. */
+  // TODO(2026-11-30): make `showcase` required in the next release (owner).
+  z.strictObject({ type: z.literal("adopt"), showcase: ShowcaseChoiceSchema.optional() }),
   z.strictObject({ type: z.literal("withdraw"), reason: WithdrawalReasonInputSchema }),
   z.strictObject({ type: z.literal("restore_to_draft") }),
+  /** Adopted cards only: on or off the «Вже вдома» page. */
+  z.strictObject({ type: z.literal("set_showcase"), showcase: ShowcaseChoiceSchema }),
 ]);
 
 /**

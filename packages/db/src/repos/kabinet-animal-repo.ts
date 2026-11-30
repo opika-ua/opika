@@ -12,6 +12,7 @@ import {
   type ListingKind,
   type ShelterHistoryEntry,
   type ShelterId,
+  showcaseAnchorOf,
   waitAnchorOf,
 } from "@opika/domain";
 import { and, desc, eq, inArray, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
@@ -40,7 +41,7 @@ export type AnimalHistoryRow<K extends ShelterHistoryEntry["kind"]> = {
  */
 export type ListingMoveHistory =
   | { kind: "recorded"; row: AnimalHistoryRow<"animal_listing_changed"> }
-  | { kind: "not_recorded"; because: "confirmation" };
+  | { kind: "not_recorded"; because: "confirmation" | "showcase" };
 
 type WriteCte = Parameters<Database["with"]>[number];
 
@@ -388,6 +389,7 @@ export function kabinetAnimalRepo(db: Database) {
           listingKind: next.kind,
           waitAnchorAt: waitAnchorOf(next),
           lastConfirmedAt: confirmationAnchorOf(next),
+          showcaseSince: showcaseAnchorOf(next),
           // Filled in on the first publish, never cleared by any later move.
           firstPublishedAt: sql`COALESCE(${animals.firstPublishedAt}, ${
             next.kind === "published" || next.kind === "reserved"
@@ -452,6 +454,7 @@ export function kabinetAnimalRepo(db: Database) {
           lastUpdatedAt,
           listing: listing.next,
           lastConfirmedAt: confirmationAnchorOf(listing.next),
+          showcaseSince: showcaseAnchorOf(listing.next),
         })
         .where(
           and(

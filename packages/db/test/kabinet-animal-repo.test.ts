@@ -521,7 +521,11 @@ describe("kabinetAnimalRepo.listPage, countsByKind and staleCount (K2)", () => {
     const draft = await add({ lastUpdatedAt: edited(3), listing: { kind: "draft" } });
     const adopted = await add({
       lastUpdatedAt: edited(4),
-      listing: { kind: "adopted", adoptedAt: new Date("2026-01-01T00:00:00.000Z") },
+      listing: {
+        kind: "adopted",
+        adoptedAt: new Date("2026-01-01T00:00:00.000Z"),
+        showcase: { kind: "hidden" },
+      },
     });
     const withdrawn = await add({
       lastUpdatedAt: edited(5),

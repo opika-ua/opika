@@ -29,7 +29,11 @@ const ago = (ms: number) => new Date(NOW.getTime() - ms);
 const PHOTO = { storageKey: "animals/home/one", width: 800, height: 1000, alt: null };
 const UNKNOWN_ID = "99999999-9999-4999-8999-999999999999";
 
-const adopted = (at: Date): AnimalListingState => ({ kind: "adopted", adoptedAt: at });
+const adopted = (at: Date): AnimalListingState => ({
+  kind: "adopted",
+  adoptedAt: at,
+  showcase: { kind: "hidden" },
+});
 
 async function seed(animalOverrides: AnimalFixtureOverrides, verification?: ShelterVerification) {
   const city = makeCity();

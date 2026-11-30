@@ -1033,7 +1033,14 @@ describe("a photo change on a visible card moves the confirmation date (RH-B7)",
 
   it.each([
     ["draft", { kind: "draft" }],
-    ["adopted", { kind: "adopted", adoptedAt: new Date("2026-09-01T00:00:00.000Z") }],
+    [
+      "adopted",
+      {
+        kind: "adopted",
+        adoptedAt: new Date("2026-09-01T00:00:00.000Z"),
+        showcase: { kind: "hidden" },
+      },
+    ],
   ] as const)("on a %s card the listing stays exactly as it was", async (_kind, listing) => {
     const target = await animal({ photos: [photo(1)], listing });
     const result = await call(

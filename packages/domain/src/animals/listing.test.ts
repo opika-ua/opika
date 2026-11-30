@@ -5,6 +5,8 @@ import {
   confirmationAnchorOf,
   DISCOVERABLE_LISTING_KINDS,
   isDiscoverable,
+  showcaseAnchorOf,
+  showcaseMonthOf,
   waitAnchorOf,
 } from "./listing";
 
@@ -16,7 +18,7 @@ const states: readonly AnimalListingState[] = [
   { kind: "draft" },
   { kind: "published", publishedAt: AT, confirmedAt: AT, undoable: null },
   { kind: "reserved", since: AT, publishedAt: LONG_AGO, confirmedAt: LONG_AGO, undoable: null },
-  { kind: "adopted", adoptedAt: AT },
+  { kind: "adopted", adoptedAt: AT, showcase: { kind: "hidden" } },
   { kind: "withdrawn", withdrawnAt: AT, reason: { code: "deceased", note: null } },
 ];
 
@@ -208,5 +210,31 @@ describe("withdrawal reason", () => {
         reason: { code: "other", note: "" },
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("the «Вже вдома» showcase", () => {
+  it("anchors only a shown adoption, at its since", () => {
+    const shownAdoption: AnimalListingState = {
+      kind: "adopted",
+      adoptedAt: LONG_AGO,
+      showcase: { kind: "shown", since: AT },
+    };
+    expect(showcaseAnchorOf(shownAdoption)).toEqual(AT);
+    // Every fixture state, the adopted one hidden, is off the page.
+    expect(states.map(showcaseAnchorOf)).toEqual([null, null, null, null, null]);
+  });
+
+  it("names the month on Kyiv's calendar, never UTC's", () => {
+    // 22:30 UTC on 30 November is already 1 December in Kyiv (UTC+2 in winter).
+    expect(showcaseMonthOf(new Date("2026-11-30T22:30:00.000Z"))).toEqual({
+      year: 2026,
+      month: 12,
+    });
+    expect(showcaseMonthOf(new Date("2026-11-30T21:59:59.000Z"))).toEqual({
+      year: 2026,
+      month: 11,
+    });
+    expect(showcaseMonthOf(new Date("2026-12-31T22:00:00.000Z"))).toEqual({ year: 2027, month: 1 });
   });
 });

@@ -330,7 +330,7 @@ export function buildPerfAnimals(
             : kind === "draft"
               ? { kind }
               : kind === "adopted"
-                ? { kind, adoptedAt: daysAgo(7) }
+                ? { kind, adoptedAt: daysAgo(7), showcase: { kind: "shown", since: daysAgo(7) } }
                 : {
                     kind: "withdrawn",
                     withdrawnAt: daysAgo(14),

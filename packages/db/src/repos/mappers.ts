@@ -26,6 +26,7 @@ import {
   isDiscoverableAnimal,
   searchLatinOf,
   searchNameOf,
+  showcaseAnchorOf,
   temperamentTraitsOf,
   waitAnchorOf,
 } from "@opika/domain";
@@ -328,6 +329,7 @@ export function animalToRowWithCity(animal: Animal, cityId: CityId): AnimalInser
     listingKind: animal.listing.kind,
     waitAnchorAt: waitAnchorOf(animal.listing),
     lastConfirmedAt: confirmationAnchorOf(animal.listing),
+    showcaseSince: showcaseAnchorOf(animal.listing),
     firstPublishedAt: firstPublishedAnchorOf(animal.listing),
     everServedAt: animal.everServedAt,
     publicLocation: animal.publicLocation,

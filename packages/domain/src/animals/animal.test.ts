@@ -66,7 +66,7 @@ const completeDraft: DraftAnimal = { ...newDraft, ...facts, sex: "male", photos:
 const NON_DRAFT_LISTINGS: readonly NonDraftListing[] = [
   { kind: "published", publishedAt: EARLIER, confirmedAt: EARLIER, undoable: null },
   { kind: "reserved", since: AT, publishedAt: EARLIER, confirmedAt: EARLIER, undoable: null },
-  { kind: "adopted", adoptedAt: AT },
+  { kind: "adopted", adoptedAt: AT, showcase: { kind: "hidden" } },
   { kind: "withdrawn", withdrawnAt: AT, reason: { code: "transferred", note: null } },
 ];
 
@@ -293,7 +293,7 @@ describe("listingAfterPhotoChange", () => {
 
   it.each<AnimalListingState>([
     { kind: "draft" },
-    { kind: "adopted", adoptedAt: EARLIER },
+    { kind: "adopted", adoptedAt: EARLIER, showcase: { kind: "hidden" } },
     { kind: "withdrawn", withdrawnAt: EARLIER, reason: { code: "other", note: null } },
   ])("leaves a $kind listing exactly as it was: it carries no date", (listing) => {
     expect(listingAfterPhotoChange(listing, AT)).toBe(listing);

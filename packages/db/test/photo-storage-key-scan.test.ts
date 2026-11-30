@@ -187,6 +187,15 @@ const EXPECTED_EMBEDDINGS: ReadonlyArray<Anchor & { kind: Kind; why: string }> =
       "HomeFoundAnimalViewSchema (an adopted animal's «Уже вдома» page, 90 days) - the same " +
       "per-request projection of animals.photos as FeedCardViewSchema's, not storage.",
   },
+  {
+    file: "contracts/src/views/showcase.ts",
+    symbol: "ShowcaseCardViewSchema",
+    text: "primaryPhoto: AnimalPhotoSchema,",
+    kind: "view",
+    why:
+      "ShowcaseCardViewSchema (the «Вже вдома» page) - the same per-request projection of " +
+      "animals.photos as FeedCardViewSchema's, not storage.",
+  },
 ];
 
 const EXPECTED_PICKED_PHOTOS: ReadonlyArray<Anchor & { kind: Kind; why: string }> = [

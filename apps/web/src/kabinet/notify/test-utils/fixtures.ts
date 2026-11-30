@@ -165,7 +165,7 @@ export async function seedCard(
             undoable: null,
           }
         : listing.kind === "adopted"
-          ? { kind: "adopted", adoptedAt: NOW }
+          ? { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } }
           : listing.kind === "withdrawn"
             ? { kind: "withdrawn", withdrawnAt: NOW, reason: { code: "other", note: null } }
             : { kind: "draft" };

@@ -1,4 +1,4 @@
-import type { ShelterHistoryEntry, ShelterVerification } from "@opika/domain";
+import type { AnimalListingState, ShelterHistoryEntry, ShelterVerification } from "@opika/domain";
 
 /**
  * Stored shapes from before 0028, read as today's. 0028 backfills both, but code still running
@@ -32,4 +32,15 @@ export function withRenameActor(entry: ShelterHistoryEntry): ShelterHistoryEntry
     from: stored.from,
     to: stored.to,
   };
+}
+
+/**
+ * An adoption with no `showcase` was written by code from before 0034, between the production
+ * migration and the deploy. Read as hidden, matching its null `showcase_since`; re-running 0034's
+ * backfill after the deploy shows it (runbook, `docs/onboarding-a-shelter.md`).
+ */
+export function withAdoptedShowcase(listing: AnimalListingState): AnimalListingState {
+  if (listing.kind !== "adopted") return listing;
+  const stored = listing as unknown as { showcase?: unknown };
+  return stored.showcase === undefined ? { ...listing, showcase: { kind: "hidden" } } : listing;
 }

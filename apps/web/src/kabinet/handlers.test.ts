@@ -2357,13 +2357,17 @@ describe("shelter.animals.list answers for the caller's shelter only (endpoint)"
           undoable: null,
         },
       }),
-      await seed(shelter.id, { listing: { kind: "adopted", adoptedAt: NOW } }),
+      await seed(shelter.id, {
+        listing: { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } },
+      }),
     ];
     // B's: one of every kind but reserved, and two stale published cards.
     await seed(other.id, { listing: { kind: "draft" } });
     await seed(other.id, { listing: confirmed(40) });
     await seed(other.id, { listing: confirmed(90) });
-    await seed(other.id, { listing: { kind: "adopted", adoptedAt: NOW } });
+    await seed(other.id, {
+      listing: { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } },
+    });
     await seed(other.id, {
       listing: { kind: "withdrawn", withdrawnAt: NOW, reason: { code: "other", note: null } },
     });

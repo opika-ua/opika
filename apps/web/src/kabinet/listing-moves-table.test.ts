@@ -120,7 +120,7 @@ const STARTS = {
     confirmedAt: JUST_CONFIRMED,
     undoable: { previousConfirmedAt: CONFIRMED_AT, confirmedAt: JUST_CONFIRMED },
   },
-  adopted: { kind: "adopted", adoptedAt: ENDED_AT },
+  adopted: { kind: "adopted", adoptedAt: ENDED_AT, showcase: { kind: "hidden" } },
   withdrawn: {
     kind: "withdrawn",
     withdrawnAt: ENDED_AT,
@@ -141,6 +141,7 @@ const ACTIONS = [
   "restore_to_draft",
   "confirm",
   "undo_confirm",
+  "set_showcase",
   "delete_draft",
 ] as const satisfies readonly Action[];
 
@@ -151,19 +152,19 @@ type Outcome = typeof OK | typeof NO | typeof LATE;
 
 /**
  * The hand table. Columns: publish, reserve, release, adopt, withdraw,
- * restore_to_draft, confirm, undo_confirm, delete_draft. Read across a row:
- * adopted is terminal (H2-7); a draft is deleted, never withdrawn; only a
+ * restore_to_draft, confirm, undo_confirm, set_showcase, delete_draft. Read
+ * across a row: adopted is terminal (H2-7) but for its showcase; a draft is deleted, never withdrawn; only a
  * visible card is confirmed, and only one confirmed within the window can be
  * undone (UNDO_EXPIRED otherwise: the move exists, it just isn't available).
  */
 const TABLE: Record<Start, readonly Outcome[]> = {
-  draft: [OK, NO, NO, NO, NO, NO, NO, NO, OK],
-  published: [NO, OK, NO, OK, OK, NO, OK, LATE, NO],
-  published_undoable: [NO, OK, NO, OK, OK, NO, OK, OK, NO],
-  reserved: [NO, NO, OK, OK, OK, NO, OK, LATE, NO],
-  reserved_undoable: [NO, NO, OK, OK, OK, NO, OK, OK, NO],
-  adopted: [NO, NO, NO, NO, NO, NO, NO, NO, NO],
-  withdrawn: [NO, NO, NO, NO, NO, OK, NO, NO, NO],
+  draft: [OK, NO, NO, NO, NO, NO, NO, NO, NO, OK],
+  published: [NO, OK, NO, OK, OK, NO, OK, LATE, NO, NO],
+  published_undoable: [NO, OK, NO, OK, OK, NO, OK, OK, NO, NO],
+  reserved: [NO, NO, OK, OK, OK, NO, OK, LATE, NO, NO],
+  reserved_undoable: [NO, NO, OK, OK, OK, NO, OK, OK, NO, NO],
+  adopted: [NO, NO, NO, NO, NO, NO, NO, NO, OK, NO],
+  withdrawn: [NO, NO, NO, NO, NO, OK, NO, NO, NO, NO],
 };
 
 const expectedOutcome = (start: Start, action: Action): Outcome => {
@@ -172,9 +173,21 @@ const expectedOutcome = (start: Start, action: Action): Outcome => {
   return outcome;
 };
 
-/** The domain event a kabinet action stands for, stamped NOW as the server stamps it. */
-const domainEvent = (type: ListingEventType): ListingEvent =>
-  type === "withdraw" ? { type, at: NOW, reason: WITHDRAWAL } : { type, at: NOW };
+/**
+ * The domain event a kabinet action stands for, stamped NOW as the server stamps it. `act`
+ * sends `adopt` with no showcase (a tab from before the field), which the server reads as shown.
+ */
+const domainEvent = (type: ListingEventType): ListingEvent => {
+  switch (type) {
+    case "withdraw":
+      return { type, at: NOW, reason: WITHDRAWAL };
+    case "adopt":
+    case "set_showcase":
+      return { type, at: NOW, showcase: "shown" };
+    default:
+      return { type, at: NOW };
+  }
+};
 
 let shelter: Shelter;
 let cityId: string;
@@ -252,6 +265,11 @@ const act = (action: Action, animalId: string): Promise<Answer> => {
         animalId,
         event: { type: "withdraw", reason: WITHDRAWAL },
       });
+    case "set_showcase":
+      return call("shelter.animals.transition", {
+        animalId,
+        event: { type: "set_showcase", showcase: "shown" },
+      });
     default:
       return call("shelter.animals.transition", { animalId, event: { type: action } });
   }
@@ -302,7 +320,7 @@ describe("the hand table", () => {
     expect([...new Set(Object.values(STARTS).map((listing) => listing.kind))].sort()).toEqual(
       [...LISTING_KINDS].sort(),
     );
-    expect(START_NAMES.length * ACTIONS.length).toBe(63);
+    expect(START_NAMES.length * ACTIONS.length).toBe(70);
   });
 
   it("agrees with the domain's transitionListing for every listing event", () => {
@@ -373,8 +391,8 @@ describe("every (listing, move) pair through the kabinet", () => {
             age: stored?.age,
             description: stored?.description,
           }).toEqual({ size: animal.size, age: animal.age, description: animal.description });
-          // Recorded moves leave one line; a confirmation and its undo none (S1).
-          if (action === "confirm" || action === "undo_confirm") {
+          // Recorded moves leave one line; a confirmation, its undo and a showcase toggle none.
+          if (action === "confirm" || action === "undo_confirm" || action === "set_showcase") {
             expect(lines).toEqual([]);
           } else {
             expect(lines).toEqual([
@@ -430,4 +448,46 @@ describe("every (listing, move) pair through the kabinet", () => {
       });
     }
   }
+});
+
+describe("the «Вже вдома» showcase through the kabinet (owner, 2026-11-30)", () => {
+  const transition = (animalId: string, event: Record<string, unknown>) =>
+    call("shelter.animals.transition", { animalId, event });
+  const showcaseOf = async (animalId: string) => {
+    const listing = (await animalRepo(db).findById(animalId as never))?.listing;
+    return listing?.kind === "adopted" ? listing.showcase : listing?.kind;
+  };
+
+  it("lands an adopt sent without showcase (a tab from before the field) as shown", async () => {
+    const animal = await animalAt("published");
+    expect((await transition(animal.id, { type: "adopt" })).status).toBe(200);
+    expect(await showcaseOf(animal.id)).toEqual({ kind: "shown", since: NOW });
+  });
+
+  it("lands an adopt the shelter unticked as hidden, recorded as an adoption like any other", async () => {
+    const animal = await animalAt("reserved");
+    const answer = await transition(animal.id, { type: "adopt", showcase: "hidden" });
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    expect(await showcaseOf(animal.id)).toEqual({ kind: "hidden" });
+    expect((await linesOf(animal.id)).map((line) => line.kind)).toEqual(["animal_listing_changed"]);
+  });
+
+  it("hides and shows an adopted card with no history line, and a repeat keeps the state", async () => {
+    const animal = await animalAt("adopted");
+    const show = await transition(animal.id, { type: "set_showcase", showcase: "shown" });
+    expect(show.status, JSON.stringify(show.body)).toBe(200);
+    expect(await showcaseOf(animal.id)).toEqual({ kind: "shown", since: NOW });
+    const again = await transition(animal.id, { type: "set_showcase", showcase: "shown" });
+    expect(again.status).toBe(200);
+    expect(await showcaseOf(animal.id)).toEqual({ kind: "shown", since: NOW });
+    const hide = await transition(animal.id, { type: "set_showcase", showcase: "hidden" });
+    expect(hide.status).toBe(200);
+    expect(await showcaseOf(animal.id)).toEqual({ kind: "hidden" });
+    expect(await linesOf(animal.id)).toEqual([]);
+  });
+
+  it("refuses set_showcase without a choice", async () => {
+    const animal = await animalAt("adopted");
+    expect((await transition(animal.id, { type: "set_showcase" })).status).toBe(400);
+  });
 });

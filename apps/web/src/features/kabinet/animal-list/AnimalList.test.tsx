@@ -70,7 +70,11 @@ const GAPPY_DRAFT = row(4, {
 } as Partial<AnimalRow>);
 const ADOPTED = row(5, {
   name: "Бім",
-  listing: { kind: "adopted", adoptedAt: new Date("2026-09-12T10:00:00Z") },
+  listing: {
+    kind: "adopted",
+    adoptedAt: new Date("2026-09-12T10:00:00Z"),
+    showcase: { kind: "hidden" },
+  },
 });
 const WITHDRAWN = row(6, {
   name: "Дуся",
@@ -663,7 +667,10 @@ describe("publishing from the list", () => {
 describe("«Уже вдома…» (his answer 8a; the dialog's words owner-approved 2026-11-12)", () => {
   it("confirms in a dialog that says it can't be undone, then adopts", async () => {
     const calls = renderList({
-      handlers: { transition: async () => viewOf(RESERVED, { kind: "adopted", adoptedAt: NOW }) },
+      handlers: {
+        transition: async () =>
+          viewOf(RESERVED, { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } }),
+      },
     });
     await openStatus("Мурка");
     await userEvent.click(screen.getByRole("button", { name: "Уже вдома…" }));
@@ -1668,7 +1675,7 @@ describe("a dialog stays open while its call is in flight", () => {
     expect(cancel.defaultPrevented).toBe(true);
     await userEvent.click(within(dialog).getByRole("button", { name: "Закрити" }));
     expect(dialog.open).toBe(true);
-    answer(viewOf(RESERVED, { kind: "adopted", adoptedAt: NOW }));
+    answer(viewOf(RESERVED, { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

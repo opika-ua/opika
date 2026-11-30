@@ -36,7 +36,8 @@ const stateFor = (kind: ListingKind): AnimalListingState => {
         undoable: null,
       };
     case "adopted":
-      return { kind, adoptedAt: ENDED_AT };
+      // Hidden, so the table's `set_showcase` (shown) is a real move, not the no-op.
+      return { kind, adoptedAt: ENDED_AT, showcase: { kind: "hidden" } };
     case "withdrawn":
       return { kind, withdrawnAt: ENDED_AT, reason: { code: "listing_error", note: null } };
     default: {
@@ -46,8 +47,17 @@ const stateFor = (kind: ListingKind): AnimalListingState => {
   }
 };
 
-const eventFor = (type: ListingEventType, at: Date = T1): ListingEvent =>
-  type === "withdraw" ? { type, at, reason: { code: "transferred", note: null } } : { type, at };
+const eventFor = (type: ListingEventType, at: Date = T1): ListingEvent => {
+  switch (type) {
+    case "withdraw":
+      return { type, at, reason: { code: "transferred", note: null } };
+    case "adopt":
+    case "set_showcase":
+      return { type, at, showcase: "shown" };
+    default:
+      return { type, at };
+  }
+};
 
 /** The expected next state for every legal pair; every pair absent here must be refused. */
 const LEGAL: Partial<Record<ListingKind, Partial<Record<ListingEventType, AnimalListingState>>>> = {
@@ -62,7 +72,7 @@ const LEGAL: Partial<Record<ListingKind, Partial<Record<ListingEventType, Animal
       confirmedAt: CONFIRMED_AT,
       undoable: null,
     },
-    adopt: { kind: "adopted", adoptedAt: T1 },
+    adopt: { kind: "adopted", adoptedAt: T1, showcase: { kind: "shown", since: T1 } },
     withdraw: { kind: "withdrawn", withdrawnAt: T1, reason: { code: "transferred", note: null } },
     confirm: {
       kind: "published",
@@ -78,7 +88,7 @@ const LEGAL: Partial<Record<ListingKind, Partial<Record<ListingEventType, Animal
       confirmedAt: CONFIRMED_AT,
       undoable: null,
     },
-    adopt: { kind: "adopted", adoptedAt: T1 },
+    adopt: { kind: "adopted", adoptedAt: T1, showcase: { kind: "shown", since: T1 } },
     withdraw: { kind: "withdrawn", withdrawnAt: T1, reason: { code: "transferred", note: null } },
     confirm: {
       kind: "reserved",
@@ -87,6 +97,9 @@ const LEGAL: Partial<Record<ListingKind, Partial<Record<ListingEventType, Animal
       confirmedAt: T1,
       undoable: { previousConfirmedAt: CONFIRMED_AT, confirmedAt: T1 },
     },
+  },
+  adopted: {
+    set_showcase: { kind: "adopted", adoptedAt: ENDED_AT, showcase: { kind: "shown", since: T1 } },
   },
   withdrawn: {
     restore_to_draft: { kind: "draft" },
@@ -102,7 +115,7 @@ describe("listing transition table", () => {
   it("covers every (state, event) pair the schemas define", () => {
     expect(LISTING_KINDS.length).toBe(AnimalListingStateSchema.options.length);
     expect(LISTING_EVENT_TYPES.length).toBe(ListingEventSchema.options.length);
-    expect(LISTING_KINDS.length * LISTING_EVENT_TYPES.length).toBe(40);
+    expect(LISTING_KINDS.length * LISTING_EVENT_TYPES.length).toBe(45);
   });
 
   for (const kind of LISTING_KINDS) {
@@ -136,9 +149,11 @@ describe("listing transition table", () => {
 
 describe("the decisions the table encodes, named", () => {
   /** H2-7: a returned animal is a new listing, not this one reopened. */
-  it("treats adopted as terminal - nothing leaves it", () => {
+  it("treats adopted as terminal - only set_showcase applies, and it stays adopted", () => {
     for (const eventType of LISTING_EVENT_TYPES) {
-      expect(transitionListing(stateFor("adopted"), eventFor(eventType)).kind).toBe("illegal");
+      const result = transitionListing(stateFor("adopted"), eventFor(eventType));
+      if (eventType === "set_showcase") expect(expectOk(result).kind).toBe("adopted");
+      else expect(result.kind).toBe("illegal");
     }
   });
 
@@ -327,5 +342,72 @@ describe("what puts an animal on the site", () => {
       }
     }
     expect(listing).toEqual(["publish"]);
+  });
+});
+
+describe("the «Вже вдома» showcase (owner, 2026-11-30)", () => {
+  const T2 = new Date("2026-07-01T00:00:00.000Z");
+  const shown = (since: Date): AnimalListingState => ({
+    kind: "adopted",
+    adoptedAt: T1,
+    showcase: { kind: "shown", since },
+  });
+  const hidden: AnimalListingState = {
+    kind: "adopted",
+    adoptedAt: T1,
+    showcase: { kind: "hidden" },
+  };
+
+  for (const from of ["published", "reserved"] as const) {
+    it(`adopts from ${from} as shown since the adoption, or hidden`, () => {
+      const adopt = (showcase: "shown" | "hidden") =>
+        transitionListing(stateFor(from), { type: "adopt", at: T1, showcase });
+      expect(expectOk(adopt("shown"))).toEqual(shown(T1));
+      expect(expectOk(adopt("hidden"))).toEqual(hidden);
+    });
+  }
+
+  it("hides a shown animal and shows a hidden one again, restarting since", () => {
+    const hid = expectOk(
+      transitionListing(shown(T1), { type: "set_showcase", at: T2, showcase: "hidden" }),
+    );
+    expect(hid).toEqual(hidden);
+    const T3 = new Date("2026-08-01T00:00:00.000Z");
+    const back = expectOk(
+      transitionListing(hid, { type: "set_showcase", at: T3, showcase: "shown" }),
+    );
+    expect(back).toEqual(shown(T3));
+  });
+
+  it("returns the state unchanged when it already has the asked-for showcase", () => {
+    const current = shown(T1);
+    expect(
+      expectOk(transitionListing(current, { type: "set_showcase", at: T2, showcase: "shown" })),
+    ).toBe(current);
+    expect(
+      expectOk(transitionListing(hidden, { type: "set_showcase", at: T2, showcase: "hidden" })),
+    ).toBe(hidden);
+  });
+
+  it("refuses set_showcase from every state but adopted", () => {
+    for (const kind of LISTING_KINDS.filter((k) => k !== "adopted")) {
+      expect(transitionListing(stateFor(kind), eventFor("set_showcase"))).toEqual({
+        kind: "illegal",
+        from: kind,
+        event: "set_showcase",
+      });
+    }
+  });
+
+  it("refuses a set_showcase dated before the last time the animal was shown", () => {
+    const before = new Date(T2.getTime() - 1);
+    expect(
+      transitionListing(shown(T2), { type: "set_showcase", at: before, showcase: "hidden" }),
+    ).toEqual({
+      kind: "non_monotonic",
+      from: "adopted",
+      stateTimestamp: T2,
+      eventTimestamp: before,
+    });
   });
 });

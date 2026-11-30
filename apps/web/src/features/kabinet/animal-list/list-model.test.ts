@@ -183,7 +183,11 @@ describe("the row's status line", () => {
   });
 
   it("adopted: «Удома з …»", () => {
-    const listing = { kind: "adopted", adoptedAt: new Date("2026-09-12T10:00:00Z") } as const;
+    const listing = {
+      kind: "adopted",
+      adoptedAt: new Date("2026-09-12T10:00:00Z"),
+      showcase: { kind: "hidden" },
+    } as const;
     expect(statusLineOf(row({ listing, freshness: null } as Partial<AnimalRow>), NOW)).toBe(
       "Удома з 12 вересня",
     );
@@ -256,7 +260,11 @@ describe("the row after a move (commitment #7: the date moves only on a confirma
   });
 
   it("a closed state carries no date, and the publish gaps don't change", () => {
-    const after = rowAfterMove(published, view({ kind: "adopted", adoptedAt: NOW }), NOW);
+    const after = rowAfterMove(
+      published,
+      view({ kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } }),
+      NOW,
+    );
     expect(after.freshness).toBeNull();
     expect(after.publishGaps).toEqual([{ kind: "photo" }]);
   });

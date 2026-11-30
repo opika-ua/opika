@@ -128,6 +128,7 @@ export {
   sessionRepo,
 } from "./session-repo";
 export { shelterRepo } from "./shelter-repo";
+export { type ShowcasePage, type ShowcaseRow, showcaseRepo } from "./showcase-repo";
 export {
   type BootstrapResult,
   type GrantResult,

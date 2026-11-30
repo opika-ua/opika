@@ -100,6 +100,7 @@ import { runRoundTripsSmoke } from "./neon-smoke-round-trips";
 import { runSearchSmoke } from "./neon-smoke-search";
 import { runSelfRegistrationSmoke } from "./neon-smoke-self-registration";
 import { runShelterAboutSmoke } from "./neon-smoke-shelter-about";
+import { runShowcaseSmoke } from "./neon-smoke-showcase";
 import { runVerifiedDataSmoke } from "./neon-smoke-verified-data";
 
 /**
@@ -1806,7 +1807,11 @@ export async function runSmoke(db: Database): Promise<Outcome[]> {
   const staleBeforeAdopt = await kabinetAnimals.staleCount(k2Shelter.id, k2StaleBefore);
   const adoptRead = await kabinetAnimals.findWithCity(k2Adopting.id);
   const adoptMove = adoptRead
-    ? transitionListing(adoptRead.animal.listing, { type: "adopt", at: later(26000) })
+    ? transitionListing(adoptRead.animal.listing, {
+        type: "adopt",
+        at: later(26000),
+        showcase: "shown",
+      })
     : null;
   const adoptWrite =
     adoptRead && adoptMove?.kind === "ok"
@@ -2764,6 +2769,7 @@ async function main(): Promise<void> {
     ...(await runDonationSmoke(database)),
     ...(await runVerifiedDataSmoke(database)),
     ...(await runPremisesSmoke(database)),
+    ...(await runShowcaseSmoke(database)),
     ...(await runNotificationSendsSmoke(database)),
     ...(await runShelterAboutSmoke(database)),
     ...(await runNotificationRecipientsSmoke(database)),

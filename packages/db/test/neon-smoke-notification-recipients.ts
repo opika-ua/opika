@@ -407,7 +407,7 @@ export async function runNotificationRecipientsSmoke(db: Database): Promise<Outc
     await card(reminded, publishedAt(staleAt));
     await card(reminded, publishedAt(new Date(staleAt.getTime() + 1)));
     await card(reminded, { kind: "draft" });
-    await card(reminded, { kind: "adopted", adoptedAt: since(30) });
+    await card(reminded, { kind: "adopted", adoptedAt: since(30), showcase: { kind: "hidden" } });
     for (const other of [remindedOff, remindedPending, remindedPaused, remindedEarly]) {
       await card(other, publishedAt(since(30)));
     }

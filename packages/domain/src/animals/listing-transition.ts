@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { type Animal, type DraftAnimal, isDraftAnimal, type ListingFacts } from "./animal";
-import { type AnimalListingState, WithdrawalReasonSchema } from "./listing";
+import {
+  type AnimalListingState,
+  type ShowcaseChoice,
+  ShowcaseChoiceSchema,
+  showcaseOf,
+  WithdrawalReasonSchema,
+} from "./listing";
 
 /**
  * What a shelter can do to a listing (H2, K2's forward actions plus «Ще
@@ -13,11 +19,12 @@ export const ListingEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("publish"), at: z.date() }),
   z.object({ type: z.literal("reserve"), at: z.date() }),
   z.object({ type: z.literal("release"), at: z.date() }),
-  z.object({ type: z.literal("adopt"), at: z.date() }),
+  z.object({ type: z.literal("adopt"), at: z.date(), showcase: ShowcaseChoiceSchema }),
   z.object({ type: z.literal("withdraw"), at: z.date(), reason: WithdrawalReasonSchema }),
   z.object({ type: z.literal("restore_to_draft"), at: z.date() }),
   z.object({ type: z.literal("confirm"), at: z.date() }),
   z.object({ type: z.literal("undo_confirm"), at: z.date() }),
+  z.object({ type: z.literal("set_showcase"), at: z.date(), showcase: ShowcaseChoiceSchema }),
 ]);
 export type ListingEvent = z.infer<typeof ListingEventSchema>;
 export type ListingEventType = ListingEvent["type"];
@@ -31,6 +38,7 @@ export const LISTING_EVENT_TYPES = [
   "restore_to_draft",
   "confirm",
   "undo_confirm",
+  "set_showcase",
 ] as const satisfies readonly ListingEventType[];
 
 /**
@@ -84,7 +92,7 @@ const latestInstantOf = (listing: AnimalListingState): Date | null => {
         ? listing.since
         : listing.confirmedAt;
     case "adopted":
-      return listing.adoptedAt;
+      return listing.showcase.kind === "shown" ? listing.showcase.since : listing.adoptedAt;
     case "withdrawn":
       return listing.withdrawnAt;
     /* v8 ignore next 4 -- exists so the compiler rejects an unhandled variant; unreachable at runtime */
@@ -126,6 +134,12 @@ const confirmed = <T extends Confirmable>(current: T, at: Date): T => ({
   },
 });
 
+const adopted = (at: Date, choice: ShowcaseChoice): AnimalListingState => ({
+  kind: "adopted",
+  adoptedAt: at,
+  showcase: showcaseOf(choice, at),
+});
+
 /**
  * The transition table, as code. `null` for every pair the lifecycle does not
  * permit.
@@ -135,7 +149,9 @@ const confirmed = <T extends Confirmable>(current: T, at: Date): T => ({
  *
  * `adopted` is terminal. An animal that comes back after an adoption is a new
  * listing - new id, new URL, wait clock from zero - and this one stays as the
- * record that the adoption happened.
+ * record that the adoption happened. Its one move is `set_showcase`: showing
+ * again restarts `since` (the page's order), and the state it already has
+ * comes back unchanged, so a repeated tap doesn't reorder the page.
  *
  * `draft -> withdrawn` is closed: a draft is deleted, not withdrawn.
  *
@@ -172,7 +188,7 @@ const nextListing = (
             undoable: null,
           };
         case "adopt":
-          return { kind: "adopted", adoptedAt: event.at };
+          return adopted(event.at, event.showcase);
         case "withdraw":
           return { kind: "withdrawn", withdrawnAt: event.at, reason: event.reason };
         case "confirm":
@@ -191,7 +207,7 @@ const nextListing = (
             undoable: null,
           };
         case "adopt":
-          return { kind: "adopted", adoptedAt: event.at };
+          return adopted(event.at, event.showcase);
         case "withdraw":
           return { kind: "withdrawn", withdrawnAt: event.at, reason: event.reason };
         case "confirm":
@@ -201,7 +217,10 @@ const nextListing = (
       }
 
     case "adopted":
-      return null;
+      if (event.type !== "set_showcase") return null;
+      return current.showcase.kind === event.showcase
+        ? current
+        : { ...current, showcase: showcaseOf(event.showcase, event.at) };
 
     case "withdrawn":
       return event.type === "restore_to_draft" ? { kind: "draft" } : null;
