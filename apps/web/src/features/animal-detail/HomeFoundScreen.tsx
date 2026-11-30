@@ -8,7 +8,7 @@ import { Panel } from "../../ui/Panel";
 import { Photo } from "../../ui/Photo";
 import { Text } from "../../ui/Text";
 import { GALLERY_PATH } from "../chrome/gallery-path";
-import { SiteFooter } from "../chrome/SiteFooter";
+import { PublicSiteFooter } from "../chrome/PublicSiteFooter";
 import { SiteHeader } from "../chrome/SiteHeader";
 
 /** «{name} уже вдома»: the page title, the heading and the overlay's name. */
@@ -74,7 +74,7 @@ export function HomeFoundScreen({
           </LinkButton>
         </Panel>
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

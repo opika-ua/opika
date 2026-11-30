@@ -4,7 +4,7 @@ import { Container } from "../../ui/Container";
 import { Heading } from "../../ui/Heading";
 import { Panel } from "../../ui/Panel";
 import { GALLERY_PATH } from "./gallery-path";
-import { SiteFooter } from "./SiteFooter";
+import { PublicSiteFooter } from "./PublicSiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
 /**
@@ -42,7 +42,7 @@ export function RateLimitedScreen() {
           </a>
         </Panel>
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

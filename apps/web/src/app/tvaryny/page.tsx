@@ -13,7 +13,7 @@ import { cache } from "react";
 import { anonymousRouterClient } from "../../api/server-client";
 import { GALLERY_PATH } from "../../features/chrome/gallery-path";
 import { kabinetSessionCookiePresent } from "../../features/chrome/kabinet-signed-in";
-import { SiteFooter } from "../../features/chrome/SiteFooter";
+import { PublicSiteFooter } from "../../features/chrome/PublicSiteFooter";
 import { SiteHeader } from "../../features/chrome/SiteHeader";
 import { ActiveFilterChips } from "../../features/gallery/ActiveFilterChips";
 import { ArrowKeyGrid } from "../../features/gallery/ArrowKeyGrid";
@@ -564,7 +564,7 @@ export async function renderGallery(
           <CityLinks cities={cityLinksOf(facetCounts.cities, cityPage?.city.id)} />
         </div>
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

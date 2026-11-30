@@ -5,7 +5,7 @@ import { Container } from "../../ui/Container";
 import { Heading } from "../../ui/Heading";
 import { Pagination } from "../../ui/Pagination";
 import { Text } from "../../ui/Text";
-import { SiteFooter } from "../chrome/SiteFooter";
+import { PublicSiteFooter } from "../chrome/PublicSiteFooter";
 import { SiteHeader } from "../chrome/SiteHeader";
 import { ShowcaseCard } from "./ShowcaseCard";
 import type { ShowcaseListed } from "./showcase-load";
@@ -60,7 +60,7 @@ export function ShowcaseScreen({
           ofTotalLabel={uk.pagination.ofTotal.replace("{total}", String(listed.totalPages))}
         />
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

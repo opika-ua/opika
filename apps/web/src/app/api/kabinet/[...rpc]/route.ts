@@ -3,7 +3,7 @@ import type { LocationPrivacyPolicy } from "@opika/domain";
 import { revalidateTag } from "next/cache";
 import { clientIp } from "../../../../api/client-ip";
 import { requireEnv } from "../../../../api/env";
-import { SHOWCASE_CACHE_TAG } from "../../../../features/showcase/showcase-listed";
+import { SHOWCASE_CACHE_TAG } from "../../../../features/showcase/showcase-cache-tag";
 import { SHELTER_WRITE_POLICY } from "../../../../kabinet/access";
 import { kabinetAuthAvailability } from "../../../../kabinet/auth-route";
 import { inviteCredentialsOf } from "../../../../kabinet/invite-password";

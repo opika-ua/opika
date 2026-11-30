@@ -19,7 +19,7 @@ import { Pagination } from "../../ui/Pagination";
 import { TextLink } from "../../ui/TextLink";
 import { Toggle } from "../../ui/Toggle";
 import { GALLERY_PATH } from "../chrome/gallery-path";
-import { SiteFooter } from "../chrome/SiteFooter";
+import { PublicSiteFooter } from "../chrome/PublicSiteFooter";
 import { SiteHeader } from "../chrome/SiteHeader";
 import { ActiveFilterChips } from "../gallery/ActiveFilterChips";
 import { ArrowKeyGrid } from "../gallery/ArrowKeyGrid";
@@ -409,7 +409,7 @@ export function ShelterPageScreen({
           </section>
         )}
       </Container>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }

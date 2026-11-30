@@ -1,8 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { anonymousRouterClient } from "../../api/server-client";
 
-/** The data-cache tag the footer's check carries; `invalidateShowcase` expires it. */
-export const SHOWCASE_CACHE_TAG = "showcase";
+import { SHOWCASE_CACHE_TAG } from "./showcase-cache-tag";
 
 /**
  * How long the footer may trust its answer. Moves that change it expire it at once (adoption,

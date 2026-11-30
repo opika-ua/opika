@@ -1,9 +1,9 @@
 import { fillTemplate, uk } from "@opika/i18n";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { INSTAGRAM, OPERATOR_CONTACT, WORDMARK } from "../../brand";
 import { Container } from "../../ui/Container";
 import { SHELTERS_INDEX_PATH } from "../shelters/shelters-index-path";
-import { ShowcaseFooterLink } from "../showcase/ShowcaseFooterLink";
 import { GALLERY_PATH } from "./gallery-path";
 import { PRIVACY_PATH } from "./privacy-path";
 
@@ -31,7 +31,7 @@ const SECTIONS: readonly FooterSection[] = [
  * shell, the animal overlay none). Server markup only, and in every public page's HTML: the looks
  * are single classes and the graphics static SVG files (`footer-*` in globals.css, owner 2026-11-20).
  */
-export function SiteFooter() {
+export function SiteFooter({ extraSection }: { extraSection?: ReactNode } = {}) {
   return (
     <footer className="mt-20 bg-ink">
       <Container className="relative flex flex-col gap-8 py-10 desktop:flex-row desktop:justify-between desktop:py-12">
@@ -56,7 +56,7 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
-            <ShowcaseFooterLink className="footer-section" />
+            {extraSection}
           </ul>
           <ul className="flex flex-col desktop:flex-row desktop:gap-6">
             <li>

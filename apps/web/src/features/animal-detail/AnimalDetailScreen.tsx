@@ -29,7 +29,7 @@ import { MetaLine } from "../../ui/MetaLine";
 import { BOTTOM_BAR } from "../../ui/sticky-bar";
 import { Text } from "../../ui/Text";
 import { GALLERY_PATH } from "../chrome/gallery-path";
-import { SiteFooter } from "../chrome/SiteFooter";
+import { PublicSiteFooter } from "../chrome/PublicSiteFooter";
 import { SiteHeader } from "../chrome/SiteHeader";
 import { chipDisplayLabel, similarAnimalsHref, similarAnimalsLabel } from "../gallery/filter-url";
 import { SaveButton } from "../likes/SaveButton";
@@ -124,7 +124,7 @@ export function AnimalDetailScreen({
           </div>
         </div>
       </main>
-      <SiteFooter />
+      <PublicSiteFooter />
     </div>
   );
 }
