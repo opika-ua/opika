@@ -158,6 +158,7 @@ export async function handleKabinetRpc(
     invitePasswords?: () => InvitePasswords;
     /** The served route passes the `after()` notifier; left out, no notification mail is planned. */
     notify?: ShelterNotifier;
+    showcaseChanged?: () => void;
     /** The served route passes its transactional sender over the request's database; null mails nobody. */
     transactionalMail: ((db: Database) => TransactionalMail | null) | null;
   },
@@ -254,6 +255,7 @@ export async function handleKabinetRpc(
       citySearchLimiter: deps.citySearch,
       invitePasswords: deps.invitePasswords?.() ?? INVITE_PASSWORDS_OFF,
       ...(deps.notify === undefined ? {} : { notify: deps.notify }),
+      ...(deps.showcaseChanged === undefined ? {} : { showcaseChanged: deps.showcaseChanged }),
       transactionalMail: deps.transactionalMail === null ? null : deps.transactionalMail(db),
     },
   });

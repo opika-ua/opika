@@ -5,7 +5,7 @@ import type { ORPCErrorConstructorMap } from "@orpc/server";
 import type { KabinetContext } from "../context";
 
 type NotFound = ORPCErrorConstructorMap<{ NOT_FOUND: typeof apiErrors.NOT_FOUND }>;
-type DeleteDeps = Pick<KabinetContext, "db" | "now">;
+type DeleteDeps = Pick<KabinetContext, "db" | "now" | "showcaseChanged">;
 
 /** «Видалити притулок»: the counts the dialog shows when it opens (owner, 2026-11-20). */
 export async function registryDeletionCounts(
@@ -46,6 +46,8 @@ export async function registryDeleteShelter(
       console.info(
         `[registry] shelter ${input.shelterId} deleted by ${moderatorId}: line ${outcome.deletionId}, ${outcome.photoKeys} photo key(s) left for the clean-up job, ${outcome.erasedAccounts} account(s) erased, ${outcome.keptAccounts} kept`,
       );
+      // Its adopted animals leave the «Уже вдома» page with it.
+      deps.showcaseChanged?.();
       return { kind: "deleted", name: input.typedName.trim() };
     case "counts_changed":
       return { kind: "counts_changed", counts: outcome.counts };

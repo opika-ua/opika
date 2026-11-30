@@ -450,7 +450,7 @@ describe("every (listing, move) pair through the kabinet", () => {
   }
 });
 
-describe("the «Вже вдома» showcase through the kabinet (owner, 2026-11-30)", () => {
+describe("the «Уже вдома» showcase through the kabinet (owner, 2026-11-30)", () => {
   const transition = (animalId: string, event: Record<string, unknown>) =>
     call("shelter.animals.transition", { animalId, event });
   const showcaseOf = async (animalId: string) => {

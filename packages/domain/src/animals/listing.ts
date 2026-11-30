@@ -79,13 +79,13 @@ const ReservedListingSchema = z.object({
   undoable: UndoableConfirmationSchema.nullable(),
 });
 
-/** What a shelter picks for an adopted animal: on the «Вже вдома» page or not. */
+/** What a shelter picks for an adopted animal: on the «Уже вдома» page or not. */
 export const SHOWCASE_CHOICES = ["shown", "hidden"] as const;
 export const ShowcaseChoiceSchema = z.enum(SHOWCASE_CHOICES);
 export type ShowcaseChoice = z.infer<typeof ShowcaseChoiceSchema>;
 
 /**
- * Whether an adopted animal is on the public «Вже вдома» page (owner, 2026-11-30: shown by
+ * Whether an adopted animal is on the public «Уже вдома» page (owner, 2026-11-30: shown by
  * default, the shelter can hide it at any time). `since` is when it was last shown, the page's
  * ordering key; no public view carries it, as on a first show it is the exact adoption instant.
  */
@@ -205,7 +205,7 @@ export const showcaseOf = (choice: ShowcaseChoice, at: Date): AdoptedShowcase =>
   choice === "shown" ? { kind: "shown", since: at } : { kind: "hidden" };
 
 /**
- * When the animal was last put on the «Вже вдома» page, `null` when it isn't there. Mirrors
+ * When the animal was last put on the «Уже вдома» page, `null` when it isn't there. Mirrors
  * `waitAnchorOf`: persistence writes it into `showcase_since`, so the page's ordering key and the
  * domain state cannot disagree.
  */

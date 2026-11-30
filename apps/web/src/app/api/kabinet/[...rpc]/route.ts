@@ -1,7 +1,9 @@
 import { productionLocationPolicy } from "@opika/db";
 import type { LocationPrivacyPolicy } from "@opika/domain";
+import { revalidateTag } from "next/cache";
 import { clientIp } from "../../../../api/client-ip";
 import { requireEnv } from "../../../../api/env";
+import { SHOWCASE_CACHE_TAG } from "../../../../features/showcase/showcase-listed";
 import { SHELTER_WRITE_POLICY } from "../../../../kabinet/access";
 import { kabinetAuthAvailability } from "../../../../kabinet/auth-route";
 import { inviteCredentialsOf } from "../../../../kabinet/invite-password";
@@ -94,6 +96,8 @@ async function handle(request: Request): Promise<Response> {
     photoUploads: photoUploads(),
     citySearch: citySearchLimiter,
     notify: afterResponseNotifier(process.env),
+    // Expired at once, not stale-while-revalidate: a hide must drop the link on the next view.
+    showcaseChanged: () => revalidateTag(SHOWCASE_CACHE_TAG, { expire: 0 }),
     transactionalMail: (db) => servedTransactionalMail(process.env, db),
     invitePasswords: () => ({
       kind: "on",

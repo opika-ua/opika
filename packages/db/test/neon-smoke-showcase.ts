@@ -114,9 +114,14 @@ export async function runShowcaseSmoke(db: Database): Promise<Outcome[]> {
   ]);
   const page = await showcaseRepo(db).list({ page: 1, pageSize: 24, now: at });
   const ids = page.rows.map((row) => row.id);
+  const first = page.rows[0];
   check(
-    "0034: showcase.list returns the shown animal first, never the hidden one",
-    ids[0] === shown && !ids.includes(hidden) && page.totalShown >= 1,
+    "0034: showcase.list returns the shown animal first, never the hidden one, with its shelter's label",
+    ids[0] === shown &&
+      !ids.includes(hidden) &&
+      page.totalShown >= 1 &&
+      first?.shelter.verification === "verified" &&
+      first.listing.kind === "adopted",
     `first ${ids[0] === shown ? "the shown one" : (ids[0] ?? "none")}, hidden ${ids.includes(hidden) ? "LISTED" : "absent"}, total ${page.totalShown}`,
   );
 

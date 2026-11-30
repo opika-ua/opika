@@ -23,7 +23,7 @@ export const MAX_CITY_TOKEN_LENGTH = 100;
 export const MAX_GALLERY_PAGE = MAX_GALLERY_NAVIGABLE_ROWS;
 
 /**
- * The «Вже вдома» page is public from its first animal but noindex and out of the sitemap until
+ * The «Уже вдома» page is public from its first animal but noindex and out of the sitemap until
  * this many are shown, so search never gets a thin page (owner, 2026-11-30).
  */
 export const MIN_INDEXED_SHOWCASE_ANIMALS = 5;

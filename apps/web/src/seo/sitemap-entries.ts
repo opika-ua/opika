@@ -5,6 +5,7 @@ import { PRIVACY_PATH } from "../features/chrome/privacy-path";
 import { cityPagePath } from "../features/gallery/filter-url";
 import { speciesPagePath, speciesWithPages } from "../features/gallery/species-pages";
 import { SHELTERS_INDEX_PATH } from "../features/shelters/shelters-index-path";
+import { SHOWCASE_PATH } from "../features/showcase/showcase-path";
 import { absoluteUrl } from "./json-ld-builders";
 
 /** A page entry, or an animal page with its photos (`<image:image>`); never an empty image list. */
@@ -28,6 +29,8 @@ export type SitemapSource = {
   readonly cities: () => Promise<readonly { readonly slug: string; readonly lastModified: Date }[]>;
   /** `gallery.facetCounts`' `indexableBySpecies`, unfiltered: the species pages' threshold. */
   readonly speciesCounts: () => Promise<Readonly<Record<AnimalSpecies, number>>>;
+  /** `showcase.list`'s own `indexable`: the «Уже вдома» page is listed from its fifth animal. */
+  readonly showcaseIndexable: () => Promise<boolean>;
   /** `NEXT_PUBLIC_R2_PUBLIC_BASE_URL`, the base the gallery's own photo URLs use. */
   readonly photoBaseUrl: string | undefined;
 };
@@ -65,13 +68,15 @@ export async function buildSitemapEntries(
   source: SitemapSource,
 ): Promise<readonly SitemapEntry[]> {
   if (!discoverable) return [];
-  const [animals, cities, speciesCounts] = await Promise.all([
+  const [animals, cities, speciesCounts, showcaseIndexable] = await Promise.all([
     source.animals(),
     source.cities(),
     source.speciesCounts(),
+    source.showcaseIndexable(),
   ]);
   const paths = new Set<string>(STATIC_SITEMAP_PATHS);
   if (animals.length > 0) paths.add(SHELTERS_INDEX_PATH);
+  if (showcaseIndexable) paths.add(SHOWCASE_PATH);
   const shelterPaths = new Set<string>();
   const animalEntries: SitemapEntry[] = [];
   for (const item of animals) {

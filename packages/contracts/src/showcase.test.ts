@@ -6,7 +6,7 @@ import { KabinetListingEventInputSchema } from "./kabinet/procedures";
 import { ShowcaseListOutputSchema } from "./procedures/showcase";
 import { ShowcaseCardViewSchema } from "./views/showcase";
 
-/** The «Вже вдома» contract (owner, 2026-11-30). */
+/** The «Уже вдома» contract (owner, 2026-11-30). */
 
 /** Every key a schema can emit, nested objects and arrays walked, with the path to it. */
 const keysOf = (schema: z.ZodType, path = ""): string[] => {
@@ -44,11 +44,13 @@ describe("ShowcaseCardView", () => {
         "adoptedMonth.year",
         "cityId",
         "id",
+        "link",
         "name",
         "primaryPhoto",
         "shelter",
         "shelter.displayName",
         "shelter.id",
+        "shelter.verification",
         "species",
       ].sort(),
     );
@@ -62,9 +64,14 @@ describe("ShowcaseCardView", () => {
       name: "Бім",
       species: "dog",
       primaryPhoto: { storageKey: "animals/x/y", width: 800, height: 1000, alt: null },
-      shelter: { id: "51000000-0000-4000-8000-000000000001", displayName: "Притулок" },
+      shelter: {
+        id: "51000000-0000-4000-8000-000000000001",
+        displayName: "Притулок",
+        verification: "verified",
+      },
       cityId: "c0000000-0000-4000-8000-000000000001",
       adoptedMonth: { year: 2026, month: 11 },
+      link: { kind: "animal" },
     };
     expect(ShowcaseCardViewSchema.safeParse(card).success).toBe(true);
     expect(

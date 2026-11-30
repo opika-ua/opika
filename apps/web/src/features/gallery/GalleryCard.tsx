@@ -36,7 +36,7 @@ import { animalPageHref, type CitySlugsById } from "./filter-url";
  * (`33.4vw - 26px`, rounded up). Desktop: four columns, 30px gap, fluid `25vw - 50.5px` until the
  * 1400 cap binds at 1512px, then a flat 328px.
  */
-const SIZES = {
+export const CARD_SIZES = {
   responsive:
     "(max-width:599px) calc(50vw - 22px),(max-width:1023px) calc(50vw - 32px),(max-width:1511px) calc(25vw - 50.5px),328px",
   stacked:
@@ -99,7 +99,7 @@ export function GalleryCard({
       <Photo
         src={photo?.storageKey ?? null}
         alt=""
-        sizes={SIZES[layout]}
+        sizes={CARD_SIZES[layout]}
         aspect={stacked ? "portrait" : "cardStacked"}
         priority={priority}
         eager={eager}

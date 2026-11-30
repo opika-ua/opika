@@ -11,7 +11,6 @@ import { animalRepo, galleryRepo } from "@opika/db/repos";
 import {
   ageBucketOf,
   ageSpanOf,
-  homeFoundPageOf,
   isDiscoverableAnimal,
   isListedAnimal,
   primaryPhoto,
@@ -21,6 +20,7 @@ import type { z } from "zod";
 import type { AppContext } from "../context";
 import { cityLabelOf } from "./city-labels";
 import { discoverableListingKind } from "./discoverable-listing-kind";
+import { answersHomeFound } from "./home-found-page";
 import { listingFreshness } from "./listing-freshness";
 import { cityOnlyLocationOf } from "./public-location";
 
@@ -53,13 +53,8 @@ export async function animalsById(
   // listing fact below is non-null by type, and a draft is NOT_FOUND here
   // before any of it is read.
   if (!isDiscoverableAnimal(animal)) {
-    // «Уже вдома» (owner, 2026-11-24): a recent adoption of a card that was once public, under a
-    // shelter that is open now. Anything else is the same NOT_FOUND as an unknown id.
-    if (
-      homeFoundPageOf(animal.listing, context.now) === "show" &&
-      animal.everServedAt !== null &&
-      shelter?.availability === "open"
-    ) {
+    // «Уже вдома» (`answersHomeFound`); anything else is the same NOT_FOUND as an unknown id.
+    if (shelter && answersHomeFound(animal, shelter.availability === "open", context.now)) {
       return {
         kind: "home_found",
         name: animal.name,

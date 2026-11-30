@@ -388,7 +388,7 @@ but the stored row stays old until the backfill runs once more. Each backfill li
 idempotent: run it again once the deploy is live, in the Neon console's SQL Editor on the
 production branch.
 
-**0034 (`adopted_showcase`, the «Вже вдома» page).** An adoption old code wrote in the gap has no
+**0034 (`adopted_showcase`, the «Уже вдома» page).** An adoption old code wrote in the gap has no
 `showcase` and reads as hidden; this shows it, as decision 3 does for every earlier adoption:
 
 ```sql

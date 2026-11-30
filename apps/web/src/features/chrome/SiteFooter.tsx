@@ -3,6 +3,7 @@ import Link from "next/link";
 import { INSTAGRAM, OPERATOR_CONTACT, WORDMARK } from "../../brand";
 import { Container } from "../../ui/Container";
 import { SHELTERS_INDEX_PATH } from "../shelters/shelters-index-path";
+import { ShowcaseFooterLink } from "../showcase/ShowcaseFooterLink";
 import { GALLERY_PATH } from "./gallery-path";
 import { PRIVACY_PATH } from "./privacy-path";
 
@@ -55,6 +56,7 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+            <ShowcaseFooterLink className="footer-section" />
           </ul>
           <ul className="flex flex-col desktop:flex-row desktop:gap-6">
             <li>

@@ -59,6 +59,11 @@ export type KabinetContext = {
    */
   notify?: ShelterNotifier;
   /**
+   * Expires the «Уже вдома» footer check after a write that can change who the page shows. Only
+   * the served route sets it (`revalidateTag`); in-process page clients and tests leave it out.
+   */
+  showcaseChanged?: () => void;
+  /**
    * The queue's decision emails, through the same sender as registration's. Its own field, not
    * implied by `notify`: the served route passes it; null (page clients, most tests) mails nobody.
    */

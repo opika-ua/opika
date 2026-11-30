@@ -193,7 +193,7 @@ const EXPECTED_EMBEDDINGS: ReadonlyArray<Anchor & { kind: Kind; why: string }> =
     text: "primaryPhoto: AnimalPhotoSchema,",
     kind: "view",
     why:
-      "ShowcaseCardViewSchema (the «Вже вдома» page) - the same per-request projection of " +
+      "ShowcaseCardViewSchema (the «Уже вдома» page) - the same per-request projection of " +
       "animals.photos as FeedCardViewSchema's, not storage.",
   },
 ];

@@ -96,7 +96,7 @@ export const animals = pgTable(
      */
     lastConfirmedAt: timestamp("last_confirmed_at", { withTimezone: true }),
     /**
-     * `showcaseAnchorOf(listing)`: the «Вже вдома» page's order, null when off it. In no view: it
+     * `showcaseAnchorOf(listing)`: the «Уже вдома» page's order, null when off it. In no view: it
      * can be the exact adoption instant, and the page says the month only.
      */
     showcaseSince: timestamp("showcase_since", { withTimezone: true }),
@@ -257,7 +257,7 @@ export const animals = pgTable(
       "animals_showcase_since_check",
       sql`${t.showcaseSince} IS NULL OR ${t.listingKind} = 'adopted'`,
     ),
-    /** The «Вже вдома» page: newest shown first, numbered pages (no cursor carries the date). */
+    /** The «Уже вдома» page: newest shown first, numbered pages (no cursor carries the date). */
     index("animals_showcase_idx")
       .on(t.showcaseSince.desc(), t.id.asc())
       .where(sql`showcase_since IS NOT NULL`),

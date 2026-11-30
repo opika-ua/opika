@@ -213,7 +213,7 @@ describe("withdrawal reason", () => {
   });
 });
 
-describe("the «Вже вдома» showcase", () => {
+describe("the «Уже вдома» showcase", () => {
   it("anchors only a shown adoption, at its since", () => {
     const shownAdoption: AnimalListingState = {
       kind: "adopted",

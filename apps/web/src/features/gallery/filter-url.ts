@@ -136,7 +136,7 @@ function parseSelection<T extends string>(
  * then clamps to the real last page, exactly as `?stor=500` already does. Anything that is not a whole
  * number of at least 1 is garbage and reads as page 1. Never throws.
  */
-function parsePageParam(raw: string | undefined): number {
+export function parsePageParam(raw: string | undefined): number {
   if (raw === undefined || !/^\d+(e\+?\d+)?$/i.test(raw)) return 1;
   const n = Number(raw);
   return n >= 1 ? Math.min(n, MAX_GALLERY_PAGE) : 1;

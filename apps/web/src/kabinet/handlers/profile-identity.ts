@@ -16,6 +16,7 @@ import { isSelfRegistrationEnabled } from "../../features/registration/flag";
 import type { ShelterWriteScope } from "../access";
 import { handOver } from "../notify/hand-over";
 import { actorOf, type ProfileDeps, profileGet } from "./profile";
+import { changesShowcaseGate } from "./showcase-gate";
 
 type IdentityErrors = ORPCErrorConstructorMap<{
   CONFLICT: typeof apiErrors.CONFLICT;
@@ -99,5 +100,6 @@ export async function profileUpdateIdentity(
   });
   if (result.kind === "conflict") throw errors.CONFLICT();
   handOver(deps.notify, shelter, lines);
+  if (changesShowcaseGate(changes)) deps.showcaseChanged?.();
   return profileGet(deps, scope);
 }

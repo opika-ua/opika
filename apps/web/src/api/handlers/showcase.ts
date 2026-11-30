@@ -8,12 +8,13 @@ import { showcaseMonthOf } from "@opika/domain";
 import type { z } from "zod";
 import type { AppContext } from "../context";
 import { cityLabelOf } from "./city-labels";
+import { answersHomeFound } from "./home-found-page";
 
 type ShowcaseListInput = z.infer<typeof ShowcaseListInputSchema>;
 type ShowcaseListOutput = z.infer<typeof ShowcaseListOutputSchema>;
 
 /**
- * The «Вже вдома» page: one statement for the cards with their shelter and city. The adoption
+ * The «Уже вдома» page: one statement for the cards with their shelter and city. The adoption
  * instant becomes its month here and goes no further; the same for every visitor.
  */
 export async function showcaseList(
@@ -38,7 +39,9 @@ export async function showcaseList(
       primaryPhoto: row.primaryPhoto,
       shelter: row.shelter,
       cityId: row.cityId,
-      adoptedMonth: showcaseMonthOf(row.adoptedAt),
+      adoptedMonth: showcaseMonthOf(row.listing.adoptedAt),
+      // The animal page's own rule, so a card never leads to a 404; every shelter here is open.
+      link: { kind: answersHomeFound(row, true, context.now) ? "animal" : "shelter" },
     })),
     cityLabels: [...cities.values()].map(cityLabelOf),
     totalPages: page.totalPages,

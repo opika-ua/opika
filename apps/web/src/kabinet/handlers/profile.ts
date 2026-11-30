@@ -31,9 +31,13 @@ import { handOver } from "../notify/hand-over";
 import { shelterUploadKey } from "../rate-limits";
 import { withinBudget } from "./photos";
 import { shelterStageOf } from "./shelter-stage";
+import { changesShowcaseGate } from "./showcase-gate";
 import { optionalTextAfterEdit } from "./text-after-edit";
 
-export type ProfileDeps = Pick<KabinetContext, "db" | "now" | "newId" | "photoUploads" | "notify">;
+export type ProfileDeps = Pick<
+  KabinetContext,
+  "db" | "now" | "newId" | "photoUploads" | "notify" | "showcaseChanged"
+>;
 
 type CasErrors = ORPCErrorConstructorMap<{ CONFLICT: typeof apiErrors.CONFLICT }>;
 type TransitionErrors = ORPCErrorConstructorMap<{
@@ -141,7 +145,11 @@ export async function write(
     now: deps.now,
   });
   // A lost race recorded no history, so there is nothing to tell anyone.
-  if (result.kind === "ok") handOver(deps.notify, shelter, [{ id: historyId, entry: plan.entry }]);
+  if (result.kind === "ok") {
+    handOver(deps.notify, shelter, [{ id: historyId, entry: plan.entry }]);
+    // A shelter's own pause or resume changes who the «Уже вдома» page shows.
+    if (changesShowcaseGate([plan.change])) deps.showcaseChanged?.();
+  }
   return result;
 }
 

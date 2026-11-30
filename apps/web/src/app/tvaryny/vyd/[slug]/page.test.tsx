@@ -253,6 +253,7 @@ describe("the sitemap names exactly the species pages that answer 200", () => {
       animals: async () => [],
       cities: async () => [],
       speciesCounts: async () => counts.indexableBySpecies,
+      showcaseIndexable: async () => false,
       photoBaseUrl: undefined,
     });
     const listed = entries

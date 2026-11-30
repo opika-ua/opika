@@ -121,6 +121,11 @@ export function shelterBreadcrumbs(
   return breadcrumbListJsonLd(shelterTrail(galleryName, sheltersName, shelter));
 }
 
+/** The trail gallery > «Уже вдома»: the page hangs off the gallery, as the city and species pages do. */
+export function showcaseBreadcrumbs(galleryName: string, page: CityCrumb): JsonLdObject {
+  return breadcrumbListJsonLd([{ name: galleryName, path: GALLERY_PATH }, page]);
+}
+
 /** `<` escaped so a name containing `</script>` cannot end the script element early. */
 export function serializeJsonLd(data: JsonLdObject): string {
   return JSON.stringify(data).replace(/</g, () => "\\u003c");

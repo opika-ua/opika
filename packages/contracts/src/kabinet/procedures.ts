@@ -474,7 +474,7 @@ export const KabinetListingEventInputSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("adopt"), showcase: ShowcaseChoiceSchema.optional() }),
   z.strictObject({ type: z.literal("withdraw"), reason: WithdrawalReasonInputSchema }),
   z.strictObject({ type: z.literal("restore_to_draft") }),
-  /** Adopted cards only: on or off the «Вже вдома» page. */
+  /** Adopted cards only: on or off the «Уже вдома» page. */
   z.strictObject({ type: z.literal("set_showcase"), showcase: ShowcaseChoiceSchema }),
 ]);
 
