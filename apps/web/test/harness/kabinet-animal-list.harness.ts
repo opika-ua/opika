@@ -261,7 +261,7 @@ test.describe("/kabinet/tvaryny K2 animal list (a shelter's own admin)", () => {
     await page.getByRole("button", { name: "Уже вдома…" }).click();
     const dialog = page.getByRole("dialog", { name: `${ARRANGING} уже вдома?` });
     await expect(
-      dialog.getByText("Картка зникне з пошуку. Повернути її буде не можна."),
+      dialog.getByText("Картка зникне з пошуку, і повернути її туди буде не можна."),
     ).toBeVisible();
     await dialog.getByRole("button", { name: "Так, удома" }).click();
     await expect(dialog).toHaveCount(0);

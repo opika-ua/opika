@@ -6,6 +6,7 @@ import {
   type ListingKind,
   type PublishGap,
   type PublishGate,
+  type ShowcaseChoice,
 } from "@opika/domain";
 import { fillTemplate, uk } from "@opika/i18n";
 import { freshnessLabel } from "@opika/ui";
@@ -112,6 +113,15 @@ export type PublishOffer =
 export type SiteLinks = { kind: "site_links"; href: string };
 /** A draft's ⋯: only its delete (nothing is public yet). */
 export type DraftMore = { kind: "delete_draft" };
+/** An adopted card's «Уже вдома» switch (owner, 2026-11-30): where it stands, and the move that flips it. */
+export type ShowcaseSwitch =
+  | { kind: "shown"; line: string; action: ShowcaseAction<"hidden"> }
+  | { kind: "hidden"; line: string; action: ShowcaseAction<"shown"> };
+export type ShowcaseAction<To extends ShowcaseChoice> = {
+  to: To;
+  label: string;
+  accessibleName: string;
+};
 
 export type AnimalManageCard =
   | (CardCore & { status: "draft"; notice: string; publish: PublishOffer; more: DraftMore })
@@ -129,7 +139,7 @@ export type AnimalManageCard =
       statusMenu: StatusMenu<"reserved">;
       more: SiteLinks;
     })
-  | (CardCore & { status: "adopted"; closedLine: string })
+  | (CardCore & { status: "adopted"; closedLine: string; showcase: ShowcaseSwitch })
   | (CardCore & { status: "withdrawn"; closedLine: string; statusMenu: StatusMenu<"withdrawn"> });
 
 const publishOfferOf = (gaps: readonly PublishGap[], gate: PublishGate): PublishOffer => {
@@ -148,6 +158,27 @@ const publishOfferOf = (gaps: readonly PublishGap[], gate: PublishGate): Publish
     ? { kind: "ready" }
     : { kind: "blocked", gaps: [first, ...rest], sentence: missingSentence(gaps) };
 };
+
+const showcaseSwitchOf = (kind: ShowcaseChoice, name: string): ShowcaseSwitch =>
+  kind === "shown"
+    ? {
+        kind,
+        line: t.row.showcaseOn,
+        action: {
+          to: "hidden",
+          label: t.row.showcaseHide,
+          accessibleName: fillTemplate(t.row.showcaseHideNamed, { name }),
+        },
+      }
+    : {
+        kind,
+        line: t.row.showcaseOff,
+        action: {
+          to: "shown",
+          label: t.row.showcaseShow,
+          accessibleName: fillTemplate(t.row.showcaseShowNamed, { name }),
+        },
+      };
 
 export const toAnimalManageCard = (
   row: AnimalRow,
@@ -197,7 +228,12 @@ export const toAnimalManageCard = (
           };
     }
     case "adopted":
-      return { ...core, status: "adopted", closedLine: statusLineOf(row, now) };
+      return {
+        ...core,
+        status: "adopted",
+        closedLine: statusLineOf(row, now),
+        showcase: showcaseSwitchOf(listing.showcase.kind, row.name),
+      };
     case "withdrawn":
       return {
         ...core,

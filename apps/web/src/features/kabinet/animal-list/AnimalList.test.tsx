@@ -664,6 +664,66 @@ describe("publishing from the list", () => {
   });
 });
 
+describe("the «Уже вдома» page switch (owner, 2026-11-30)", () => {
+  it("unticked in the dialog, the adoption is sent hidden", async () => {
+    const calls = renderList({
+      handlers: {
+        transition: async () =>
+          viewOf(RESERVED, { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } }),
+      },
+    });
+    await openStatus("Мурка");
+    await userEvent.click(screen.getByRole("button", { name: "Уже вдома…" }));
+    const dialog = screen.getByRole("dialog", { name: "Мурка уже вдома?" });
+    await userEvent.click(
+      within(dialog).getByRole("checkbox", { name: "Показати на сторінці «Уже вдома»" }),
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Так, удома" }));
+    expect(calls.transition).toHaveBeenCalledWith({
+      animalId: RESERVED.id,
+      event: { type: "adopt", showcase: "hidden" },
+    });
+    expect(inRow("Мурка").getByText("Не показується на «Уже вдома»")).toBeTruthy();
+  });
+
+  it("an adopted card says where it stands, and its button sends set_showcase", async () => {
+    const calls = renderList({
+      handlers: {
+        transition: async () =>
+          viewOf(ADOPTED, {
+            kind: "adopted",
+            adoptedAt: new Date("2026-09-12T10:00:00Z"),
+            showcase: { kind: "shown", since: NOW },
+          }),
+      },
+    });
+    expect(inRow("Бім").getByText("Не показується на «Уже вдома»")).toBeTruthy();
+    await userEvent.click(
+      inRow("Бім").getByRole("button", { name: "Показати на «Уже вдома»: Бім" }),
+    );
+    expect(calls.transition).toHaveBeenCalledWith({
+      animalId: ADOPTED.id,
+      event: { type: "set_showcase", showcase: "shown" },
+    });
+    expect(statusText()).toBe("Бім: показано на «Уже вдома».");
+    expect(inRow("Бім").getByText("На сторінці «Уже вдома»")).toBeTruthy();
+    expect(inRow("Бім").getByRole("button", { name: "Приховати з «Уже вдома»: Бім" })).toBeTruthy();
+  });
+
+  it("no other card has the switch", () => {
+    renderList();
+    for (const name of ["Рекс", "Мурка", "Ластівка", "Сірко", "Дуся"]) {
+      expect(inRow(name).queryByRole("button", { name: /«Уже вдома»:/ })).toBeNull();
+    }
+  });
+
+  it("the support view sees where the card stands but no switch", () => {
+    renderList({ viewer: "support" });
+    expect(inRow("Бім").getByText("Не показується на «Уже вдома»")).toBeTruthy();
+    expect(inRow("Бім").queryByRole("button", { name: /«Уже вдома»:/ })).toBeNull();
+  });
+});
+
 describe("«Уже вдома…» (his answer 8a; the dialog's words owner-approved 2026-11-12)", () => {
   it("confirms in a dialog that says it can't be undone, then adopts", async () => {
     const calls = renderList({
@@ -678,12 +738,21 @@ describe("«Уже вдома…» (his answer 8a; the dialog's words owner-appr
     expect(calls.transition).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog", { name: "Мурка уже вдома?" });
     expect(
-      within(dialog).getByText("Картка зникне з пошуку. Повернути її буде не можна."),
+      within(dialog).getByText("Картка зникне з пошуку, і повернути її туди буде не можна."),
     ).toBeTruthy();
+    // The «Уже вдома» page is the default (owner, 2026-11-30): ticked, its hint attached.
+    const showcase = within(dialog).getByRole("checkbox", {
+      name: "Показати на сторінці «Уже вдома»",
+    });
+    expect(showcase).toHaveProperty("checked", true);
+    expect(showcase.getAttribute("aria-describedby")).toBeTruthy();
+    expect(
+      document.getElementById(showcase.getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toContain("Даних родини там немає.");
     await userEvent.click(within(dialog).getByRole("button", { name: "Так, удома" }));
     expect(calls.transition).toHaveBeenCalledWith({
       animalId: RESERVED.id,
-      event: { type: "adopt" },
+      event: { type: "adopt", showcase: "shown" },
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(statusText()).toBe("Мурка: уже вдома.");
@@ -1545,7 +1614,7 @@ describe("each status shows only its own actions (the card spec)", () => {
     ["Рекс", ["Статус: Опубліковано. Змінити статус Рекс", "Ще шукає", "Інші дії: Рекс"]],
     ["Мурка", ["Статус: Домовляються. Змінити статус Мурка", "Ще домовляються", "Інші дії: Мурка"]],
     ["Ластівка", ["Опублікувати", "Інші дії: Ластівка"]],
-    ["Бім", []],
+    ["Бім", ["Показати на «Уже вдома»: Бім"]],
     ["Дуся", ["Статус: Знято з показу. Змінити статус Дуся"]],
   ])("%s", (name, buttons) => {
     renderList();

@@ -72,7 +72,7 @@ describe("each status carries only what the spec allows", () => {
     ["draft", row(), ["publish", "more", "notice"]],
     ["published", published(3), ["freshness", "confirm", "statusMenu", "more"]],
     ["reserved", reserved(3), ["freshness", "confirm", "statusMenu", "more"]],
-    ["adopted", ADOPTED, ["closedLine"]],
+    ["adopted", ADOPTED, ["closedLine", "showcase"]],
     ["withdrawn", WITHDRAWN, ["closedLine", "statusMenu"]],
   ] as const)("%s", (status, from, own) => {
     const model = card(from);
@@ -224,5 +224,40 @@ describe("a draft while the shelter is an application (D2)", () => {
   it("a ready draft is ready again once the shelter is approved", () => {
     const result = toAnimalManageCard(row(), NOW, { kind: "open" });
     expect(result.status === "draft" && result.publish).toEqual({ kind: "ready" });
+  });
+});
+
+describe("an adopted card's «Уже вдома» switch (owner, 2026-11-30)", () => {
+  const adoptedWith = (showcase: { kind: "hidden" } | { kind: "shown"; since: Date }) =>
+    card(
+      row({
+        listing: { kind: "adopted", adoptedAt: new Date("2026-09-12T10:00:00Z"), showcase },
+      }),
+    );
+
+  it("shown: says so, and offers to hide", () => {
+    const model = adoptedWith({ kind: "shown", since: NOW });
+    expect(model.status === "adopted" && model.showcase).toEqual({
+      kind: "shown",
+      line: "На сторінці «Уже вдома»",
+      action: {
+        to: "hidden",
+        label: "Приховати з «Уже вдома»",
+        accessibleName: `Приховати з «Уже вдома»: ${ADOPTED.name}`,
+      },
+    });
+  });
+
+  it("hidden: says so, and offers to show", () => {
+    const model = adoptedWith({ kind: "hidden" });
+    expect(model.status === "adopted" && model.showcase).toEqual({
+      kind: "hidden",
+      line: "Не показується на «Уже вдома»",
+      action: {
+        to: "shown",
+        label: "Показати на «Уже вдома»",
+        accessibleName: `Показати на «Уже вдома»: ${ADOPTED.name}`,
+      },
+    });
   });
 });

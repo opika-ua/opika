@@ -2,7 +2,7 @@
 
 import "../../../zod-client-config";
 import type { KabinetAnimalListFilter, KabinetCursor, KabinetShelterView } from "@opika/contracts";
-import { type ListingKind, UNDO_SHOWN_MS } from "@opika/domain";
+import { type ListingKind, type ShowcaseChoice, UNDO_SHOWN_MS } from "@opika/domain";
 import { fillTemplate, uk } from "@opika/i18n";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import {
@@ -356,6 +356,44 @@ function AnimalListBody({
       if (stored.view.listing.kind !== listingAfter[move]) return t.errors.actionFailed;
       announce(movedAnnouncementOf(move, row.name, visibility));
       void refreshCounts();
+      return null;
+    } finally {
+      setRowBusy(row.id, false);
+    }
+  };
+
+  /**
+   * An adopted card on or off the «Уже вдома» page (owner, 2026-11-30). Not a `Move`: the card stays
+   * adopted, so a lost answer is settled by the showcase read back, not the listing kind.
+   */
+  const setShowcase = async (row: AnimalRow, to: ShowcaseChoice): Promise<DialogResult> => {
+    if (!editable) return null;
+    const announce = () =>
+      announceInNotice(
+        fillTemplate(to === "shown" ? t.moved.showcaseShown : t.moved.showcaseHidden, {
+          name: row.name,
+        }),
+      );
+    setRowBusy(row.id, true);
+    setNotice(null);
+    try {
+      placeRow(
+        await client.shelter.animals.transition({
+          animalId: row.id,
+          event: { type: "set_showcase", showcase: to },
+        }),
+      );
+      announce();
+      return null;
+    } catch (error) {
+      const failure = actionFailureOf(error);
+      if (failure.kind !== "no_answer") return refusalOf(failure, t.errors.actionFailed);
+      const stored = await reread(row.id);
+      if (stored.kind === "unknown") return CARD_DIDNT_LOAD;
+      if (stored.kind === "gone") return NOT_FOUND;
+      const { listing } = stored.view;
+      if (listing.kind !== "adopted" || listing.showcase.kind !== to) return t.errors.actionFailed;
+      announce();
       return null;
     } finally {
       setRowBusy(row.id, false);
@@ -791,6 +829,7 @@ function AnimalListBody({
                         void runMove(row, "publish", { type: "publish" }).then(alertOrNull);
                     }}
                     onConfirm={() => void confirm(row)}
+                    onShowcase={(to) => void setShowcase(row, to).then(alertOrNull)}
                     onDelete={() => {
                       if (editable)
                         setDialog({ kind: "delete", row, returnTo: moreTriggerId(row.id) });
@@ -822,8 +861,8 @@ function AnimalListBody({
       {dialog?.kind === "adopt" ? (
         <AdoptDialog
           name={dialog.row.name}
-          onConfirm={async () => {
-            const refusal = await runMove(dialog.row, "adopt", { type: "adopt" });
+          onConfirm={async (showcase) => {
+            const refusal = await runMove(dialog.row, "adopt", { type: "adopt", showcase });
             if (refusal === null) closeDialog();
             return refusal;
           }}

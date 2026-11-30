@@ -1,6 +1,7 @@
 "use client";
 
 import "../../../zod-client-config";
+import type { ShowcaseChoice } from "@opika/domain";
 import { fillTemplate, uk } from "@opika/i18n";
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef } from "react";
@@ -61,6 +62,7 @@ export function AnimalManageCard({
   onMove,
   onPublish,
   onConfirm,
+  onShowcase,
   onDelete,
   onCopyLink,
 }: {
@@ -72,6 +74,7 @@ export function AnimalManageCard({
   onMove: (item: StatusMenuItem) => void;
   onPublish: () => void;
   onConfirm: () => void;
+  onShowcase: (to: ShowcaseChoice) => void;
   onDelete: () => void;
   onCopyLink: (href: string) => void;
 }) {
@@ -306,7 +309,10 @@ export function AnimalManageCard({
                 ) : null}
               </>
             ) : (
-              <Text look="body">{card.closedLine}</Text>
+              <>
+                <Text look="body">{card.closedLine}</Text>
+                {card.status === "adopted" ? <Text look="hint">{card.showcase.line}</Text> : null}
+              </>
             )}
           </div>
         </div>
@@ -383,6 +389,21 @@ export function AnimalManageCard({
                   </Menu>
                 ) : null}
               </div>
+            </>
+          ) : card.status === "adopted" && editable ? (
+            <>
+              <Button
+                variant="secondary"
+                className={PRIMARY}
+                aria-label={card.showcase.action.accessibleName}
+                aria-disabled={inert || undefined}
+                onClick={() => {
+                  if (!inert) onShowcase(card.showcase.action.to);
+                }}
+              >
+                {card.showcase.action.label}
+              </Button>
+              <div className={REST}>{edit}</div>
             </>
           ) : (
             <div className={REST}>{edit}</div>
