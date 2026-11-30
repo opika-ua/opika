@@ -1165,9 +1165,9 @@ export const ukPublic = {
       "Тварини, які були на {site} і вже живуть у своїх родинах: фото, імена, притулки й місяць, коли вони поїхали додому. Кого тут показати, вирішують притулки.",
     intro:
       "Ці тварини були на {site} і вже живуть у своїх родинах. Кого тут показати, вирішують притулки.",
-    /** A card's shelter and town. */
-    place: "{shelter} · {city}",
     /** `{month}` is the month and year in the genitive, «листопада 2026», never the day. */
     homeSince: "Удома з {month}",
+    /** Below the grid, to the gallery: the page is no dead end (owner, 2026-11-30). */
+    more: "Хто ще шукає дім →",
   },
 } as const;

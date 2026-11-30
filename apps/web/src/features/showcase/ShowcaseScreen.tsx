@@ -1,10 +1,12 @@
 import type { CityLabelView } from "@opika/contracts";
 import { uk } from "@opika/i18n";
 import { withSite } from "../../seo/page-metadata";
+import { LinkButton } from "../../ui/Button";
 import { Container } from "../../ui/Container";
 import { Heading } from "../../ui/Heading";
 import { Pagination } from "../../ui/Pagination";
 import { Text } from "../../ui/Text";
+import { GALLERY_PATH } from "../chrome/gallery-path";
 import { PublicSiteFooter } from "../chrome/PublicSiteFooter";
 import { SiteHeader } from "../chrome/SiteHeader";
 import { ShowcaseCard } from "./ShowcaseCard";
@@ -59,6 +61,16 @@ export function ShowcaseScreen({
           currentLabel={uk.pagination.current}
           ofTotalLabel={uk.pagination.ofTotal.replace("{total}", String(listed.totalPages))}
         />
+        {/* Not a dead end, least of all with one animal: on to the ones still looking. */}
+        <LinkButton
+          variant="secondary"
+          href={GALLERY_PATH}
+          prefetch={false}
+          className="mt-4 self-start"
+          data-testid="showcase-more"
+        >
+          {uk.showcase.more}
+        </LinkButton>
       </Container>
       <PublicSiteFooter />
     </div>

@@ -2354,7 +2354,7 @@ export const en = {
       "Animals that were on {site} and now live with their families: photos, names, shelters and the month they went home. Shelters decide who is shown here.",
     intro:
       "These animals were on {site} and now live with their families. Shelters decide who is shown here.",
-    place: "{shelter} · {city}",
     homeSince: "Home since {month}",
+    more: "Who else is looking for a home →",
   },
 } as const;

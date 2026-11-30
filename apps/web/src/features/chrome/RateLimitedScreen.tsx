@@ -4,7 +4,7 @@ import { Container } from "../../ui/Container";
 import { Heading } from "../../ui/Heading";
 import { Panel } from "../../ui/Panel";
 import { GALLERY_PATH } from "./gallery-path";
-import { PublicSiteFooter } from "./PublicSiteFooter";
+import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
 /**
@@ -42,7 +42,8 @@ export function RateLimitedScreen() {
           </a>
         </Panel>
       </Container>
-      <PublicSiteFooter />
+      {/* The plain footer: this screen is prerendered, and the «Уже вдома» check would read the database at build. */}
+      <SiteFooter />
     </div>
   );
 }

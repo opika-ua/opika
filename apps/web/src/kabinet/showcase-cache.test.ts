@@ -1,4 +1,5 @@
 import { animalRepo, cityRepo, shelterRepo } from "@opika/db/repos";
+import { authUser, superAdmins } from "@opika/db/schema";
 import { makeAnimal, makeCity, makeShelter, setupTestDatabase, truncateAll } from "@opika/db/test";
 import { type ModeratorId, type Shelter, type ShelterAdminId, transition } from "@opika/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +8,7 @@ import { fromRpcBody, toRpcBody } from "../api/test-harness";
 import { SHELTER_WRITE_POLICY } from "./access";
 import type { KabinetPrincipal } from "./actor";
 import { capturingInvitationSender } from "./email-senders";
+import { registryDeleteShelter } from "./handlers/registry-delete";
 import { writePlanned } from "./handlers/registry-writes";
 import { changesShowcaseGate } from "./handlers/showcase-gate";
 import { capturingPasswordMail } from "./password-mail";
@@ -167,6 +169,64 @@ describe("the «Уже вдома» footer check expires", () => {
     );
     expect(showcaseChanged).not.toHaveBeenCalled();
     expect(await writePlanned(deps, shelter, plan)).toBe("ok");
+    expect(showcaseChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("on a photo change to an adopted card, and not to any other", async () => {
+    const photo = (n: number) => ({
+      storageKey: `animals/showcase-cache/${n}`,
+      width: 800,
+      height: 1000,
+      alt: null,
+    });
+    const at = new Date(Date.now() - 86_400_000);
+    const adopted = makeAnimal({
+      shelterId: shelter.id,
+      photos: [photo(1), photo(2)],
+      listing: { kind: "adopted", adoptedAt: at, showcase: { kind: "shown", since: at } },
+    });
+    const published = makeAnimal({ shelterId: shelter.id, photos: [photo(3), photo(4)] });
+    for (const animal of [adopted, published]) await animalRepo(db).insert(animal, cityId as never);
+    const remove = (animalId: string, keys: readonly string[]) =>
+      call("shelter.photos.remove", {
+        animalId,
+        expectedPhotoKeys: keys,
+        storageKey: keys[0],
+      });
+    const onPublished = await remove(published.id, [photo(3).storageKey, photo(4).storageKey]);
+    expect(onPublished.status, JSON.stringify(onPublished.body)).toBe(200);
+    expect(showcaseChanged).not.toHaveBeenCalled();
+    const onAdopted = await remove(adopted.id, [photo(1).storageKey, photo(2).storageKey]);
+    expect(onAdopted.status, JSON.stringify(onAdopted.body)).toBe(200);
+    expect(showcaseChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("when the operator deletes a shelter", async () => {
+    const operator = crypto.randomUUID();
+    const now = new Date();
+    await db.insert(authUser).values({
+      id: operator,
+      name: "Оператор",
+      email: `op-${operator}@example.org`,
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db
+      .insert(superAdmins)
+      .values({ id: crypto.randomUUID(), userId: operator, grantedAt: now });
+    await animalRepo(db).insert(makeAnimal({ shelterId: shelter.id }), cityId as never);
+    const deleted = await registryDeleteShelter(
+      { db, now, showcaseChanged },
+      operator as ModeratorId,
+      {
+        shelterId: shelter.id,
+        typedName: shelter.displayName,
+        counts: { animals: 1, published: 1, admins: 0 },
+      },
+      { NOT_FOUND: () => new Error("not found") } as never,
+    );
+    expect(deleted.kind).toBe("deleted");
     expect(showcaseChanged).toHaveBeenCalledTimes(1);
   });
 

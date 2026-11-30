@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { SiteFooter } from "../chrome/SiteFooter";
+import { describe, expect, it, vi } from "vitest";
+import { PublicSiteFooter } from "../chrome/PublicSiteFooter";
 import { ListedOnly } from "./ShowcaseFooterLink";
 
 const renderItem = async (check: () => Promise<boolean>) =>
@@ -22,8 +22,13 @@ describe("the footer's «Уже вдома» link", () => {
     expect(screen.queryByRole("link", { name: "Уже вдома" })).toBeNull();
   });
 
-  it("leaves a client render of the footer whole (the screens' unit tests)", () => {
-    render(<SiteFooter />);
+  // Through the public footer, so the server-only guard is what keeps the async leaf out.
+  it("leaves a client render of the public footer whole (the screens' unit tests)", () => {
+    // React reports an async leaf in a client render through console.error, and renders on.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<PublicSiteFooter />);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
     expect(screen.getByRole("contentinfo")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Уже вдома" })).toBeNull();
   });

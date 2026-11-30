@@ -91,8 +91,11 @@ describe("/uzhe-vdoma", () => {
     ).toBeTruthy();
     const card = within(screen.getByTestId("showcase-card"));
     expect(card.getByText("Бурштин")).toBeTruthy();
-    expect(card.getByText(/^Притулок Тест · /)).toBeTruthy();
+    expect(card.getByText("Притулок Тест")).toBeTruthy();
     expect(card.getByText(/^Удома з \S+ \d{4}$/)).toBeTruthy();
+    // Not a dead end (owner, 2026-11-30): on to the gallery, `/` (where `/tvaryny` redirects).
+    const more = screen.getByRole("link", { name: "Хто ще шукає дім →" });
+    expect(more.getAttribute("href")).toBe("/");
   });
 
   it("links to the animal's own page while it answers «Уже вдома», then to the shelter's", async () => {

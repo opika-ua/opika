@@ -3,6 +3,7 @@ import { DEFAULT_GALLERY_SORT, NO_FILTERS } from "@opika/domain";
 import { fillTemplate, placeName, ukPublic as uk } from "@opika/i18n/public";
 import Link from "next/link";
 import { Badge } from "../../ui/Badge";
+import { InlineList } from "../../ui/InlineList";
 import { Photo } from "../../ui/Photo";
 import { animalPageHref, type CitySlugsById } from "../gallery/filter-url";
 import { CARD_SIZES } from "../gallery/GalleryCard";
@@ -32,9 +33,7 @@ export function ShowcaseCard({
     card.link.kind === "animal"
       ? animalPageHref(card.id, NO_FILTERS, DEFAULT_GALLERY_SORT, NO_CITY_SLUGS)
       : shelterPagePath(card.shelter.id);
-  const place = city
-    ? fillTemplate(uk.showcase.place, { shelter: card.shelter.displayName, city: placeName(city) })
-    : card.shelter.displayName;
+  const place = city ? [card.shelter.displayName, placeName(city)] : [card.shelter.displayName];
   return (
     <Link href={href} prefetch={false} data-testid="showcase-card" className="gcard-st">
       <Photo
@@ -52,7 +51,8 @@ export function ShowcaseCard({
       )}
       <span className="gcard-info-st">
         <span className="gcard-name-st">{card.name}</span>
-        <span className="text-caption text-ink-2">{place}</span>
+        {/* The kit's row: its separator never starts or ends a line (owner, 2026-11-18). */}
+        <InlineList items={place} className="text-caption text-ink-2" />
         <span className="text-caption text-ink-2">
           {fillTemplate(uk.showcase.homeSince, { month: homeMonthLabel(card.adoptedMonth) })}
         </span>
