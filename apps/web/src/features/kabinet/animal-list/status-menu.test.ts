@@ -48,20 +48,17 @@ const legal = (kind: ListingKind, type: ListingEventType): boolean =>
 const menuOf = (kind: ListingKind): readonly ListingEventType[] =>
   (STATUS_MENU_FROM as Partial<Record<ListingKind, readonly ListingEventType[]>>)[kind] ?? [];
 
-/** Moves a card offers outside its status menu: the draft's «Опублікувати», the confirm button and its undo. */
+/** Moves a card offers outside its status menu: «Опублікувати», the confirm and its undo, the showcase switch. */
 const OFFERED_OUTSIDE_MENU: Record<ListingKind, readonly ListingEventType[]> = {
   draft: ["publish"],
   published: ["confirm", "undo_confirm"],
   reserved: ["confirm", "undo_confirm"],
-  adopted: [],
+  adopted: ["set_showcase"],
   withdrawn: [],
 };
 
-/**
- * Legal moves no card offers anywhere. Empty since the owner's decision of 2026-11-12, until the
- * showcase: its toggle on the adopted card comes with the kabinet UI (the «Вже вдома» PR 2).
- */
-const UNOFFERED: readonly string[] = ["adopted → set_showcase"];
+/** Legal moves no card offers anywhere. Empty since the owner's decision of 2026-11-12. */
+const UNOFFERED: readonly string[] = [];
 
 describe("the status menu is the FSM's legal moves, state by state", () => {
   for (const kind of LISTING_KINDS) {

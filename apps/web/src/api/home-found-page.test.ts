@@ -1,4 +1,4 @@
-import { animalRepo, cityRepo, galleryRepo, shelterRepo } from "@opika/db/repos";
+import { animalRepo, cityRepo, galleryRepo, kabinetAnimalRepo, shelterRepo } from "@opika/db/repos";
 import {
   type AnimalFixtureOverrides,
   makeAnimal,
@@ -6,7 +6,12 @@ import {
   makeDraftAnimal,
   makeShelter,
 } from "@opika/db/test";
-import { type AnimalListingState, NO_FILTERS, type ShelterVerification } from "@opika/domain";
+import {
+  type AnimalListingState,
+  NO_FILTERS,
+  type ShelterVerification,
+  transitionListing,
+} from "@opika/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestHarness, type TestHarness } from "./test-harness";
 
@@ -32,7 +37,7 @@ const UNKNOWN_ID = "99999999-9999-4999-8999-999999999999";
 const adopted = (at: Date): AnimalListingState => ({
   kind: "adopted",
   adoptedAt: at,
-  showcase: { kind: "hidden" },
+  showcase: { kind: "shown", since: at },
 });
 
 async function seed(animalOverrides: AnimalFixtureOverrides, verification?: ShelterVerification) {
@@ -119,6 +124,35 @@ describe("animals.byId: each listing kind", () => {
       expect([gone.status, gone.body]).toEqual([unknown.status, unknown.body]);
     }
     expect(unknown.status).toBe(404);
+  });
+
+  // Owner, 2026-11-30: hiding it from the «Уже вдома» page closes this page too, and back again.
+  it("a hidden showcase is NOT_FOUND like an unknown id, and showing it again within 90 days brings it back", async () => {
+    const { animal } = await seed({ listing: adopted(ago(10 * DAY)) });
+    const toggle = async (showcase: "shown" | "hidden", at: Date) => {
+      const before = (await animalRepo(h.db).findById(animal.id))?.listing;
+      if (before === undefined) throw new Error("seeded animal is gone");
+      const result = transitionListing(before, { type: "set_showcase", at, showcase });
+      if (result.kind !== "ok") throw new Error(result.kind);
+      const write = await kabinetAnimalRepo(h.db).writeListingIf(
+        animal.id,
+        result.next,
+        before,
+        at,
+        {
+          kind: "not_recorded",
+          because: "showcase",
+        },
+      );
+      expect(write.kind).toBe("ok");
+    };
+
+    expect((await byId(animal.id)).status).toBe(200);
+    await toggle("hidden", ago(2 * DAY));
+    const [hidden, unknown] = [await byId(animal.id), await byId(UNKNOWN_ID)];
+    expect([hidden.status, hidden.body]).toEqual([unknown.status, unknown.body]);
+    await toggle("shown", ago(DAY));
+    expect(await byId(animal.id)).toMatchObject({ status: 200, body: { kind: "home_found" } });
   });
 
   it.each([

@@ -170,14 +170,15 @@ export const uk = {
      * ¶1 and ¶3 are his PR 6 text (pr6-copy-uk.md §1.2, ¶3's first sentence
      * from his Q2 answer): the shelter marks it itself with K2's «Уже вдома»
      * (published and reserved cards), the card leaves the gallery at once, and the kabinet list keeps it as «Удома». ¶2 says «на
-     * сайті» since his Q3 answer, so it can't be read as that kabinet list.
+     * сайті» since his Q3 answer, so it can't be read as that kabinet list. ¶3's last three
+     * sentences are his «Уже вдома» page text (owner, 2026-11-30).
      */
     whenAnimalFindsHome:
       "Найважливіше, що ви можете зробити, – позначити, що тварина знайшла дім.\n\n" +
       "Тварина, яка вже вдома, але досі на сайті, – це єдине, що робить усі інші картки " +
       "недостовірними: людина дзвонить, чує «її забрали три місяці тому», і далі не вірить жодній " +
       "картці – ні вашій, ні чужій.\n\n" +
-      "Кожна опублікована картка в кабінеті має кнопку «Уже вдома». Після неї картка одразу зникає з галереї, а у вашому списку лишається з позначкою «Удома».",
+      "Кожна опублікована картка в кабінеті має кнопку «Уже вдома». Після неї картка одразу зникає з галереї, а у вашому списку лишається з позначкою «Удома». Фото, імʼя, назва притулку, місто й місяць зʼявляться на сторінці «Уже вдома». Даних родини там немає. Якщо не хочете показувати тварину, зніміть галочку у вікні «Уже вдома» або приховайте її пізніше у списку.",
     /**
      * §9b - how to leave. The largest unspoken objection on the page: the
      * first question anyone asks before handing their data to a stranger with
@@ -1396,6 +1397,13 @@ export const uk = {
       },
       row: {
         adoptedSince: "Удома з {date}",
+        /** An adopted card's «Уже вдома» switch (owner, 2026-11-30): where it stands, then the button. */
+        showcaseOn: "На сторінці «Уже вдома»",
+        showcaseOff: "Не показується на «Уже вдома»",
+        showcaseShow: "Показати на «Уже вдома»",
+        showcaseHide: "Приховати з «Уже вдома»",
+        showcaseShowNamed: "Показати на «Уже вдома»: {name}",
+        showcaseHideNamed: "Приховати з «Уже вдома»: {name}",
         withdrawnOn: "Знято з показу {date} · {reason}",
         more: "Ще",
       },
@@ -1435,8 +1443,11 @@ export const uk = {
       },
       adoptDialog: {
         title: "{name} уже вдома?",
-        body: "Картка зникне з пошуку. Повернути її буде не можна.",
+        body: "Картка зникне з пошуку, і повернути її туди буде не можна.",
         confirm: "Так, удома",
+        showcaseLabel: "Показати на сторінці «Уже вдома»",
+        showcaseHint:
+          "На сторінці будуть фото, імʼя, назва притулку, місто й місяць, коли тварина поїхала додому. Сторінка самої тварини ще 90 днів показуватиме, що вона вдома. Даних родини там немає. Приховати можна будь-коли.",
       },
       withdrawDialog: {
         title: "Зняти з показу: {name}?",
@@ -1457,6 +1468,8 @@ export const uk = {
         adopted: "{name}: уже вдома.",
         withdrawn: "{name}: знято з показу.",
         restored: "{name}: повернуто в чернетки.",
+        showcaseShown: "{name}: показано на «Уже вдома».",
+        showcaseHidden: "{name}: приховано з «Уже вдома».",
       },
       deleteDialog: {
         title: "Видалити чернетку «{name}»?",

@@ -1382,6 +1382,12 @@ export const en = {
       },
       row: {
         adoptedSince: "Home since {date}",
+        showcaseOn: "On the «Already home» page",
+        showcaseOff: "Not shown on «Already home»",
+        showcaseShow: "Show on «Already home»",
+        showcaseHide: "Hide from «Already home»",
+        showcaseShowNamed: "Show on «Already home»: {name}",
+        showcaseHideNamed: "Hide from «Already home»: {name}",
         withdrawnOn: "Withdrawn from display {date} · {reason}",
         more: "More",
       },
@@ -1414,8 +1420,11 @@ export const en = {
       },
       adoptDialog: {
         title: "Is {name} already home?",
-        body: "The card leaves search. It can't be brought back.",
+        body: "The card leaves search, and it can't be put back there.",
         confirm: "Yes, home",
+        showcaseLabel: "Show on the «Already home» page",
+        showcaseHint:
+          "The page will show the photo, the name, the shelter's name, the town and the month the animal went home. The animal's own page will say it is home for 90 more days. Nothing about the family is there. You can hide it at any time.",
       },
       withdrawDialog: {
         title: "Withdraw from display: {name}?",
@@ -1436,6 +1445,8 @@ export const en = {
         adopted: "{name}: already home.",
         withdrawn: "{name}: withdrawn from display.",
         restored: "{name}: back in drafts.",
+        showcaseShown: "{name}: shown on «Already home».",
+        showcaseHidden: "{name}: hidden from «Already home».",
       },
       deleteDialog: {
         title: "Delete the draft «{name}»?",

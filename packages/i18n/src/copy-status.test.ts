@@ -1544,8 +1544,9 @@ describe("/prytulkam §9 (forShelters.whenAnimalFindsHome)", () => {
     expect(paragraphs[0]).toBe(
       "Найважливіше, що ви можете зробити, – позначити, що тварина знайшла дім.",
     );
+    // ¶3's last three sentences: his «Уже вдома» page text, 2026-11-30.
     expect(paragraphs[2]).toBe(
-      "Кожна опублікована картка в кабінеті має кнопку «Уже вдома». Після неї картка одразу зникає з галереї, а у вашому списку лишається з позначкою «Удома».",
+      "Кожна опублікована картка в кабінеті має кнопку «Уже вдома». Після неї картка одразу зникає з галереї, а у вашому списку лишається з позначкою «Удома». Фото, імʼя, назва притулку, місто й місяць зʼявляться на сторінці «Уже вдома». Даних родини там немає. Якщо не хочете показувати тварину, зніміть галочку у вікні «Уже вдома» або приховайте її пізніше у списку.",
     );
   });
 
@@ -2322,7 +2323,20 @@ describe("kabinet K2 copy (final, 2026-10-18)", () => {
       "Не підтверджено: дата на картці не змінилася. Перевірте зʼєднання і спробуйте ще раз.",
     "kabinet.animalList.adoptDialog.title": "{name} уже вдома?",
     // The card spec's dialog (owner-approved 2026-11-12).
-    "kabinet.animalList.adoptDialog.body": "Картка зникне з пошуку. Повернути її буде не можна.",
+    // Reworded, and the «Уже вдома» page switch: his text, 2026-11-30.
+    "kabinet.animalList.adoptDialog.body":
+      "Картка зникне з пошуку, і повернути її туди буде не можна.",
+    "kabinet.animalList.adoptDialog.showcaseLabel": "Показати на сторінці «Уже вдома»",
+    "kabinet.animalList.adoptDialog.showcaseHint":
+      "На сторінці будуть фото, імʼя, назва притулку, місто й місяць, коли тварина поїхала додому. Сторінка самої тварини ще 90 днів показуватиме, що вона вдома. Даних родини там немає. Приховати можна будь-коли.",
+    "kabinet.animalList.row.showcaseOn": "На сторінці «Уже вдома»",
+    "kabinet.animalList.row.showcaseOff": "Не показується на «Уже вдома»",
+    "kabinet.animalList.row.showcaseShow": "Показати на «Уже вдома»",
+    "kabinet.animalList.row.showcaseHide": "Приховати з «Уже вдома»",
+    "kabinet.animalList.row.showcaseShowNamed": "Показати на «Уже вдома»: {name}",
+    "kabinet.animalList.row.showcaseHideNamed": "Приховати з «Уже вдома»: {name}",
+    "kabinet.animalList.moved.showcaseShown": "{name}: показано на «Уже вдома».",
+    "kabinet.animalList.moved.showcaseHidden": "{name}: приховано з «Уже вдома».",
     "kabinet.animalList.adoptDialog.confirm": "Так, удома",
     "kabinet.animalList.withdrawDialog.title": "Зняти з показу: {name}?",
     "kabinet.animalList.withdrawDialog.body":

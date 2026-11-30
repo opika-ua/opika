@@ -284,3 +284,19 @@ rows back is the "copy back" case of step 3; it touches many tables, so plan it 
 branch open. Act within the window: after 7 days the history is gone, and the clean-up job deletes the
 unreferenced photos once their own 7 days have passed (restored rows that name them again stop that,
 as the job re-checks references before each delete).
+
+## 12. Showcase opt-outs
+
+How many adopted animals their shelters keep off the «Уже вдома» page (owner, 2026-11-30: a query,
+not an event counter). Read-only; run it in the Neon console's SQL Editor:
+
+```sql
+SELECT count(*) FILTER (WHERE "showcase_since" IS NULL)     AS hidden,
+       count(*) FILTER (WHERE "showcase_since" IS NOT NULL) AS shown,
+       count(DISTINCT "shelter_id") FILTER (WHERE "showcase_since" IS NULL) AS shelters_hiding
+FROM "animals"
+WHERE "listing_kind" = 'adopted';
+```
+
+`hidden` counts every adopted animal off the page, by the shelter's choice or (only until the 0034
+re-run, `docs/onboarding-a-shelter.md`) an adoption written in the deploy gap.

@@ -249,7 +249,8 @@ const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
 
   animalForm: 157,
 
-  animalList: 80,
+  // +10: the «Уже вдома» page switch (owner, 2026-11-30).
+  animalList: 90,
 
   nav: 2,
 

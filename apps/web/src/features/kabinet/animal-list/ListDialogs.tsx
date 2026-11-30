@@ -2,11 +2,12 @@
 
 import "../../../zod-client-config";
 import { KABINET_WITHDRAWAL_CODES, WITHDRAWAL_NOTE_MAX_CHARACTERS } from "@opika/contracts";
+import type { ShowcaseChoice } from "@opika/domain";
 import { fillTemplate, uk } from "@opika/i18n";
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "../../../ui/Button";
 import { InlineStatus } from "../../../ui/feedback";
-import { Select, TextArea } from "../../../ui/form";
+import { Checkbox, Select, TextArea } from "../../../ui/form";
 import { Modal } from "../../../ui/Modal";
 import { Text } from "../../../ui/Text";
 
@@ -84,24 +85,39 @@ function DialogFrame({
   );
 }
 
-/** «Уже вдома»: says it can't be undone (his answer 8a; adopted is terminal, H2-7). No reason field. */
+/**
+ * «Уже вдома»: says it can't be undone (his answer 8a; adopted is terminal, H2-7). No reason field.
+ * The «Уже вдома» page checkbox starts ticked: shown is the default (owner, 2026-11-30).
+ */
 export function AdoptDialog({
   name,
   onConfirm,
   onClose,
 }: {
   name: string;
-  onConfirm: () => Promise<DialogResult>;
+  onConfirm: (showcase: ShowcaseChoice) => Promise<DialogResult>;
   onClose: () => void;
 }) {
+  const hintId = `${useId()}-showcase-hint`;
+  const [shown, setShown] = useState(true);
   return (
     <DialogFrame
       title={fillTemplate(t.adoptDialog.title, { name })}
       body={t.adoptDialog.body}
       confirmLabel={t.adoptDialog.confirm}
-      onConfirm={onConfirm}
+      onConfirm={() => onConfirm(shown ? "shown" : "hidden")}
       onClose={onClose}
-    />
+    >
+      <Checkbox
+        label={t.adoptDialog.showcaseLabel}
+        checked={shown}
+        aria-describedby={hintId}
+        onChange={(event) => setShown(event.target.checked)}
+      />
+      <Text look="hint" id={hintId}>
+        {t.adoptDialog.showcaseHint}
+      </Text>
+    </DialogFrame>
   );
 }
 

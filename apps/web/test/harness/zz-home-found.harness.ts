@@ -42,7 +42,7 @@ async function insertAdopted(shelterId: ShelterId) {
       listing: {
         kind: "adopted",
         adoptedAt: new Date(now - daysAgo * DAY),
-        showcase: { kind: "hidden" },
+        showcase: { kind: "shown", since: new Date(now - daysAgo * DAY) },
       },
       everServedAt: new Date(now - (daysAgo + 30) * DAY),
     });

@@ -292,8 +292,9 @@ describe("reveal", () => {
       listing: {
         kind: "adopted",
         adoptedAt: new Date("2026-08-01T00:00:00Z"),
-        showcase: { kind: "hidden" },
+        showcase: { kind: "shown", since: new Date("2026-08-01T00:00:00Z") },
       },
+      showcaseSince: new Date("2026-08-01T00:00:00Z"),
       waitAnchorAt: null,
       lastConfirmedAt: null,
     });
