@@ -40,6 +40,7 @@ test("every public page ends with one footer", async ({ page }) => {
     "/",
     "/tvaryny/misto/brovary",
     "/prytulky",
+    "/uzhe-vdoma",
     animalPage,
     shelterPage as string,
     "/pro",
@@ -68,6 +69,8 @@ test("the footer's links lead to the site's pages, the email, Instagram and the 
     ["Притулки", "/prytulky"],
     ["Для притулків", "/prytulkam"],
     ["Про проєкт", "/pro"],
+    // The seed shows adopted animals, so «Уже вдома» is listed (owner, 2026-11-30).
+    ["Уже вдома", "/uzhe-vdoma"],
     ["hello@opika.org.ua", "mailto:hello@opika.org.ua"],
     ["Instagram", "https://www.instagram.com/opika.ua/"],
     ["Політика конфіденційності", "/polityka-konfidentsiinosti"],
@@ -82,7 +85,7 @@ test("the footer's links lead to the site's pages, the email, Instagram and the 
 test("on a phone every footer link is a 48px target", async ({ page }) => {
   await openRoute(page, "/pro", PHONE, { readySelector: HEADER });
   const links = page.getByRole("contentinfo").getByRole("link");
-  await expect(links).toHaveCount(8);
+  await expect(links).toHaveCount(9);
   for (const link of await links.all()) await expectMinTargetHeight(link);
 });
 
