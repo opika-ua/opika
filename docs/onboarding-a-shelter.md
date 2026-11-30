@@ -380,6 +380,30 @@ derived."). `$ep` in "PowerShell 5.1: reading a secret" is read out of `$env:DAT
 production, `--expect` states the compute you mean to migrate, written independently of the
 shell: `ep-PRODUCTION`, the value of `PROD_NEON_ENDPOINT`.
 
+### After the deploy: a backfill to run again
+
+The migration runs before the merge, so for a few minutes the old code still serves and can write
+the old shape. Reads normalise it (`packages/db/src/schema/legacy-shapes.ts`, owner, 2026-11-18),
+but the stored row stays old until the backfill runs once more. Each backfill listed here is
+idempotent: run it again once the deploy is live, in the Neon console's SQL Editor on the
+production branch.
+
+**0034 (`adopted_showcase`, the «Вже вдома» page).** An adoption old code wrote in the gap has no
+`showcase` and reads as hidden; this shows it, as decision 3 does for every earlier adoption:
+
+```sql
+UPDATE "animals"
+SET "listing" = jsonb_set("listing", '{showcase}',
+      jsonb_build_object('kind', 'shown', 'since', "listing"->'adoptedAt')),
+    "showcase_since" = ("listing"->>'adoptedAt')::timestamptz
+WHERE "listing_kind" = 'adopted' AND "listing"->'showcase' IS NULL;
+
+SELECT count(*) FROM "animals" WHERE "listing_kind" = 'adopted' AND "listing"->'showcase' IS NULL;
+```
+
+Expected: `UPDATE 0` or a small number (adoptions in the gap), then `0`. It never touches a row
+that has a showcase, so a shelter's «hidden» stays hidden.
+
 ## Removing the demo corpus (once, after the first real shelter)
 
 **Superseded as the launch path** (`docs/launch-sequence.md`): launch uses the full reset, run twice. `demo:remove` is kept only to remove one mistakenly onboarded real shelter.

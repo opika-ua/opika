@@ -393,6 +393,8 @@ const CONFIRMATION_NOT_RECORDED: ListingMoveHistory = {
   because: "confirmation",
 };
 
+const SHOWCASE_NOT_RECORDED: ListingMoveHistory = { kind: "not_recorded", because: "showcase" };
+
 /**
  * A single tap (publish, reserve, «Ще шукає», undo): planned on what's there
  * now, written compare-and-set, and re-planned after a lost race, so a move
@@ -410,6 +412,8 @@ async function tap(
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     const { animal } = await owned(deps, scope, animalId, errors);
     const next = plan(animal);
+    // A move that changes nothing (a showcase already as asked) writes nothing.
+    if (next.listing === animal.listing) return next;
     // A publish was planned on this read's facts and photos (K3-T7): it
     // writes only if neither changed since, so a lost race re-plans here and
     // answers PUBLISH_REQUIREMENTS_UNMET rather than publishing a card that
@@ -747,7 +751,12 @@ export async function animalsTransition(
       CONTACT_REQUIRED: typeof apiErrors.CONTACT_REQUIRED;
     }>,
 ): Promise<KabinetAnimalView> {
-  const event = { ...input.event, at: deps.now } as ListingEvent;
+  const move = input.event;
+  // An `adopt` from a tab older than `showcase` reads as shown, the checkbox's default.
+  const event: ListingEvent =
+    move.type === "adopt"
+      ? { type: "adopt", at: deps.now, showcase: move.showcase ?? "shown" }
+      : ({ ...move, at: deps.now } as ListingEvent);
   // Only a publish is gated: it is the one move from hidden to listed (pinned in the listing
   // FSM's tests). An application's drafts stay drafts (D2); so do those of a shelter with no contact.
   const publishing = event.type === "publish" ? await publishStageOf(deps, scope) : null;
@@ -770,23 +779,27 @@ export async function animalsTransition(
         errors.PUBLISH_REQUIREMENTS_UNMET({ data: { gaps } }),
       ),
     // Every one of these moves is recorded (K-Q7), a withdrawal with its
-    // reason code and never its note (K-Q18).
-    (animal, after) => ({
-      kind: "recorded",
-      row: {
-        id: deps.newId(),
-        entry: {
-          kind: "animal_listing_changed",
-          at: deps.now,
-          actor: actorOf(scope),
-          animalId: animal.id,
-          animalName: animal.name,
-          event: listingHistoryEventOf(input.event),
-          from: animal.listing.kind,
-          to: after.listing.kind,
-        },
-      },
-    }),
+    // reason code and never its note (K-Q18). A showcase toggle isn't, like a
+    // confirmation (owner, 2026-11-30): the funnel events count it.
+    (animal, after) =>
+      move.type === "set_showcase"
+        ? SHOWCASE_NOT_RECORDED
+        : {
+            kind: "recorded",
+            row: {
+              id: deps.newId(),
+              entry: {
+                kind: "animal_listing_changed",
+                at: deps.now,
+                actor: actorOf(scope),
+                animalId: animal.id,
+                animalName: animal.name,
+                event: listingHistoryEventOf(move),
+                from: animal.listing.kind,
+                to: after.listing.kind,
+              },
+            },
+          },
   );
   if (publishing !== null) {
     await recordFunnelStep(deps, publishing.registration, "first_published", scope.shelterId);

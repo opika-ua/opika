@@ -116,6 +116,18 @@ describe("served pre-reveal responses carry the city only (EM-Q10)", () => {
     const listed = await h.call("shelters.listed", {});
     expectCityOnly("shelters.listed", listed);
     expect((listed.body as { items: unknown[] }).items).toHaveLength(1);
+    // A fostered animal on the «Вже вдома» page: its card names the foster city only.
+    const adoptedAt = new Date("2026-11-01T00:00:00.000Z");
+    const home = makeAnimal({
+      shelterId: shelter.id,
+      publicLocation: cityPublicLocationOf(city.id, { uk: FOSTER_DISTRICT, en: null }),
+      photos: [{ storageKey: "animals/showcase/photo", width: 800, height: 1000, alt: null }],
+      listing: { kind: "adopted", adoptedAt, showcase: { kind: "shown", since: adoptedAt } },
+    });
+    await animalRepo(h.db).insert(home, city.id);
+    const showcase = await h.call("showcase.list", {});
+    expectCityOnly("showcase.list", showcase);
+    expect((showcase.body as { animals: unknown[] }).animals).toHaveLength(1);
     // A city label names the settlement and its raion (as `raion`, an administrative area, not an
     // address) and nothing finer: the same scan holds it to the same key list as every other output.
     expectCityOnly("cities.byIds", await h.call("cities.byIds", { ids: [city.id] }));

@@ -3,7 +3,11 @@ import { HOME_FOUND_PAGE_DAYS, homeFoundPageOf } from "./home-found";
 import type { AnimalListingState } from "./listing";
 
 const ADOPTED_AT = new Date("2026-08-01T10:00:00.000Z");
-const adopted: AnimalListingState = { kind: "adopted", adoptedAt: ADOPTED_AT };
+const adopted: AnimalListingState = {
+  kind: "adopted",
+  adoptedAt: ADOPTED_AT,
+  showcase: { kind: "hidden" },
+};
 const after = (days: number, hours = 0) =>
   new Date(ADOPTED_AT.getTime() + days * 86_400_000 + hours * 3_600_000);
 

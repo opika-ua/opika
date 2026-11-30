@@ -25,12 +25,21 @@ const SAMPLE: Record<ListingKind, AnimalListingState> = {
   draft: { kind: "draft" },
   published: { kind: "published", publishedAt: T0, confirmedAt: T0, undoable: null },
   reserved: { kind: "reserved", since: T0, publishedAt: T0, confirmedAt: T0, undoable: null },
-  adopted: { kind: "adopted", adoptedAt: T0 },
+  adopted: { kind: "adopted", adoptedAt: T0, showcase: { kind: "hidden" } },
   withdrawn: { kind: "withdrawn", withdrawnAt: T0, reason: REASON },
 };
 
-const eventOf = (type: ListingEventType, at: Date): ListingEvent =>
-  type === "withdraw" ? { type, at, reason: REASON } : { type, at };
+const eventOf = (type: ListingEventType, at: Date): ListingEvent => {
+  switch (type) {
+    case "withdraw":
+      return { type, at, reason: REASON };
+    case "adopt":
+    case "set_showcase":
+      return { type, at, showcase: "shown" };
+    default:
+      return { type, at };
+  }
+};
 
 /** Legality only: `non_monotonic` and `undo_expired` both mean the move exists from this state. */
 const legal = (kind: ListingKind, type: ListingEventType): boolean =>
@@ -48,8 +57,11 @@ const OFFERED_OUTSIDE_MENU: Record<ListingKind, readonly ListingEventType[]> = {
   withdrawn: [],
 };
 
-/** Legal moves no card offers anywhere. Empty since the owner's decision of 2026-11-12. */
-const UNOFFERED: readonly string[] = [];
+/**
+ * Legal moves no card offers anywhere. Empty since the owner's decision of 2026-11-12, until the
+ * showcase: its toggle on the adopted card comes with the kabinet UI (the «Вже вдома» PR 2).
+ */
+const UNOFFERED: readonly string[] = ["adopted → set_showcase"];
 
 describe("the status menu is the FSM's legal moves, state by state", () => {
   for (const kind of LISTING_KINDS) {

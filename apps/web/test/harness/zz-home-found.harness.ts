@@ -39,7 +39,11 @@ async function insertAdopted(shelterId: ShelterId) {
       name,
       species: "dog",
       photos: withPhotos.photos as readonly AnimalPhoto[],
-      listing: { kind: "adopted", adoptedAt: new Date(now - daysAgo * DAY) },
+      listing: {
+        kind: "adopted",
+        adoptedAt: new Date(now - daysAgo * DAY),
+        showcase: { kind: "hidden" },
+      },
       everServedAt: new Date(now - (daysAgo + 30) * DAY),
     });
   const recent = make("Бурштин", 10);

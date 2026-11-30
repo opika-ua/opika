@@ -155,7 +155,7 @@ describe("a paused shelter's pages stay reachable", () => {
 
   it.each([
     ["draft", { listing: { kind: "draft" } }],
-    ["adopted", { listing: { kind: "adopted", adoptedAt: AT } }],
+    ["adopted", { listing: { kind: "adopted", adoptedAt: AT, showcase: { kind: "hidden" } } }],
     [
       "withdrawn",
       { listing: { kind: "withdrawn", reason: { code: "other", note: null }, withdrawnAt: AT } },

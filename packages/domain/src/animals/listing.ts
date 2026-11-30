@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { kyivCalendarDateOf } from "../primitives/calendar-date";
 
 /**
  * Why an animal left the feed, kept distinct from the fact that it did.
@@ -78,7 +79,27 @@ const ReservedListingSchema = z.object({
   undoable: UndoableConfirmationSchema.nullable(),
 });
 
-const AdoptedListingSchema = z.object({ kind: z.literal("adopted"), adoptedAt: z.date() });
+/** What a shelter picks for an adopted animal: on the «Вже вдома» page or not. */
+export const SHOWCASE_CHOICES = ["shown", "hidden"] as const;
+export const ShowcaseChoiceSchema = z.enum(SHOWCASE_CHOICES);
+export type ShowcaseChoice = z.infer<typeof ShowcaseChoiceSchema>;
+
+/**
+ * Whether an adopted animal is on the public «Вже вдома» page (owner, 2026-11-30: shown by
+ * default, the shelter can hide it at any time). `since` is when it was last shown, the page's
+ * ordering key; no public view carries it, as on a first show it is the exact adoption instant.
+ */
+export const AdoptedShowcaseSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("hidden") }),
+  z.object({ kind: z.literal("shown"), since: z.date() }),
+]);
+export type AdoptedShowcase = z.infer<typeof AdoptedShowcaseSchema>;
+
+const AdoptedListingSchema = z.object({
+  kind: z.literal("adopted"),
+  adoptedAt: z.date(),
+  showcase: AdoptedShowcaseSchema,
+});
 
 const WithdrawnListingSchema = z.object({
   kind: z.literal("withdrawn"),
@@ -177,6 +198,31 @@ export const waitAnchorOf = (listing: AnimalListingState): Date | null => {
       return unreachable;
     }
   }
+};
+
+/** The showcase built from a shelter's choice at `at`. */
+export const showcaseOf = (choice: ShowcaseChoice, at: Date): AdoptedShowcase =>
+  choice === "shown" ? { kind: "shown", since: at } : { kind: "hidden" };
+
+/**
+ * When the animal was last put on the «Вже вдома» page, `null` when it isn't there. Mirrors
+ * `waitAnchorOf`: persistence writes it into `showcase_since`, so the page's ordering key and the
+ * domain state cannot disagree.
+ */
+export const showcaseAnchorOf = (listing: AnimalListingState): Date | null =>
+  listing.kind === "adopted" && listing.showcase.kind === "shown" ? listing.showcase.since : null;
+
+/**
+ * The year and month (1–12) of an adoption on Kyiv's calendar: all the page says about when,
+ * never the day (owner, 2026-11-30).
+ */
+export const showcaseMonthOf = (adoptedAt: Date): { year: number; month: number } => {
+  const [year, month] = kyivCalendarDateOf(adoptedAt).split("-").map(Number);
+  /* v8 ignore next 3 -- kyivCalendarDateOf always returns YYYY-MM-DD */
+  if (year === undefined || month === undefined) {
+    throw new Error("showcaseMonthOf: not a calendar date");
+  }
+  return { year, month };
 };
 
 /**

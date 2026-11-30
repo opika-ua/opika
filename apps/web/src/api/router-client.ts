@@ -51,6 +51,7 @@ import { router } from "./router";
  * safe as `relaxationCounts`: filters-only input, read-only, no cookie.
  * `cities.withPages` (which cities have a landing page) too: city ids in, nothing written.
  * `shelters.listed` (the `/prytulky` list) too: no input, public projections, nothing written.
+ * `showcase.list` (the «Вже вдома» page) too: a page number in, the month never the date out.
  */
 const serverComponentRouter = {
   cities: {
@@ -66,6 +67,7 @@ const serverComponentRouter = {
   },
   animals: { byId: router.animals.byId, neighbours: router.animals.neighbours },
   shelters: { byId: router.shelters.byId, listed: router.shelters.listed },
+  showcase: { list: router.showcase.list },
 } as const;
 
 /**

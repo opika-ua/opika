@@ -116,7 +116,11 @@ describe("animals.cardsByIds", () => {
 
   it("returns unavailable for an adopted animal - no reason, but its name", async () => {
     const { animal } = await seedFeedAnimal({
-      listing: { kind: "adopted", adoptedAt: new Date("2026-08-01T00:00:00Z") },
+      listing: {
+        kind: "adopted",
+        adoptedAt: new Date("2026-08-01T00:00:00Z"),
+        showcase: { kind: "hidden" },
+      },
     });
     const res = await h.call("animals.cardsByIds", { animalIds: [animal.id] });
     const body = res.body as { items: Record<string, unknown>[] };
@@ -308,7 +312,11 @@ describe("animals.cardsByIds", () => {
   it("answers one entry per requested id, in the order asked, mixing available and unavailable", async () => {
     const { animal: a1 } = await seedFeedAnimal();
     const { animal: a2 } = await seedFeedAnimal({
-      listing: { kind: "adopted", adoptedAt: new Date("2026-08-01T00:00:00Z") },
+      listing: {
+        kind: "adopted",
+        adoptedAt: new Date("2026-08-01T00:00:00Z"),
+        showcase: { kind: "hidden" },
+      },
     });
     const { animal: a3 } = await seedFeedAnimal();
 

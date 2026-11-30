@@ -731,6 +731,7 @@ function getAnimalColumns() {
     ageAnchorAt: animals.ageAnchorAt,
     waitAnchorAt: animals.waitAnchorAt,
     lastConfirmedAt: animals.lastConfirmedAt,
+    showcaseSince: animals.showcaseSince,
     firstPublishedAt: animals.firstPublishedAt,
     descriptionUk: animals.descriptionUk,
     descriptionEnText: animals.descriptionEnText,

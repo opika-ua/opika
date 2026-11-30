@@ -96,6 +96,8 @@ describe("0021 drop orphan animal indexes", () => {
     );
     // And 0033's premises.
     await client.unsafe("ALTER TABLE shelters ADD COLUMN IF NOT EXISTS premises text");
+    // And 0034's showcase_since.
+    await client.unsafe("ALTER TABLE animals ADD COLUMN IF NOT EXISTS showcase_since timestamptz");
     const db = drizzle(client, { schema });
     const city = makeCity();
     await cityRepo(db).insert(city);
@@ -116,6 +118,9 @@ describe("0021 drop orphan animal indexes", () => {
     await applyMigration(TAG);
     await applyMigration(TAG);
     await resetTo(null);
-    expect(await animalIndexes()).toEqual(EXPECTED_ANIMAL_INDEXES);
+    // Every migration: 0034 adds the «Вже вдома» page's index on top.
+    expect(await animalIndexes()).toEqual(
+      [...EXPECTED_ANIMAL_INDEXES, "animals_showcase_idx"].sort(),
+    );
   });
 });

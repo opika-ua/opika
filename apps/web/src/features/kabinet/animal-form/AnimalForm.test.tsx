@@ -1917,7 +1917,9 @@ describe("a listed animal saves only when asked (T8)", () => {
 
   it("an adopted card is shown to nobody", () => {
     renderForm(
-      published({ listing: { kind: "adopted", adoptedAt: NOW } } as Partial<KabinetAnimalView>),
+      published({
+        listing: { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } },
+      } as Partial<KabinetAnimalView>),
     );
     expect(screen.getByText("Цю картку зараз ніхто не бачить.")).toBeTruthy();
     expect(screen.getByText("Удома")).toBeTruthy();
@@ -2503,7 +2505,9 @@ describe("who may change what", () => {
       // Published and reserved only: an adopted or withdrawn card shows no date to keep.
       [
         "an adopted card",
-        published({ listing: { kind: "adopted", adoptedAt: NOW } } as Partial<KabinetAnimalView>),
+        published({
+          listing: { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } },
+        } as Partial<KabinetAnimalView>),
         { kind: "open" },
         "admin",
       ],

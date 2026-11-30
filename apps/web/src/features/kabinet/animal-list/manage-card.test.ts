@@ -48,7 +48,13 @@ const reserved = (days: number) =>
       undoable: null,
     },
   });
-const ADOPTED = row({ listing: { kind: "adopted", adoptedAt: new Date("2026-09-12T10:00:00Z") } });
+const ADOPTED = row({
+  listing: {
+    kind: "adopted",
+    adoptedAt: new Date("2026-09-12T10:00:00Z"),
+    showcase: { kind: "hidden" },
+  },
+});
 const WITHDRAWN = row({
   listing: {
     kind: "withdrawn",

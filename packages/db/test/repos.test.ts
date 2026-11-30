@@ -276,7 +276,14 @@ describe("animalRepo", () => {
     // ...and leaving the discoverable kinds clears it, rather than leaving a
     // stale anchor behind for a partial index to keep serving.
     await animals.update(
-      { ...animal, listing: { kind: "adopted", adoptedAt: new Date("2026-08-05T10:00:00.000Z") } },
+      {
+        ...animal,
+        listing: {
+          kind: "adopted",
+          adoptedAt: new Date("2026-08-05T10:00:00.000Z"),
+          showcase: { kind: "hidden" },
+        },
+      },
       city.id,
     );
     expect(await anchorOf(animal.id)).toBeNull();

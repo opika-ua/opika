@@ -120,7 +120,10 @@ describe("galleryRepo.cityPages (SEO B3: a city page exists only with an indexab
     const shelter = await shelterIn(lviv);
     await animalRepo(db).insertMany([
       {
-        animal: makeAnimal({ shelterId: shelter, listing: { kind: "adopted", adoptedAt: NOW } }),
+        animal: makeAnimal({
+          shelterId: shelter,
+          listing: { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } },
+        }),
         cityId: lviv,
       },
       { animal: makeAnimal({ shelterId: shelter, listing: { kind: "draft" } }), cityId: lviv },
@@ -260,7 +263,7 @@ describe("galleryRepo.facetCounts' indexableBySpecies: the species pages' thresh
         animal: makeAnimal({
           shelterId: verified,
           species: "dog",
-          listing: { kind: "adopted", adoptedAt: NOW },
+          listing: { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } },
         }),
         cityId: kyiv,
       },
@@ -354,7 +357,10 @@ describe("the two 'city has a page' rules agree: facetCounts' hasPage and cityPa
       { animal: makeAnimal({ shelterId: early }), cityId: own },
       { animal: makeAnimal({ shelterId: paused }), cityId: pausedOnly },
       {
-        animal: makeAnimal({ shelterId: verified, listing: { kind: "adopted", adoptedAt: NOW } }),
+        animal: makeAnimal({
+          shelterId: verified,
+          listing: { kind: "adopted", adoptedAt: NOW, showcase: { kind: "hidden" } },
+        }),
         cityId: dead,
       },
       { animal: makeAnimal({ shelterId: verified, listing: { kind: "draft" } }), cityId: dead },

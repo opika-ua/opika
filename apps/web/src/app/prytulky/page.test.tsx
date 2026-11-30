@@ -191,7 +191,7 @@ describe("shelters.listed, the procedure behind the page", () => {
       {
         animal: makeAnimal({
           shelterId: empty,
-          listing: { kind: "adopted", adoptedAt: new Date() },
+          listing: { kind: "adopted", adoptedAt: new Date(), showcase: { kind: "hidden" } },
         }),
         cityId: brovary,
       },

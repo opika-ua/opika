@@ -9,6 +9,7 @@ import { animalsReveal } from "./handlers/reveal";
 import { revealsListMine } from "./handlers/reveals-list";
 import { sessionBootstrap } from "./handlers/session";
 import { sheltersById, sheltersListed } from "./handlers/shelters";
+import { showcaseList } from "./handlers/showcase";
 
 /**
  * The oRPC router, implementing the contract from @opika/contracts.
@@ -70,5 +71,8 @@ export const router = impl.router({
       sheltersById(input, context, errors),
     ),
     listed: impl.shelters.listed.handler(({ context }) => sheltersListed(context)),
+  },
+  showcase: {
+    list: impl.showcase.list.handler(({ input, context }) => showcaseList(input, context)),
   },
 });

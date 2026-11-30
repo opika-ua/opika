@@ -14,7 +14,7 @@ const LISTINGS: Record<AnimalListingState["kind"], AnimalListingState> = {
   draft: { kind: "draft" },
   published: { kind: "published", publishedAt: AT, confirmedAt: AT, undoable: null },
   reserved: { kind: "reserved", since: AT, publishedAt: AT, confirmedAt: AT, undoable: null },
-  adopted: { kind: "adopted", adoptedAt: AT },
+  adopted: { kind: "adopted", adoptedAt: AT, showcase: { kind: "hidden" } },
   withdrawn: {
     kind: "withdrawn",
     withdrawnAt: AT,

@@ -7,3 +7,4 @@ export * from "./reports";
 export * from "./reveals";
 export * from "./session";
 export * from "./shelters";
+export * from "./showcase";

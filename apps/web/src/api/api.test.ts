@@ -256,7 +256,11 @@ describe("reveal", () => {
   it("answers ANIMAL_NOT_AVAILABLE, at 404, for an adopted animal", async () => {
     const cookie = await bootstrap();
     const { animal } = await seedFeedAnimal({
-      listing: { kind: "adopted", adoptedAt: new Date("2026-08-01T00:00:00Z") },
+      listing: {
+        kind: "adopted",
+        adoptedAt: new Date("2026-08-01T00:00:00Z"),
+        showcase: { kind: "hidden" },
+      },
     });
 
     const res = await h.call("animals.reveal", { animalId: animal.id }, { cookie });
@@ -285,7 +289,11 @@ describe("reveal", () => {
 
     await h.db.update(animals).set({
       listingKind: "adopted",
-      listing: { kind: "adopted", adoptedAt: new Date("2026-08-01T00:00:00Z") },
+      listing: {
+        kind: "adopted",
+        adoptedAt: new Date("2026-08-01T00:00:00Z"),
+        showcase: { kind: "hidden" },
+      },
       waitAnchorAt: null,
       lastConfirmedAt: null,
     });

@@ -1410,7 +1410,14 @@ export function buildAnimals(
           undoable: null,
         };
       if (roll < 18) return { kind: "draft" as const };
-      if (roll < 19) return { kind: "adopted" as const, adoptedAt: daysAgo(7) };
+      if (roll < 19) {
+        const adoptedAt = daysAgo(7);
+        return {
+          kind: "adopted" as const,
+          adoptedAt,
+          showcase: { kind: "shown" as const, since: adoptedAt },
+        };
+      }
       return {
         kind: "withdrawn" as const,
         withdrawnAt: daysAgo(14),

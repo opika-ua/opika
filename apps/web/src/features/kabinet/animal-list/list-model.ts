@@ -168,8 +168,11 @@ export const statusLineOf = (row: AnimalRow, now: Date): string => {
   }
 };
 
-/** A listing move the list makes through `shelter.animals.transition` (confirm has its own procedures). */
-export type Move = Exclude<ListingEventType, "confirm" | "undo_confirm">;
+/**
+ * A listing move the list makes through `shelter.animals.transition` (confirm has its own
+ * procedures). `set_showcase` leaves the kind as it is, so it is no move of this list's.
+ */
+export type Move = Exclude<ListingEventType, "confirm" | "undo_confirm" | "set_showcase">;
 
 /** The listing a move leaves the card in, for the re-read after a lost answer. */
 export const listingAfter: Record<Move, ListingKind> = {

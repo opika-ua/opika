@@ -18,6 +18,7 @@ import { regionsListContract } from "./procedures/regions";
 import { revealsListMineContract } from "./procedures/reveals";
 import { sessionBootstrapContract } from "./procedures/session";
 import { sheltersByIdContract, sheltersListedContract } from "./procedures/shelters";
+import { showcaseListContract } from "./procedures/showcase";
 
 /**
  * The API surface, as data.
@@ -56,6 +57,9 @@ export const contract = {
   shelters: {
     byId: sheltersByIdContract,
     listed: sheltersListedContract,
+  },
+  showcase: {
+    list: showcaseListContract,
   },
 } as const;
 

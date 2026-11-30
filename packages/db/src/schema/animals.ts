@@ -21,6 +21,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { cities } from "./cities";
 import { jsonb } from "./helpers";
+import { withAdoptedShowcase } from "./legacy-shapes";
 import { shelters } from "./shelters";
 
 export const animals = pgTable(
@@ -94,6 +95,13 @@ export const animals = pgTable(
      * and jump to the top of both orderings.
      */
     lastConfirmedAt: timestamp("last_confirmed_at", { withTimezone: true }),
+    /**
+     * Derived from `showcaseAnchorOf(listing)` at write time: when an adopted animal was last put
+     * on the «Вже вдома» page, the page's ordering key. Null means not on it; only an adopted row
+     * may have one (`animals_showcase_since_check`). Never in any view: it can be the adoption
+     * instant, and the page says the month only.
+     */
+    showcaseSince: timestamp("showcase_since", { withTimezone: true }),
     /**
      * When the listing was first made public, set once and **never cleared**
      * (HS-Q9, Oleksii). `restore_to_draft` drops the listing's own
@@ -199,7 +207,7 @@ export const animals = pgTable(
       enum: ["human", "machine"],
     }),
 
-    listing: jsonb<AnimalListingState>("listing").notNull(),
+    listing: jsonb<AnimalListingState>("listing", withAdoptedShowcase).notNull(),
     /** Denormalised from listing JSONB for feed-query filtering. */
     listingKind: text("listing_kind", {
       enum: ["draft", "published", "reserved", "adopted", "withdrawn"],
@@ -247,6 +255,14 @@ export const animals = pgTable(
       "animals_listing_facts_check",
       sql`${t.listingKind} = 'draft' OR (${t.size} IS NOT NULL AND ${t.age} IS NOT NULL AND ${t.descriptionUk} IS NOT NULL)`,
     ),
+    check(
+      "animals_showcase_since_check",
+      sql`${t.showcaseSince} IS NULL OR ${t.listingKind} = 'adopted'`,
+    ),
+    /** The «Вже вдома» page: newest shown first, numbered pages (no cursor carries the date). */
+    index("animals_showcase_idx")
+      .on(t.showcaseSince.desc(), t.id.asc())
+      .where(sql`showcase_since IS NOT NULL`),
     /** The anchor is derived from the age, so one is null exactly when the other is. */
     check("animals_age_anchor_check", sql`(${t.age} IS NULL) = (${t.ageAnchorAt} IS NULL)`),
     /** English is never stored without the Ukrainian it translates (`LocalizedText`'s rule). */
