@@ -174,6 +174,22 @@ describe("the in-app browser's own errors (Sentry 164064616)", () => {
   });
 });
 
+describe("a cross-origin script's bare «Script error.» (Sentry WEB-9)", () => {
+  it("is dropped, by the global handler and as an exception value; a normal error still goes", async () => {
+    const sent = recordingTransport();
+    initClientSentry(DSN, { transport: sent.transport });
+    // How the browser reports a cross-origin script's error: the message only, no error, no frame.
+    window.dispatchEvent(new ErrorEvent("error", { message: "Script error.", error: null }));
+    Sentry.captureException(new Error("Script error."));
+    Sentry.captureException(new Error("Javascript error: Script error. on line 0"));
+    Sentry.captureException(new Error("OUR-OWN-ERROR"));
+    await Sentry.flush(2000);
+    const text = sent.json();
+    expect(text).not.toContain("Script error");
+    expect(text).toContain("OUR-OWN-ERROR");
+  });
+});
+
 const IPHONE_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1.1 Mobile/15E148 Safari/604.1";
 const ODD_UA = "SECRETAGENT/1.2.3 (device model X)";

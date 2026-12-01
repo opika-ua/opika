@@ -19,12 +19,17 @@ export function initClientSentry(
     tunnel: TUNNEL_PATH,
     defaultIntegrations: false,
     integrations: [
-      // Not ours: the Facebook/Instagram Android in-app browser's injected script (Sentry 164064616).
-      // Sentry's default ignore list stays off: it would also drop real minified Safari errors.
+      // Not ours: the Facebook/Instagram in-app browser's script (164064616) and a cross-origin
+      // bare «Script error.» with no frame (WEB-9, Sentry's own two patterns). Sentry's full list
+      // stays off: it would also drop real minified Safari errors (#596).
       Sentry.eventFiltersIntegration({
         disableErrorDefaults: true,
         denyUrls: [/^iabjs:\/\//],
-        ignoreErrors: [/Java object is gone/],
+        ignoreErrors: [
+          /Java object is gone/,
+          /^Script error\.?$/,
+          /^Javascript error: Script error\.? on line 0$/,
+        ],
       }),
       Sentry.globalHandlersIntegration(),
       Sentry.linkedErrorsIntegration(),
