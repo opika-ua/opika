@@ -649,11 +649,11 @@ describe("the upload allowance: spent only once a crop lands (owner, 2026-11-12)
     return uploaded;
   }
 
-  // Literal values from the owner's answer, not the constant read back.
-  it("the crop attempts are 30 an hour and 150 a day", () => {
+  // Literal values from the owner's answer (2026-12-18), not the constant read back.
+  it("the crop attempts are 75 an hour and 300 a day", () => {
     expect(PHOTO_CROP_ATTEMPT_LIMITS).toEqual({
-      perHour: { windowMs: 3_600_000, maxRequests: 30 },
-      perDay: { windowMs: 86_400_000, maxRequests: 150 },
+      perHour: { windowMs: 3_600_000, maxRequests: 75 },
+      perDay: { windowMs: 86_400_000, maxRequests: 300 },
     });
   });
 
@@ -819,7 +819,7 @@ describe("the upload allowance: spent only once a crop lands (owner, 2026-11-12)
     expect((await reload(target.id)).photos).toEqual(target.photos);
   });
 
-  it("the attempts cap failed crops at 30 an hour, while the allowance stays whole for uploads", async () => {
+  it("the attempts cap failed crops at 75 an hour, while the allowance stays whole for uploads", async () => {
     const { target, photo, store } = await withFailing("get");
     const uploads = uploadsOf(store, {
       perHour: inMemoryRateLimiter(PHOTO_UPLOAD_RATE_LIMITS.perHour),
@@ -830,7 +830,7 @@ describe("the upload allowance: spent only once a crop lands (owner, 2026-11-12)
       },
     });
     const statuses: number[] = [];
-    for (let i = 0; i < 31; i += 1) {
+    for (let i = 0; i < 76; i += 1) {
       const result = await call(
         "shelter.photos.crop",
         crop(target, photo.storageKey, ON_THE_BLOCK),
@@ -838,7 +838,7 @@ describe("the upload allowance: spent only once a crop lands (owner, 2026-11-12)
       );
       statuses.push(result.status);
     }
-    expect(statuses).toEqual([...Array<number>(30).fill(500), 429]);
+    expect(statuses).toEqual([...Array<number>(75).fill(500), 429]);
     const added = await call(
       "shelter.photos.add",
       { animalId: target.id, file: await photoFile() },
