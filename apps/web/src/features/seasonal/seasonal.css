@@ -1,0 +1,111 @@
+/*
+ * Holiday decor (garland, snow). Literal hexes on purpose: they are a temporary decoration, not
+ * brand tokens (same as the hat red). The garland tiles are 176 x 28 SVGs (4 bulbs, 44px apart,
+ * generated once and inlined here so no page's HTML carries them); the twinkle tile holds one bulb.
+ */
+
+/* Absolute inside the sticky header, so it follows the header at any height and moves no content. */
+.seasonal-garland {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 0;
+  right: 0;
+  height: 28px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22176%22%20height%3D%2228%22%20viewBox%3D%220%200%20176%2028%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20d%3D%22M0%209.0%20L2%208.9%20L4%208.8%20L6%208.5%20L8%208.0%20L10%207.5%20L12%206.9%20L14%206.2%20L16%205.5%20L18%204.7%20L20%203.9%20L22%203.0%20L24%203.9%20L26%204.7%20L28%205.5%20L30%206.2%20L32%206.9%20L34%207.5%20L36%208.0%20L38%208.5%20L40%208.8%20L42%208.9%20L44%209.0%20L46%208.9%20L48%208.8%20L50%208.5%20L52%208.0%20L54%207.5%20L56%206.9%20L58%206.2%20L60%205.5%20L62%204.7%20L64%203.9%20L66%203.0%20L68%203.9%20L70%204.7%20L72%205.5%20L74%206.2%20L76%206.9%20L78%207.5%20L80%208.0%20L82%208.5%20L84%208.8%20L86%208.9%20L88%209.0%20L90%208.9%20L92%208.8%20L94%208.5%20L96%208.0%20L98%207.5%20L100%206.9%20L102%206.2%20L104%205.5%20L106%204.7%20L108%203.9%20L110%203.0%20L112%203.9%20L114%204.7%20L116%205.5%20L118%206.2%20L120%206.9%20L122%207.5%20L124%208.0%20L126%208.5%20L128%208.8%20L130%208.9%20L132%209.0%20L134%208.9%20L136%208.8%20L138%208.5%20L140%208.0%20L142%207.5%20L144%206.9%20L146%206.2%20L148%205.5%20L150%204.7%20L152%203.9%20L154%203.0%20L156%203.9%20L158%204.7%20L160%205.5%20L162%206.2%20L164%206.9%20L166%207.5%20L168%208.0%20L170%208.5%20L172%208.8%20L174%208.9%20L176%209.0%22%20fill%3D%22none%22%20stroke%3D%22%23270041%22%20stroke-opacity%3D%22.6%22%20stroke-width%3D%221%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%223%22%20width%3D%226%22%20height%3D%224%22%20fill%3D%22%23270041%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%227%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23F26427%22%2F%3E%3Crect%20x%3D%2217%22%20y%3D%228%22%20width%3D%2210%22%20height%3D%2210%22%20fill%3D%22%23F26427%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%2218%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23F26427%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%229%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23FAF7F6%22%20fill-opacity%3D%22.7%22%2F%3E%3Crect%20x%3D%22107%22%20y%3D%223%22%20width%3D%226%22%20height%3D%224%22%20fill%3D%22%23270041%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%227%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23A469FB%22%2F%3E%3Crect%20x%3D%22105%22%20y%3D%228%22%20width%3D%2210%22%20height%3D%2210%22%20fill%3D%22%23A469FB%22%2F%3E%3Crect%20x%3D%22106%22%20y%3D%2218%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23A469FB%22%2F%3E%3Crect%20x%3D%22107%22%20y%3D%229%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23FAF7F6%22%20fill-opacity%3D%22.7%22%2F%3E%3Crect%20x%3D%22151%22%20y%3D%223%22%20width%3D%226%22%20height%3D%224%22%20fill%3D%22%23270041%22%2F%3E%3Crect%20x%3D%22150%22%20y%3D%227%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23DBC3FD%22%2F%3E%3Crect%20x%3D%22149%22%20y%3D%228%22%20width%3D%2210%22%20height%3D%2210%22%20fill%3D%22%23DBC3FD%22%2F%3E%3Crect%20x%3D%22150%22%20y%3D%2218%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23DBC3FD%22%2F%3E%3Crect%20x%3D%22151%22%20y%3D%229%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23FAF7F6%22%20fill-opacity%3D%22.7%22%2F%3E%3C%2Fsvg%3E");
+  background-repeat: repeat-x;
+  background-size: 176px 28px;
+}
+
+.seasonal-garland-twinkle {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22176%22%20height%3D%2228%22%20viewBox%3D%220%200%20176%2028%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%2263%22%20y%3D%223%22%20width%3D%226%22%20height%3D%224%22%20fill%3D%22%23270041%22%2F%3E%3Crect%20x%3D%2262%22%20y%3D%227%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23F1D692%22%2F%3E%3Crect%20x%3D%2261%22%20y%3D%228%22%20width%3D%2210%22%20height%3D%2210%22%20fill%3D%22%23F1D692%22%2F%3E%3Crect%20x%3D%2262%22%20y%3D%2218%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23F1D692%22%2F%3E%3Crect%20x%3D%2263%22%20y%3D%229%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23FAF7F6%22%20fill-opacity%3D%22.7%22%2F%3E%3C%2Fsvg%3E");
+  background-repeat: repeat-x;
+  background-size: 176px 28px;
+  animation: seasonal-twinkle 2.8s ease-in-out infinite;
+}
+
+@keyframes seasonal-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* The layer is a size container so a flake can fall exactly its height (cqh), whatever the title wraps to. */
+.seasonal-snow {
+  container-type: size;
+}
+
+.seasonal-flake {
+  position: absolute;
+  top: 0;
+  background: var(--seasonal-flake-colour);
+  animation: seasonal-fall linear infinite;
+  will-change: transform;
+}
+.seasonal-flake-sm {
+  width: 4px;
+  height: 4px;
+}
+.seasonal-flake-lg {
+  width: 6px;
+  height: 6px;
+}
+.seasonal-flake-lilac {
+  --seasonal-flake-colour: #dbc3fd;
+}
+.seasonal-flake-violet {
+  --seasonal-flake-colour: #a469fb;
+}
+
+/* Transform only; the sideways sway peaks mid-fall and is back at 0 at both ends. */
+@keyframes seasonal-fall {
+  from {
+    transform: translate(0, -12px);
+  }
+  50% {
+    transform: translate(var(--seasonal-dx), 50cqh);
+  }
+  to {
+    transform: translate(0, calc(100cqh + 12px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-garland-twinkle,
+  .seasonal-flake {
+    animation: none;
+  }
+  .seasonal-flake {
+    top: var(--seasonal-y);
+    will-change: auto;
+  }
+}
+
+/* The header logo hats, drawn in CSS so every page's HTML carries one span, not two inline svgs
+ * (the animal page's HTML budget). The image is SANTA_HAT_MATRIX; SantaHat.test.tsx pins that.
+ * left / top / width are fractions of the logo image box; the hat is 10:8. */
+.seasonal-logo-hats::before,
+.seasonal-logo-hats::after {
+  content: "";
+  position: absolute;
+  aspect-ratio: 10 / 8;
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2010%208%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23E2403A%22%20d%3D%22M5%200h4v1h-4zM4%201h5v1h-5zM3%202h4v1h-4zM2%203h5v1h-5zM1%204h7v1h-7zM1%205h8v1h-8z%22%2F%3E%3Cpath%20fill%3D%22%23FAF7F6%22%20d%3D%22M9%201h1v1h-1zM0%206h10v1h-10zM0%207h10v1h-10z%22%2F%3E%3C%2Fsvg%3E")
+    0 0 / 100% 100% no-repeat;
+}
+.seasonal-logo-hats::before {
+  left: -0.5%;
+  top: -12%;
+  width: 14%;
+}
+.seasonal-logo-hats::after {
+  left: 18%;
+  top: -36%;
+  width: 18%;
+}

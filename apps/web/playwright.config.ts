@@ -61,6 +61,8 @@ const SERVER_ENV = {
   // Arms the gallery's test-only failure hook (features/gallery/test-only-failure.ts); it still
   // needs ?opika_test_fail=1 on the request, which only gallery-error.harness.ts sends.
   OPIKA_TEST_FAIL_GALLERY: "1",
+  // Every spec runs with the holiday decor on, whatever today is (features/seasonal/season.ts).
+  OPIKA_TEST_SEASONAL_TODAY: "2026-12-24",
 };
 
 export default defineConfig({

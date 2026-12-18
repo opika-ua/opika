@@ -53,6 +53,8 @@ import { ReplaceNav } from "../../features/gallery/ReplaceNav";
 import { speciesPageHeading } from "../../features/gallery/species-page-text";
 import { speciesPagePath, speciesWithPages } from "../../features/gallery/species-pages";
 import { throwIfGalleryTestFailure } from "../../features/gallery/test-only-failure";
+import { SeasonalMascotHat } from "../../features/seasonal/SeasonalMascotHat";
+import { SeasonalSnow } from "../../features/seasonal/SeasonalSnow";
 import { HomeJsonLd } from "../../seo/home-json-ld";
 import { gallerySeo } from "../../seo/page-metadata";
 import { Container } from "../../ui/Container";
@@ -391,7 +393,9 @@ export async function renderGallery(
             // defensive floor either way.
             title={
               // The mascot sits on the title only while there are cards: the no-match block has its own.
-              <div className="tablet:mt-2">
+              <div className="relative isolate tablet:mt-2">
+                {/* Behind the title, from the header down to 40px under it, across the container. */}
+                <SeasonalSnow className="-z-10 -inset-x-4 tablet:-inset-x-6 desktop:-inset-x-14 -top-10 -bottom-10" />
                 <Heading
                   level={1}
                   look="display-l"
@@ -403,7 +407,15 @@ export async function renderGallery(
                   {page.totalMatching > 0 ? (
                     <PerchedWords
                       text={heading}
-                      mascot={<Mascot kind={mascotKind} pose="lie" size={48} perch="word" />}
+                      mascot={
+                        <Mascot
+                          kind={mascotKind}
+                          pose="lie"
+                          size={48}
+                          perch="word"
+                          accessory={<SeasonalMascotHat kind={mascotKind} />}
+                        />
+                      }
                     />
                   ) : (
                     heading
