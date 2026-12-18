@@ -44,9 +44,10 @@ export const citySearchKey = (who: string) => `city-search:${who}`;
 export const kabinetUserKey = (userId: string) => `user:${userId}`;
 
 /**
- * P-Q12 (K-Q2: "per-shelter upload rate limit"): 60 uploads an hour and 300 a
- * day per shelter, on the shared store in production like every kabinet
- * limit. Keyed by the shelter, not the user, so two admins of one shelter
+ * P-Q12 (K-Q2: "per-shelter upload rate limit"): 150 uploads an hour and 600
+ * a day per shelter, on the shared store in production like every kabinet
+ * limit; raised 2026-12-18 (owner) after a shelter hit the limit on its first
+ * bulk upload. Keyed by the shelter, not the user, so two admins of one shelter
  * share one allowance. A photo upload spends it only once it lands, as a crop
  * does (owner, 2026-11-16): a refused file, a call naming another shelter's
  * animal or a run past the processing budget costs an upload attempt
@@ -55,24 +56,24 @@ export const kabinetUserKey = (userId: string) => `user:${userId}`;
  * not a second pool); `shelter.logo.remove` isn't an upload and charges nothing.
  */
 export const PHOTO_UPLOAD_RATE_LIMITS = {
-  perHour: { windowMs: 60 * 60_000, maxRequests: 60 },
-  perDay: { windowMs: 24 * 60 * 60_000, maxRequests: 300 },
+  perHour: { windowMs: 60 * 60_000, maxRequests: 150 },
+  perDay: { windowMs: 24 * 60 * 60_000, maxRequests: 600 },
 } as const;
 
 /**
  * Every upload and every crop attempt, landed or not, taken before its work and never given back
- * (owner: crops 2026-11-12, uploads 2026-11-16). A shelter's photo work is at most 90 upload
- * attempts + 30 crop attempts an hour (450 + 150 a day), whatever fails. A logo upload still spends
- * the shared allowance before its work, so logos add at most 60 an hour (300 a day) on top.
+ * (owner: crops 2026-11-12, uploads 2026-11-16). A shelter's photo work is at most 225 upload
+ * attempts + 75 crop attempts an hour (900 + 300 a day), whatever fails. A logo upload still spends
+ * the shared allowance before its work, so logos add at most 150 an hour (600 a day) on top.
  */
 export const PHOTO_UPLOAD_ATTEMPT_LIMITS = {
-  perHour: { windowMs: 60 * 60_000, maxRequests: 90 },
-  perDay: { windowMs: 24 * 60 * 60_000, maxRequests: 450 },
+  perHour: { windowMs: 60 * 60_000, maxRequests: 225 },
+  perDay: { windowMs: 24 * 60 * 60_000, maxRequests: 900 },
 } as const;
 
 export const PHOTO_CROP_ATTEMPT_LIMITS = {
-  perHour: { windowMs: 60 * 60_000, maxRequests: 30 },
-  perDay: { windowMs: 24 * 60 * 60_000, maxRequests: 150 },
+  perHour: { windowMs: 60 * 60_000, maxRequests: 75 },
+  perDay: { windowMs: 24 * 60 * 60_000, maxRequests: 300 },
 } as const;
 
 type AttemptLimiters = { perHour: RateLimiter; perDay: RateLimiter };

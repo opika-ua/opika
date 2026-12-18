@@ -649,11 +649,11 @@ describe("the upload allowance: spent only once a crop lands (owner, 2026-11-12)
     return uploaded;
   }
 
-  // Literal values from the owner's answer, not the constant read back.
-  it("the crop attempts are 30 an hour and 150 a day", () => {
+  // Literal values from the owner's answer (2026-12-18), not the constant read back.
+  it("the crop attempts are 75 an hour and 300 a day", () => {
     expect(PHOTO_CROP_ATTEMPT_LIMITS).toEqual({
-      perHour: { windowMs: 3_600_000, maxRequests: 30 },
-      perDay: { windowMs: 86_400_000, maxRequests: 150 },
+      perHour: { windowMs: 3_600_000, maxRequests: 75 },
+      perDay: { windowMs: 86_400_000, maxRequests: 300 },
     });
   });
 

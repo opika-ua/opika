@@ -648,20 +648,20 @@ describe("per-shelter upload limits (P-Q12)", () => {
     expect(keys).toEqual([`shelter:${shelter.id}`, `shelter:${shelter.id}`]);
   });
 
-  // Literal values from the owner's answer (2026-11-16), not the constant read back.
-  it("the upload attempts are 90 an hour and 450 a day", () => {
+  // Literal values from the owner's answer (2026-12-18), not the constant read back.
+  it("the upload attempts are 225 an hour and 900 a day", () => {
     expect(PHOTO_UPLOAD_ATTEMPT_LIMITS).toEqual({
-      perHour: { windowMs: 3_600_000, maxRequests: 90 },
-      perDay: { windowMs: 86_400_000, maxRequests: 450 },
+      perHour: { windowMs: 3_600_000, maxRequests: 225 },
+      perDay: { windowMs: 86_400_000, maxRequests: 900 },
     });
   });
 
-  // Literal values from the approved answer, not the constant read back.
-  it("the numbers are 60 an hour and 300 a day", async () => {
+  // Literal values from the owner's answer (2026-12-18), not the constant read back.
+  it("the numbers are 150 an hour and 600 a day", async () => {
     const { PHOTO_UPLOAD_RATE_LIMITS } = await import("./rate-limits");
     expect(PHOTO_UPLOAD_RATE_LIMITS).toEqual({
-      perHour: { windowMs: 3_600_000, maxRequests: 60 },
-      perDay: { windowMs: 86_400_000, maxRequests: 300 },
+      perHour: { windowMs: 3_600_000, maxRequests: 150 },
+      perDay: { windowMs: 86_400_000, maxRequests: 600 },
     });
   });
 });
