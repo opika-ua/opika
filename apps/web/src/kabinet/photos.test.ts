@@ -590,12 +590,12 @@ describe("per-shelter upload limits (P-Q12)", () => {
     ]);
   });
 
-  it("the 91st attempt in an hour is 429 before the file is read or decoded", async () => {
+  it("the 226th attempt in an hour is 429 before the file is read or decoded", async () => {
     const target = await animal({ photos: [] });
     const attemptHour = inMemoryRateLimiter(PHOTO_UPLOAD_ATTEMPT_LIMITS.perHour);
     const count = ledgers({ hour: attemptHour, day: generous() });
     const now = new Date();
-    for (let i = 0; i < 90; i += 1) {
+    for (let i = 0; i < 225; i += 1) {
       await attemptHour.check(shelterUploadAttemptKey(shelter.id), now);
     }
     let decoded = 0;
