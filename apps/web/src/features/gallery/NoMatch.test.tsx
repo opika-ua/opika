@@ -1,7 +1,7 @@
 import { DEFAULT_FRESHNESS_POLICY, NO_FILTERS } from "@opika/domain";
 import { uk } from "@opika/i18n";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NoMatch } from "./NoMatch";
 
 /**
@@ -10,6 +10,19 @@ import { NoMatch } from "./NoMatch";
  * used to need a sentence of their own), so the generic «Прибрати «…»»
  * template covers all of them, species/size/age/sex alike.
  */
+afterEach(() => vi.unstubAllEnvs());
+
+describe("NoMatch: the mascots", () => {
+  it("wear no seasonal hat, even with the holiday window open", () => {
+    vi.stubEnv("OPIKA_TEST_SEASONAL_TODAY", "2026-12-24");
+    const { container } = render(
+      <NoMatch filters={NO_FILTERS} sort="freshest" citySlugs={new Map()} relaxations={[]} />,
+    );
+    expect(container.querySelector("[data-mascot]")).toBeTruthy();
+    expect(container.querySelector('[data-testid^="seasonal-"]')).toBeNull();
+  });
+});
+
 describe("NoMatch: the sex suggestion", () => {
   it("uses the generic 'Прибрати' template, not a sentence of its own", () => {
     render(

@@ -59,6 +59,8 @@ export type MascotProps = MascotPose &
     size: MascotSize;
     /** Layout only (margin, self alignment). */
     className?: string;
+    /** Extra svg drawn in the mascot's own viewBox, allowed to overflow it (a seasonal hat). */
+    accessory?: ReactNode;
   };
 
 /** Top padding that reserves the room a word-perched mascot of this size takes above its line. */
@@ -111,7 +113,7 @@ export function mascotKey({ kind, pose, variant }: MascotPose): MascotShapeKey {
  * and has no motion. Inline SVG (no request); colours come from tokens. At most one mascot moment
  * per screen, never on cards, controls or over photos (`docs/ui/components/Mascot.md`).
  */
-export function Mascot({ size, perch, offset = 0, className, ...pose }: MascotProps) {
+export function Mascot({ size, perch, offset = 0, className, accessory, ...pose }: MascotProps) {
   const perchClasses =
     perch === "word" ? "mascot-word-perch" : perch && perchClass(perch, offset as MascotOffset);
   const shape = MASCOT_SHAPES[mascotKey(pose)];
@@ -121,6 +123,7 @@ export function Mascot({ size, perch, offset = 0, className, ...pose }: MascotPr
       focusable="false"
       viewBox={`0 0 ${shape.w} ${shape.h}`}
       shapeRendering="crispEdges"
+      {...(accessory ? { overflow: "visible" } : {})}
       data-mascot={mascotKey(pose)}
       className={cx(
         "pointer-events-none block w-auto shrink-0 select-none",
@@ -140,6 +143,7 @@ export function Mascot({ size, perch, offset = 0, className, ...pose }: MascotPr
           d={d}
         />
       ))}
+      {accessory}
     </svg>
   );
 }

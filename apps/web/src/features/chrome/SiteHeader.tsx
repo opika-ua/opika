@@ -5,6 +5,8 @@ import { Container } from "../../ui/Container";
 import { Icon } from "../../ui/Icon";
 import { KabinetEntryLink } from "../kabinet/KabinetEntryLink";
 import { SavedButton } from "../likes/SavedButton";
+import { SeasonalGarland } from "../seasonal/SeasonalGarland";
+import { SeasonalLogoHats } from "../seasonal/SeasonalLogoHats";
 import { audienceOf } from "./audience";
 import { BrandLogo } from "./BrandLogo";
 import { GALLERY_PATH } from "./gallery-path";
@@ -60,6 +62,16 @@ const MENU_ROW_CLASS = `${NAV_LINK_CLASS} w-full border-line border-b`;
 const CURRENT_ROW = "text-accent-text!";
 /** The kabinet entry is a button, so its current look is the saved button's: filled ink. */
 const CURRENT_KABINET = "bg-ink! text-on-ink!";
+
+/** The logo plus its holiday hats, which sit over the image box and vanish outside the season. */
+function Logo() {
+  return (
+    <span className="relative inline-flex">
+      <BrandLogo />
+      <SeasonalLogoHats />
+    </span>
+  );
+}
 
 /** `sr-only`: the logo image is decorative and already draws the word, this keeps the accessible name. */
 function WordmarkText() {
@@ -160,7 +172,7 @@ export function SiteHeader({
       <Container className="flex min-h-(--sticky-header-h) items-center gap-3 desktop:gap-4 py-2 tablet:py-0">
         {wordmarkIsCurrentPage ? (
           <span data-testid="site-wordmark" className="inline-flex items-center">
-            <BrandLogo />
+            <Logo />
             <WordmarkText />
           </span>
         ) : (
@@ -171,7 +183,7 @@ export function SiteHeader({
             data-testid="site-wordmark"
             className="inline-flex min-h-target items-center rounded-field focus-ring"
           >
-            <BrandLogo />
+            <Logo />
             <WordmarkText />
           </Link>
         )}
@@ -200,6 +212,7 @@ export function SiteHeader({
           <NavLinks current={current} layout="menu" />
         </MobileNavMenu>
       </Container>
+      <SeasonalGarland />
     </header>
   );
 }

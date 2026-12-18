@@ -243,6 +243,8 @@ function resolveLocal(specifier: string, fromFile: string, fs: FileSystem): stri
   else return null;
   // A JSON module (the email kit's generated tokens) imports nothing, so no path runs through it.
   if (base.endsWith(".json") && fs.exists(base)) return null;
+  // A stylesheet (the header's seasonal decor) holds no code, so it cannot reach the database.
+  if (base.endsWith(".css") && fs.exists(base)) return null;
   const candidates = [
     base,
     `${base}.ts`,
@@ -506,6 +508,24 @@ describe("the scan's detector", () => {
         [helper]: 'import { getDb } from "../api/db";\nexport const helper = () => getDb();',
       }),
     ).toEqual(["imports ../api/db"]);
+  });
+
+  it("ends a path at a stylesheet import, and still fails on one that names no file", () => {
+    const sheet = join(SRC, "lib/decor.css");
+    // The sheet's text is never parsed: even an import-shaped line in it is no finding.
+    expect(
+      usesFrom({ [page]: 'import "@/lib/decor.css";', [sheet]: 'import x from "@/api/db";' }),
+    ).toEqual([]);
+    // A module that imports a sheet is still walked past it.
+    expect(
+      usesFrom({
+        [page]: 'import { helper } from "@/lib/helper";',
+        [helper]:
+          'import "./decor.css";\nimport { getDb } from "../api/db";\nexport const helper = () => getDb();',
+        [sheet]: "",
+      }),
+    ).toEqual(["imports ../api/db"]);
+    expect(() => usesFrom({ [page]: 'import "@/lib/missing.css";' })).toThrow(/missing\.css/);
   });
 
   it("passes kabinetDb and type-only imports (only the allowed wrapper holds the raw handle)", () => {

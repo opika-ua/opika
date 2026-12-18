@@ -11,6 +11,7 @@ import type { CityId } from "./primitives/ids";
 
 export * from "./geography/place-search";
 export * from "./geography/transliterate";
+export * from "./primitives/kyiv-calendar-date";
 export * from "./primitives/plural";
 export * from "./shelters/contact-links";
 export * from "./shelters/link-host";
