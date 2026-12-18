@@ -20,12 +20,12 @@ describe("SantaHat", () => {
   it("draws exactly the matrix cells: same red and white area, nothing on the empty cells", () => {
     const { container } = render(<SantaHat />);
     expect(areaOf(runsOf(container, "#E2403A"))).toBe(count("R"));
-    expect(areaOf(runsOf(container, "#FAF7F6"))).toBe(count("W"));
+    expect(areaOf(runsOf(container, "var(--color-page)"))).toBe(count("W"));
   });
 
   it("keeps the pompom tip on the right, never mirrored", () => {
     const { container } = render(<SantaHat />);
-    const tip = runsOf(container, "#FAF7F6").find(([, y]) => y === 1);
+    const tip = runsOf(container, "var(--color-page)").find(([, y]) => y === 1);
     expect(tip?.[0]).toBe(9);
   });
 
@@ -43,7 +43,10 @@ describe("SantaHat", () => {
     const drawn = decodeURIComponent(/url\("data:image\/svg\+xml,([^"]+)"\)/.exec(rule)?.[1] ?? "");
     expect(drawn).toContain("<svg");
     for (const path of container.querySelectorAll("path")) {
-      expect(drawn).toContain(`fill="${path.getAttribute("fill")}" d="${path.getAttribute("d")}"`);
+      // The data URI cannot read a CSS variable, so the cream is the page token's literal value.
+      const fill =
+        path.getAttribute("fill") === "var(--color-page)" ? "#FAF7F6" : path.getAttribute("fill");
+      expect(drawn).toContain(`fill="${fill}" d="${path.getAttribute("d")}"`);
     }
   });
 });

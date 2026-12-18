@@ -10,6 +10,11 @@ export const RAW_HEX: Readonly<Record<string, Reasoned>> = {
     reason:
       "Serves a standalone HTML page from a route handler: inline <style>, no Tailwind, no tokens.",
   },
+  "features/seasonal/SantaHat.tsx": {
+    max: 1,
+    reason:
+      "The seasonal Santa-hat red: not a brand colour (the palette has none), and it goes away with features/seasonal.",
+  },
   "seo/og-image.tsx": {
     max: 7,
     reason:

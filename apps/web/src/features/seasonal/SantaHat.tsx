@@ -1,8 +1,9 @@
 import type { SVGProps } from "react";
 
-/** Holiday red/white live here, not in the brand tokens: the palette has no red and the hat needs one. */
+/** The palette has no red and the hat needs one: a local literal, allowlisted, gone with this folder. */
 const R = "#E2403A";
-const W = "#FAF7F6";
+/** The cream is the page token (#FAF7F6); the CSS logo hats repeat it as a literal inside their data URI. */
+const W = "var(--color-page)";
 
 /** The readable truth: 10 x 8 cells, pompom tip on the right. Never mirrored. */
 export const SANTA_HAT_MATRIX = [

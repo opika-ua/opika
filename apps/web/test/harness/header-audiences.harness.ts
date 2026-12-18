@@ -97,6 +97,8 @@ test.describe("no sideways scroll and no overlap, visitor and shelter", () => {
             if (!root) return ["no header"];
             const boxes = [...root.querySelectorAll("[data-testid]")]
               .filter((el) => !el.closest("dialog"))
+              // Decoration hidden from assistive tech is no entry; the seasonal hats sit on the logo by design.
+              .filter((el) => !el.closest("[aria-hidden='true']"))
               .map((el) => ({ id: el.getAttribute("data-testid"), r: el.getBoundingClientRect() }))
               .filter(({ r }) => r.width > 0 && r.height > 0);
             const bad: string[] = [];
