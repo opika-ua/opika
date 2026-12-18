@@ -1,5 +1,4 @@
 import { type Clock, seasonalKindNow } from "./season";
-import "./seasonal.css";
 
 /**
  * A pixel garland hanging 4px up under the header. It is mounted INSIDE the sticky `<header>` and
@@ -11,8 +10,6 @@ import "./seasonal.css";
 export function SeasonalGarland({ clock }: { clock?: Clock }) {
   if (seasonalKindNow(clock) === "none") return null;
   return (
-    <div data-testid="seasonal-garland" aria-hidden="true" className="seasonal-garland">
-      <span className="seasonal-garland-twinkle" />
-    </div>
+    <div data-testid="seasonal-garland" aria-hidden="true" className="seasonal-garland" />
   );
 }

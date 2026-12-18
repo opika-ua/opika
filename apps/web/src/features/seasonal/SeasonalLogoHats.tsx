@@ -1,5 +1,4 @@
 import { type Clock, seasonalKindNow } from "./season";
-import "./seasonal.css";
 
 /**
  * Two hats over the header logo's cat and dog, drawn by `.seasonal-logo-hats` in seasonal.css.
@@ -11,7 +10,7 @@ export function SeasonalLogoHats({ clock }: { clock?: Clock }) {
     <span
       aria-hidden="true"
       data-testid="seasonal-logo-hats"
-      className="seasonal-logo-hats pointer-events-none absolute inset-0 select-none"
+      className="seasonal-logo-hats"
     />
   );
 }

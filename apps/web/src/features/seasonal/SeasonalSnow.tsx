@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
 import { type Clock, seasonalKindNow } from "./season";
-import "./seasonal.css";
 
 const FLAKES = 46;
 /** Flakes from this index on are hidden below `tablet`, leaving 28 on a phone. */

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The temporary holiday decor: in this sheet, not its own chunk, so no page carries a third stylesheet link (the HTML budget). */
+@import "../features/seasonal/seasonal.css";
 
 /*
  * The one token set. Colour, radius, shadow, motion and the type scale are semantic names with no

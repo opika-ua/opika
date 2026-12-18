@@ -17,7 +17,8 @@
   background-size: 176px 28px;
 }
 
-.seasonal-garland-twinkle {
+.seasonal-garland::after {
+  content: "";
   position: absolute;
   inset: 0;
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22176%22%20height%3D%2228%22%20viewBox%3D%220%200%20176%2028%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%2263%22%20y%3D%223%22%20width%3D%226%22%20height%3D%224%22%20fill%3D%22%23270041%22%2F%3E%3Crect%20x%3D%2262%22%20y%3D%227%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23F1D692%22%2F%3E%3Crect%20x%3D%2261%22%20y%3D%228%22%20width%3D%2210%22%20height%3D%2210%22%20fill%3D%22%23F1D692%22%2F%3E%3Crect%20x%3D%2262%22%20y%3D%2218%22%20width%3D%228%22%20height%3D%221%22%20fill%3D%22%23F1D692%22%2F%3E%3Crect%20x%3D%2263%22%20y%3D%229%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23FAF7F6%22%20fill-opacity%3D%22.7%22%2F%3E%3C%2Fsvg%3E");
@@ -77,7 +78,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seasonal-garland-twinkle,
+  .seasonal-garland::after,
   .seasonal-flake {
     animation: none;
   }
@@ -90,6 +91,12 @@
 /* The header logo hats, drawn in CSS so every page's HTML carries one span, not two inline svgs
  * (the animal page's HTML budget). The image is SANTA_HAT_MATRIX; SantaHat.test.tsx pins that.
  * left / top / width are fractions of the logo image box; the hat is 10:8. */
+.seasonal-logo-hats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
 .seasonal-logo-hats::before,
 .seasonal-logo-hats::after {
   content: "";
