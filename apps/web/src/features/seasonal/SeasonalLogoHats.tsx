@@ -7,10 +7,6 @@ import { type Clock, seasonalKindNow } from "./season";
 export function SeasonalLogoHats({ clock }: { clock?: Clock }) {
   if (seasonalKindNow(clock) === "none") return null;
   return (
-    <span
-      aria-hidden="true"
-      data-testid="seasonal-logo-hats"
-      className="seasonal-logo-hats"
-    />
+    <span aria-hidden="true" data-testid="seasonal-logo-hats" className="seasonal-logo-hats" />
   );
 }

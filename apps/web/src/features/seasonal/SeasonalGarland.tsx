@@ -9,7 +9,5 @@ import { type Clock, seasonalKindNow } from "./season";
  */
 export function SeasonalGarland({ clock }: { clock?: Clock }) {
   if (seasonalKindNow(clock) === "none") return null;
-  return (
-    <div data-testid="seasonal-garland" aria-hidden="true" className="seasonal-garland" />
-  );
+  return <div data-testid="seasonal-garland" aria-hidden="true" className="seasonal-garland" />;
 }
