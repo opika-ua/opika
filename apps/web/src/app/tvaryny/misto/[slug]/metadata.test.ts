@@ -139,6 +139,22 @@ describe("the city page's canonical (owner, 2026-11-18)", () => {
   });
 });
 
+describe("the empty city page's head (owner, 2026-12-21)", () => {
+  it("is noindex with its links followed, canonical to itself on any page, the heading as title", () => {
+    const empty = { kind: "empty", city: city("Бровари") } as const;
+    for (const page of [1, 3]) {
+      const metadata = cityPageMetadataOf(empty, page, "cat");
+      expect(metadata.robots).toEqual({ index: false, follow: true });
+      expect(metadata.alternates?.canonical).toBe("/tvaryny/misto/brovary-kyivska");
+      expect(metadata.title).toEqual({ absolute: "Шукають дім: Бровари – Opika" });
+    }
+  });
+
+  it("the page with animals stays indexable: it sets no robots of its own", () => {
+    expect(cityPageMetadataOf(loaded(["dog"]), 1).robots).toBeUndefined();
+  });
+});
+
 describe("the city page with one species in its query (SEO round 4)", () => {
   it("canonicalises to the city × species page when it exists, to the city page when it does not", () => {
     const cats = loaded(["dog", "cat"], "Бровари", new Set(["cat"] as const));

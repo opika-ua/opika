@@ -110,6 +110,16 @@ describe("/tvaryny/misto/{city}/vyd/{species}: exists from 5 indexable animals o
     expect(await load("atlantis", "koty")).toEqual({ kind: "not_found" });
   });
 
+  it("a known city with no animal is not found, though its city page answers empty", async () => {
+    await kyivFiveCatsFourDogs();
+    await seedCity("irpin", "Ірпінь");
+    expect(await loadCityPage("irpin", anonymousRouterClient(h.db))).toMatchObject({
+      kind: "empty",
+    });
+    expect(await load("irpin", "koty")).toEqual({ kind: "not_found" });
+    expect(await load("irpin", "sobaky")).toEqual({ kind: "not_found" });
+  });
+
   it("a former city slug moves to the current one", async () => {
     const { kyiv } = await kyivFiveCatsFourDogs();
     await h.db.insert(citySlugAliases).values({ slug: "kyiv-old", cityId: kyiv, reason: "legacy" });

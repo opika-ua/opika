@@ -1,4 +1,5 @@
-import { animalRepo, cityRepo, shelterRepo } from "@opika/db/repos";
+import { REGIONS } from "@opika/db";
+import { animalRepo, cityRepo, galleryRepo, shelterRepo } from "@opika/db/repos";
 import { citySlugAliases } from "@opika/db/schema";
 import { makeAnimal, makeCity, makeShelter } from "@opika/db/test";
 import type { CityId, ShelterVerification } from "@opika/domain";
@@ -7,7 +8,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { anonymousRouterClient } from "../../../../api/server-client";
 import { createTestHarness, type TestHarness } from "../../../../api/test-harness";
 import { loadCityPage } from "../../../../features/gallery/city-page-load";
+import { EmptyCityScreen, readEmptyCity } from "../../../../features/gallery/EmptyCityScreen";
 import { WithMockRouter } from "../../../../features/gallery/test-router";
+import { buildSitemapEntries } from "../../../../seo/sitemap-entries";
 import { galleryCanonicalOf, readGallery, renderGallery } from "../../page";
 
 let h: TestHarness;
@@ -40,10 +43,11 @@ const PAUSED: ShelterVerification = {
   evidence: EVIDENCE,
 };
 
-async function seedCity(slug: string, uk: string) {
+async function seedCity(slug: string, uk: string, extra: Parameters<typeof makeCity>[0] = {}) {
   const city = makeCity({
     slug: slug as never,
     name: { uk, en: { text: slug, provenance: "human" } },
+    ...extra,
   });
   await cityRepo(h.db).insert(city);
   return city.id;
@@ -65,7 +69,7 @@ async function seedShelter(cityId: CityId, extra: Parameters<typeof makeShelter>
 
 const load = (slug: string) => loadCityPage(slug, anonymousRouterClient(h.db));
 
-describe("/tvaryny/misto/{slug}: the page exists only with an indexable animal (SEO B3)", () => {
+describe("/tvaryny/misto/{slug}: indexed only with an indexable animal (SEO B3), empty otherwise", () => {
   it("answers for a city with a verified shelter's listed animal", async () => {
     const brovary = await seedCity("brovary", "Бровари");
     const shelter = await seedShelter(brovary);
@@ -75,19 +79,23 @@ describe("/tvaryny/misto/{slug}: the page exists only with an indexable animal (
     expect(result).toMatchObject({ kind: "city", city: { slug: "brovary" }, species: ["cat"] });
   });
 
-  it("is not found for an unknown slug, a city with no animal, and a legacy id", async () => {
-    await seedCity("irpin", "Ірпінь");
+  it("is not found for an unknown slug and a legacy id; a known city with no animal is empty", async () => {
+    const irpin = await seedCity("irpin", "Ірпінь");
     const brovary = await seedCity("brovary", "Бровари");
     const shelter = await seedShelter(brovary);
     await animalRepo(h.db).insert(makeAnimal({ shelterId: shelter }), brovary);
 
     expect(await load("atlantis")).toEqual({ kind: "not_found" });
-    expect(await load("irpin")).toEqual({ kind: "not_found" });
-    // An id was never a city page address, even for a city that has one.
+    expect(await load("irpin")).toMatchObject({
+      kind: "empty",
+      city: { id: irpin, slug: "irpin" },
+    });
+    // An id was never a city page address, with or without animals.
     expect(await load(brovary)).toEqual({ kind: "not_found" });
+    expect(await load(irpin)).toEqual({ kind: "not_found" });
   });
 
-  it("is not found when the only animals belong to an early-listed or a paused shelter", async () => {
+  it("is empty when the only animals belong to an early-listed or a paused shelter", async () => {
     const early = await seedCity("bucha", "Буча");
     const paused = await seedCity("obukhiv", "Обухів");
     const earlyShelter = await seedShelter(early, {
@@ -98,8 +106,8 @@ describe("/tvaryny/misto/{slug}: the page exists only with an indexable animal (
     await animalRepo(h.db).insert(makeAnimal({ shelterId: earlyShelter }), early);
     await animalRepo(h.db).insert(makeAnimal({ shelterId: pausedShelter }), paused);
 
-    expect(await load("bucha")).toEqual({ kind: "not_found" });
-    expect(await load("obukhiv")).toEqual({ kind: "not_found" });
+    expect(await load("bucha")).toMatchObject({ kind: "empty", city: { slug: "bucha" } });
+    expect(await load("obukhiv")).toMatchObject({ kind: "empty", city: { slug: "obukhiv" } });
   });
 
   it("an animal fostered in another city puts up that city's page, not only its shelter's", async () => {
@@ -109,7 +117,7 @@ describe("/tvaryny/misto/{slug}: the page exists only with an indexable animal (
     await animalRepo(h.db).insert(makeAnimal({ shelterId: shelter }), irpin);
 
     expect(await load("irpin")).toMatchObject({ kind: "city", city: { slug: "irpin" } });
-    expect(await load("kyiv")).toEqual({ kind: "not_found" });
+    expect(await load("kyiv")).toMatchObject({ kind: "empty", city: { slug: "kyiv" } });
   });
 
   it("a former slug of a city with a page is moved to the current slug", async () => {
@@ -125,6 +133,100 @@ describe("/tvaryny/misto/{slug}: the page exists only with an indexable animal (
       slug: "brovary-kyivska",
       speciesPages: new Set(),
     });
+  });
+});
+
+describe("/tvaryny/misto/{slug}: a known city with no animal (owner, 2026-12-21)", () => {
+  const LVIV_OBLAST = REGIONS.find((region) => region.slug === "lvivska")?.id;
+  const KYIV_CITY = REGIONS.find((region) => region.slug === "kyiv")?.id;
+
+  async function renderEmpty(slug: string) {
+    const result = await load(slug);
+    if (result.kind !== "empty") throw new Error(`expected the empty page, got ${result.kind}`);
+    const reads = await readEmptyCity(result.city, anonymousRouterClient(h.db));
+    if (reads.kind !== "reads") throw new Error(`expected the reads, got ${reads.kind}`);
+    render(
+      <WithMockRouter>
+        <EmptyCityScreen city={result.city} reads={reads} kabinetSignedIn={false} />
+      </WithMockRouter>,
+    );
+  }
+
+  it("a former slug of an empty city is moved to the current slug", async () => {
+    const irpin = await seedCity("irpin-kyivska", "Ірпінь");
+    await h.db.insert(citySlugAliases).values({ slug: "irpin", cityId: irpin, reason: "legacy" });
+
+    expect(await load("irpin")).toEqual({
+      kind: "moved",
+      slug: "irpin-kyivska",
+      speciesPages: new Set(),
+    });
+  });
+
+  it("shows the line, the oblast and gallery links, and only the oblast's cities with a page", async () => {
+    await seedCity("irpin", "Ірпінь");
+    const brovary = await seedCity("brovary", "Бровари");
+    const lviv = await seedCity("lviv", "Львів", { regionId: LVIV_OBLAST as never });
+    const bucha = await seedCity("bucha", "Буча");
+    await animalRepo(h.db).insert(makeAnimal({ shelterId: await seedShelter(brovary) }), brovary);
+    await animalRepo(h.db).insert(makeAnimal({ shelterId: await seedShelter(lviv) }), lviv);
+    // Visible in the gallery but no page: an early-listed shelter's animal.
+    const early = await seedShelter(bucha, {
+      verification: PENDING,
+      earlyListingSince: daysAgo(2),
+    });
+    await animalRepo(h.db).insert(makeAnimal({ shelterId: early }), bucha);
+
+    await renderEmpty("irpin");
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Шукають дім: Ірпінь");
+    expect(screen.getByText("Зараз тут немає тварин, які шукають дім.")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Тварини області: Київська" }).getAttribute("href"),
+    ).toBe("/?obl=kyivska");
+    expect(screen.getByRole("link", { name: "Усі тварини" }).getAttribute("href")).toBe("/");
+    const nearby = within(screen.getByRole("navigation", { name: "Міста" }));
+    expect(nearby.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/tvaryny/misto/brovary",
+    ]);
+  });
+
+  it("has no oblast link for a city that is its own region", async () => {
+    await seedCity("kyiv", "Київ", { kind: "special_status_city", regionId: KYIV_CITY as never });
+
+    await renderEmpty("kyiv");
+
+    expect(screen.queryByTestId("empty-city-region")).toBeNull();
+    expect(screen.getByRole("link", { name: "Усі тварини" }).getAttribute("href")).toBe("/");
+  });
+
+  it("leaves the cities block out when no city of the oblast has a page", async () => {
+    await seedCity("irpin", "Ірпінь");
+    const lviv = await seedCity("lviv", "Львів", { regionId: LVIV_OBLAST as never });
+    await animalRepo(h.db).insert(makeAnimal({ shelterId: await seedShelter(lviv) }), lviv);
+
+    await renderEmpty("irpin");
+
+    expect(screen.queryByRole("navigation", { name: "Міста" })).toBeNull();
+  });
+
+  it("is never in the sitemap; the city with animals is", async () => {
+    await seedCity("irpin", "Ірпінь");
+    const brovary = await seedCity("brovary", "Бровари");
+    await animalRepo(h.db).insert(makeAnimal({ shelterId: await seedShelter(brovary) }), brovary);
+
+    expect((await load("irpin")).kind).toBe("empty");
+    const entries = await buildSitemapEntries(true, {
+      animals: async () => [],
+      cities: () => galleryRepo(h.db).cityPages({ now: new Date() }),
+      speciesCounts: async () => ({ dog: 0, cat: 0 }),
+      showcaseIndexable: async () => false,
+      photoBaseUrl: undefined,
+    });
+    const cityPaths = entries
+      .map((entry) => new URL(entry.url).pathname)
+      .filter((path) => path.startsWith("/tvaryny/misto/"));
+    expect(cityPaths).toEqual(["/tvaryny/misto/brovary"]);
   });
 });
 

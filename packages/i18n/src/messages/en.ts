@@ -2283,6 +2283,10 @@ export const en = {
     intro:
       "Animals from shelters and volunteers in {city}. Choose an animal and write directly – the contacts are on every card.",
     speciesHeading: "{species} looking for a home: {city}",
+    empty: {
+      line: "There are no animals looking for a home here right now.",
+      regionLink: "Animals in the oblast: {region}",
+    },
   },
   speciesPage: {
     heading: "{species} looking for a home",
