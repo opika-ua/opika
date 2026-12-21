@@ -152,7 +152,7 @@ export type GalleryReads =
       readonly facetCounts: GalleryFacetCounts;
       readonly resolutions: readonly CityTokenResolution[];
       readonly book: PlaceBook;
-      /** A city page's organisations, for its intro; `null` on every other variant. */
+      /** A city page's organisations, for its intro; `null` on every other variant and under a filter. */
       readonly organisations: GalleryOrganisationCounts | null;
     };
 
@@ -207,20 +207,22 @@ export async function readGallery(
   const [queryCity, ...moreCities] = filters.cities.kind === "oneOf" ? filters.cities.values : [];
   const askCity =
     !cityPage && filters.regions.kind === "any" && moreCities.length === 0 ? queryCity : undefined;
+  // The intro counts what the page lists before any choice of the visitor's: its city (and its
+  // species on a city × species page), the default sort. A filter of the visitor's hides it (owner,
+  // 2026-12-21): the result line gives the numbers then. A sort or a page number does not.
+  const introCity = cityPage && !anyFilterSet(parsed.filters) ? cityPage.city : undefined;
   // The selectors' counts ride with the page rather than a fetch when a selector opens: one
   // grouped scan, in parallel with the page's own, so they cost no extra wait and reach the
   // no-JS sheet too (measured and argued in the filter selectors PR).
-  // The intro counts what the page lists before any choice of the visitor's: its city (and its
-  // species on a city × species page), the default sort.
   const [page, facetCounts, cityRows, organisations] = await Promise.all([
     client.gallery.list({ filters, sort: parsed.sort, page: parsed.page }),
     client.gallery.facetCounts({ filters, sort: parsed.sort }),
     askCity ? client.cities.withPages({ ids: [askCity] }) : [],
-    cityPage
+    introCity
       ? client.gallery.organisationCounts({
           filters: {
             ...NO_FILTERS,
-            cities: { kind: "oneOf", values: [cityPage.city.id] },
+            cities: { kind: "oneOf", values: [introCity.id] },
             species: fixedSpecies ? { kind: "oneOf", values: [fixedSpecies] } : ANY,
           },
         })
@@ -383,7 +385,8 @@ export async function renderGallery(
       ? speciesPageHeading(variant.species)
       : uk.feed.galleryTitle;
   const introParts =
-    cityPage && organisations ? cityIntroParts(placeName(cityPage.city), organisations) : null;
+    // The bare name: the heading already carries the oblast (owner, 2026-12-21).
+    cityPage && organisations ? cityIntroParts(cityPage.city.name, organisations) : null;
   // An empty «Зачекались» (it leaves stale cards out) is a result, not an empty registry.
   const registryEmpty =
     page.totalMatching === 0 && !anyFilterSet(filters) && sort !== "longest_waiting";

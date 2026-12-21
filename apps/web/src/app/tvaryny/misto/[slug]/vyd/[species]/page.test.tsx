@@ -168,6 +168,25 @@ describe("the city × species page's body", () => {
     );
   });
 
+  it("hides the intro under a filter of the visitor's beyond the path's species", async () => {
+    await kyivFiveCatsFourDogs();
+    const result = await load("kyiv", "koty");
+    if (result.kind !== "page") throw new Error(`expected the page, got ${result.kind}`);
+    render(
+      <WithMockRouter>
+        {
+          await renderGallery(anonymousRouterClient(h.db), { rozmir: "small" }, false, {
+            city: result.city,
+            species: result.species,
+            speciesPages: result.speciesPages,
+          })
+        }
+      </WithMockRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Коти шукають дім: Київ");
+    expect(screen.queryByRole("link", { name: "Притулок Київ" })).toBeNull();
+  });
+
   it("a page past the last one redirects on the combo page itself", async () => {
     await kyivFiveCatsFourDogs();
     const result = await load("kyiv", "koty");
