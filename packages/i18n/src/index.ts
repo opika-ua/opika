@@ -15,6 +15,7 @@ export { type ByOrganisation, forOrganisation } from "./organisation-word";
 export {
   hromadaShort,
   isOwnRegion,
+  type PlaceHintMode,
   type PlaceLabel,
   placeHint,
   placeName,

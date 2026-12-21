@@ -132,6 +132,7 @@ describe("registry.cities.search", () => {
         {
           name: "Бровари",
           kind: "city",
+          nameScope: expect.any(String),
           district: "Броварський район",
           hromada: null,
           region: { ukShort: "Київська обл." },
@@ -140,7 +141,7 @@ describe("registry.cities.search", () => {
     });
     const first = parsed.kind === "results" ? parsed.places[0] : undefined;
     expect(Object.keys(first ?? {}).sort()).toEqual(
-      ["district", "hromada", "id", "kind", "name", "region", "slug"].sort(),
+      ["district", "hromada", "id", "kind", "name", "nameScope", "region", "slug"].sort(),
     );
   });
 

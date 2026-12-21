@@ -100,6 +100,41 @@ describe("hromadaShort", () => {
   });
 });
 
+describe("placeHint modes (owner, 2026-12-21)", () => {
+  const full = { kind: "full" } as const;
+
+  it("full: the raion and the oblast even for a name unique in Ukraine", () => {
+    expect(placeHint(label({ nameScope: "unique_in_ukraine", raion: "Броварський" }), full)).toBe(
+      "Броварський р-н, Київська обл.",
+    );
+    expect(placeHint(label({ nameScope: "unique_in_ukraine", raion: "Броварський" }))).toBeNull();
+  });
+
+  it("full: the oblast alone without a raion on record; nothing for a city that is its own region", () => {
+    expect(placeHint(label({ nameScope: "unique_in_region", raion: null }), full)).toBe(
+      "Київська обл.",
+    );
+    expect(
+      placeHint(
+        label({ kind: "special_status_city", name: "Київ", regionShort: "м. Київ", raion: null }),
+        full,
+      ),
+    ).toBeNull();
+  });
+
+  it("both modes add the hromada only for a name shared inside its raion", () => {
+    const shared = label({
+      nameScope: "shared_in_district",
+      raion: "Броварський район",
+      hromada: "Броварська міська територіальна громада",
+    });
+    expect(placeHint(shared)).toBe("Броварський р-н, Броварська громада, Київська обл.");
+    expect(placeHint(shared, full)).toBe("Броварський р-н, Броварська громада, Київська обл.");
+    const inOblast = { ...shared, nameScope: "unique_in_district" as const };
+    expect(placeHint(inOblast, full)).toBe("Броварський р-н, Київська обл.");
+  });
+});
+
 describe("tail stripping on any whitespace, in linear time", () => {
   const hint = (raion: string) =>
     placeHint(label({ nameScope: "shared_in_district", raion, regionShort: "Київська обл." }));

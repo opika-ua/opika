@@ -407,7 +407,12 @@ export type ShelterHistoryItemView = z.infer<typeof ShelterHistoryItemViewSchema
  * database. `hromada` is set only where the name needs it to be told apart from a namesake in the
  * same raion (`name_scope = shared_in_district`), so the picker never prints more than it must.
  */
-export const PlaceOptionViewSchema = CitySchema.pick({ id: true, kind: true, slug: true }).extend({
+export const PlaceOptionViewSchema = CitySchema.pick({
+  id: true,
+  kind: true,
+  slug: true,
+  nameScope: true,
+}).extend({
   name: z.string().min(1),
   district: z.string().min(1).nullable(),
   hromada: z.string().min(1).nullable(),

@@ -1,28 +1,28 @@
 import type { Database } from "@opika/db";
 import { cityRepo, citySearchRepo } from "@opika/db/repos";
 import { type CityId, placeQueryOf } from "@opika/domain";
-import { isOwnRegion, placeLabel } from "@opika/i18n";
+import { placeHint, placeLabel } from "@opika/i18n";
 import type { CitySearchAnswer, RegistrationCity } from "./form-state";
 
 type PlaceMatch = Awaited<ReturnType<ReturnType<typeof citySearchRepo>["search"]>>[number];
 
-/** A settlement as the picker prints it: the kind's prefix and name, then what tells namesakes apart. */
-function optionOf(place: PlaceMatch) {
-  const region = isOwnRegion({
-    kind: place.kind,
-    name: place.nameUk,
-    regionShort: place.regionUkShort,
-  })
-    ? null
-    : place.regionUkShort;
-  const hromada = place.nameScope === "shared_in_district" ? place.hromadaNameUk : null;
-  const detail = [place.districtNameUk, hromada, region]
-    .filter((part): part is string => part !== null && part !== "")
-    .join(" · ");
+/** A settlement as the picker prints it: the kind's prefix and name, then its `full` place line. */
+export function registrationPlaceOptionOf(place: PlaceMatch) {
+  const detail = placeHint(
+    {
+      name: place.nameUk,
+      kind: place.kind,
+      nameScope: place.nameScope,
+      regionShort: place.regionUkShort,
+      raion: place.districtNameUk,
+      hromada: place.hromadaNameUk,
+    },
+    { kind: "full" },
+  );
   return {
     value: place.id,
     label: placeLabel(place.kind, place.nameUk),
-    ...(detail === "" ? {} : { detail }),
+    ...(detail === null ? {} : { detail }),
   };
 }
 
@@ -34,7 +34,7 @@ export async function searchRegistrationCitiesIn(
   const parsed = placeQueryOf(query);
   if (parsed.kind === "too_short") return { kind: "too_short" };
   const rows = await citySearchRepo(db).search(parsed, { regionBias: null });
-  return { kind: "options", options: rows.map(optionOf) };
+  return { kind: "options", options: rows.map(registrationPlaceOptionOf) };
 }
 
 /**

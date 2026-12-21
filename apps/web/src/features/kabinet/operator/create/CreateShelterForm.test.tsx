@@ -29,6 +29,7 @@ const CITY = {
   id: "c1000000-0000-4000-8000-000000000001",
   kind: "city",
   slug: "vyshhorod",
+  nameScope: "unique_in_ukraine",
   name: "Вишгород",
   district: "Вишгородський район",
   hromada: null,
@@ -38,6 +39,7 @@ const KYIV = {
   id: "c1000000-0000-4000-8000-000000000002",
   kind: "special_status_city",
   slug: "kyiv",
+  nameScope: "unique_in_ukraine",
   name: "Київ",
   district: null,
   hromada: null,
@@ -675,7 +677,7 @@ describe("checked before anything is sent", () => {
     const u = user();
     await u.type(screen.getByRole("combobox", { name: /Населений пункт/ }), "Виш");
     const option = await screen.findByRole("option", { name: /м\. Вишгород/ });
-    expect(option.textContent).toContain("Вишгородський район · Київська обл.");
+    expect(option.textContent).toContain("Вишгородський р-н, Київська обл.");
   });
 
   it("names Kyiv once: its oblast is itself, so the option has no second line saying so", async () => {
