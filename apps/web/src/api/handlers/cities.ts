@@ -39,5 +39,9 @@ export async function citiesWithPages(
     now: context.now,
     ...(input.ids ? { cityIds: input.ids } : {}),
   });
-  return rows.map(({ cityId, species }) => ({ cityId, species }));
+  return rows.map(({ cityId, species, speciesCounts }) => ({
+    cityId,
+    species,
+    speciesCounts: { ...speciesCounts },
+  }));
 }

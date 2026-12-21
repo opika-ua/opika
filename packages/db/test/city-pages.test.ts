@@ -90,6 +90,8 @@ describe("galleryRepo.cityPages (SEO B3: a city page exists only with an indexab
 
     const rows = await pages();
     expect(rows.map((row) => [row.slug, row.species])).toEqual([["kyiv", ["dog", "cat"]]]);
+    // The counts the city × species pages' threshold reads, from the same grouped scan.
+    expect(rows.map((row) => row.speciesCounts)).toEqual([{ dog: 1, cat: 1 }]);
   });
 
   it("leaves out a city whose only animals belong to an early-listed or a paused shelter", async () => {

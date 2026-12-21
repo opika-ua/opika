@@ -57,10 +57,17 @@ export const CitiesWithPagesInputSchema = z.object({
 
 /**
  * The cities with at least one listed animal of a verified shelter whose effective city it is:
- * the cities a landing page exists for. `species`: what those animals are, for the page's words.
+ * the cities a landing page exists for. `species`: what those animals are, for the page's words;
+ * `speciesCounts`: how many of each, for the city × species pages' threshold.
  */
 export const CitiesWithPagesOutputSchema = z
-  .array(z.object({ cityId: CityIdSchema, species: z.array(AnimalSpeciesSchema).readonly() }))
+  .array(
+    z.object({
+      cityId: CityIdSchema,
+      species: z.array(AnimalSpeciesSchema).readonly(),
+      speciesCounts: z.record(AnimalSpeciesSchema, z.int().nonnegative()),
+    }),
+  )
   .readonly();
 
 export const citiesWithPagesContract = oc

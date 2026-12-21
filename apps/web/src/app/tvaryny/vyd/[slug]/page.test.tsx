@@ -174,7 +174,8 @@ describe("the canonical of a one-species gallery", () => {
     await seedAnimals(early, bucha, "dog", 1);
 
     expect(await canonicalOf({ vyd: "dog", stor: "2" })).toBe("/tvaryny/vyd/sobaky?stor=2");
-    expect(await canonicalOf({ vyd: "dog", misto: "kyiv" })).toBe("/tvaryny/misto/kyiv");
+    // Kyiv's 25 dogs put up its dogs' page too (round 4): the city × species page wins over both.
+    expect(await canonicalOf({ vyd: "dog", misto: "kyiv" })).toBe("/tvaryny/misto/kyiv/vyd/sobaky");
     expect(await canonicalOf({ vyd: "dog", misto: "bucha" })).toBe("/tvaryny/vyd/sobaky");
     // The species page itself: self-canonical, the query's own «vyd» ignored.
     const own = await readGallery(client(), { vyd: "cat", stor: "2" }, { species: "dog" });

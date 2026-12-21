@@ -29,7 +29,7 @@ import {
 import { fillTemplate, ukPublic as uk } from "@opika/i18n/public";
 import { GALLERY_PATH } from "../chrome/gallery-path";
 import type { CityTokenResolution } from "./city-tokens";
-import { speciesPagePath } from "./species-pages";
+import { speciesPagePath, speciesPageSlug } from "./species-pages";
 
 /**
  * The design's own URL example (`/tvaryny?misto=brovary&stor=1`,
@@ -163,8 +163,16 @@ export const NO_PLACE_IDS: PlaceIdsBySlug = { cities: new Map(), regions: new Ma
  */
 export type CitySlugsById = ReadonlyMap<CityId | RegionId | AnimalSpecies, string | CityWithPage>;
 
-/** A city whose landing page exists (SEO B3): a link to it alone goes to that page, not `?misto=`. */
-export type CityWithPage = { readonly slug: string; readonly hasPage: true };
+/**
+ * A city whose landing page exists (SEO B3): a link to it alone goes to that page, not `?misto=`.
+ * `speciesPages`: its city × species pages, where the page knows them (a link to the city and one
+ * of these species goes there).
+ */
+export type CityWithPage = {
+  readonly slug: string;
+  readonly hasPage: true;
+  readonly speciesPages?: ReadonlySet<AnimalSpecies>;
+};
 
 /** The slug a link writes for an entry of {@link CitySlugsById}, page or not. */
 export const slugOfEntry = (entry: string | CityWithPage): string =>
@@ -174,6 +182,10 @@ export const slugOfEntry = (entry: string | CityWithPage): string =>
 export const CITY_PAGE_PATH = "/tvaryny/misto";
 
 export const cityPagePath = (slug: string): string => `${CITY_PAGE_PATH}/${slug}`;
+
+/** A city × species page: `/tvaryny/misto/kyiv/vyd/koty`, the species slug as on its own page. */
+export const citySpeciesPagePath = (slug: string, species: AnimalSpecies): string =>
+  `${cityPagePath(slug)}/vyd/${speciesPageSlug(species)}`;
 
 /** `path` with the request's own query, in its order; an `undefined` value drops that param. */
 export function withQuery(path: string, searchParams: SearchParams): string {
@@ -196,7 +208,8 @@ export const servedPageHref = (path: string, searchParams: SearchParams, page: n
 
 /**
  * Where a gallery link for `filters` lives: one city with a page and no oblast is that city's
- * page, its own `misto` dropped (the other filters stay). Otherwise one species with a page is
+ * page, its own `misto` dropped (the other filters stay); with one species that has a page in
+ * that city, the city × species page, `vyd` dropped too. Otherwise one species with a page is
  * that species' page, its `vyd` dropped: the city rule wins. Anything else is `basePath`. Only the
  * gallery's links move: a shelter page passes its own `basePath` and keeps it.
  */
@@ -210,10 +223,16 @@ function placedOf(
   const city = soleValue(canonical.cities);
   const cityEntry =
     canonical.regions.kind === "any" && city !== undefined ? citySlugs.get(city) : undefined;
+  const species = soleValue(canonical.species);
   if (cityEntry !== undefined && typeof cityEntry !== "string") {
+    if (species !== undefined && cityEntry.speciesPages?.has(species)) {
+      return {
+        path: citySpeciesPagePath(cityEntry.slug, species),
+        filters: { ...canonical, cities: ANY, species: ANY },
+      };
+    }
     return { path: cityPagePath(cityEntry.slug), filters: { ...canonical, cities: ANY } };
   }
-  const species = soleValue(canonical.species);
   if (species !== undefined && citySlugs.has(species)) {
     return { path: speciesPagePath(species), filters: { ...canonical, species: ANY } };
   }
@@ -258,11 +277,21 @@ export function withoutSpeciesParam(searchParams: SearchParams): SearchParams {
 
 /**
  * A city page's canonical (owner, B3): the bare city page, plus the page number past page 1;
- * sort and filters are dropped, as the gallery's own canonical drops them.
+ * sort and filters are dropped, as the gallery's own canonical drops them. With `species` (one
+ * species alone whose city × species page exists, or that page itself), that page instead.
  */
-export function cityPageCanonicalPath(slug: string, page: number): string {
-  return page > 1 ? `${cityPagePath(slug)}?${PAGE_PARAM}=${page}` : cityPagePath(slug);
+export function cityPageCanonicalPath(
+  slug: string,
+  page: number,
+  species: AnimalSpecies | null = null,
+): string {
+  const path = species === null ? cityPagePath(slug) : citySpeciesPagePath(slug, species);
+  return page > 1 ? `${path}?${PAGE_PARAM}=${page}` : path;
 }
+
+/** The one species a query names (`?vyd=cat`, in any spelling the parser accepts), if exactly one. */
+export const soleSpeciesOf = (searchParams: SearchParams): AnimalSpecies | null =>
+  soleValue(parseSelection<AnimalSpecies>(searchParams[SPECIES_PARAM], ANIMAL_SPECIES)) ?? null;
 
 /** Whether any filter is set: with none and zero matches, the registry itself is empty. */
 export const anyFilterSet = (filters: FeedFilters): boolean =>

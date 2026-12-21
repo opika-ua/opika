@@ -25,6 +25,7 @@ import { FilterSheet } from "../../features/gallery/FilterSheetLazy";
 import {
   anyFilterSet,
   cityPagePath,
+  citySpeciesPagePath,
   cityTokensOf,
   galleryCanonicalPath,
   parseGalleryQuery,
@@ -50,8 +51,15 @@ import { LIST_END_MIN_CARDS } from "../../features/gallery/list-end-rule";
 import { NoMatch } from "../../features/gallery/NoMatch";
 import { type PlaceBook, placeBookOf } from "../../features/gallery/place-book";
 import { ReplaceNav } from "../../features/gallery/ReplaceNav";
-import { speciesPageHeading } from "../../features/gallery/species-page-text";
-import { speciesPagePath, speciesWithPages } from "../../features/gallery/species-pages";
+import {
+  citySpeciesPageHeading,
+  speciesPageHeading,
+} from "../../features/gallery/species-page-text";
+import {
+  citySpeciesWithPages,
+  speciesPagePath,
+  speciesWithPages,
+} from "../../features/gallery/species-pages";
 import { throwIfGalleryTestFailure } from "../../features/gallery/test-only-failure";
 import { SeasonalMascotHat } from "../../features/seasonal/SeasonalMascotHat";
 import { SeasonalSnow } from "../../features/seasonal/SeasonalSnow";
@@ -104,8 +112,16 @@ export function galleryCanonicalOf(reads: GalleryReads): string {
     : GALLERY_PATH;
 }
 
-/** The landing page's variant of the gallery (SEO B3): the city fixed, its own heading and intro. */
-export type GalleryCityPage = { readonly city: CityLabelView };
+/**
+ * The landing page's variant of the gallery (SEO B3): the city fixed, its own heading and intro.
+ * `speciesPages`: the city's city × species pages, for its links. With `species`, that page: the
+ * species fixed too.
+ */
+export type GalleryCityPage = {
+  readonly city: CityLabelView;
+  readonly speciesPages?: ReadonlySet<AnimalSpecies>;
+  readonly species?: AnimalSpecies;
+};
 
 /** A species landing page's variant (owner, 2026-11-27): the species fixed, its own heading. */
 export type GallerySpeciesPage = { readonly species: AnimalSpecies };
@@ -146,15 +162,15 @@ export async function readGallery(
   variant?: GalleryVariant,
 ): Promise<GalleryReads> {
   const cityPage = variant && "city" in variant ? variant : undefined;
-  const speciesPage = variant && "species" in variant ? variant : undefined;
+  const speciesPage = variant && !("city" in variant) ? variant : undefined;
+  const fixedSpecies = cityPage?.species ?? speciesPage?.species;
   // A landing page fixes its city or species from the path, so its query's own param is ignored.
-  const queryParams = cityPage
-    ? withoutPlaceParams(rawSearchParams)
-    : speciesPage
-      ? withoutSpeciesParam(rawSearchParams)
-      : rawSearchParams;
+  const placeParams = cityPage ? withoutPlaceParams(rawSearchParams) : rawSearchParams;
+  const queryParams = fixedSpecies ? withoutSpeciesParam(placeParams) : placeParams;
   const ownPath = cityPage
-    ? cityPagePath(cityPage.city.slug)
+    ? cityPage.species
+      ? citySpeciesPagePath(cityPage.city.slug, cityPage.species)
+      : cityPagePath(cityPage.city.slug)
     : speciesPage
       ? speciesPagePath(speciesPage.species)
       : GALLERY_PATH;
@@ -173,18 +189,29 @@ export async function readGallery(
   }
 
   const parsed = parseGalleryQuery(queryParams, placeBookOf(regions, [], resolutions).placeIds);
-  const filters: FeedFilters = cityPage
+  const placed: FeedFilters = cityPage
     ? { ...parsed.filters, regions: ANY, cities: { kind: "oneOf", values: [cityPage.city.id] } }
-    : speciesPage
-      ? { ...parsed.filters, species: { kind: "oneOf", values: [speciesPage.species] } }
-      : parsed.filters;
+    : parsed.filters;
+  const filters: FeedFilters = fixedSpecies
+    ? { ...placed, species: { kind: "oneOf", values: [fixedSpecies] } }
+    : placed;
+  // One city named by the query (no oblast): its links may lead to its city × species pages.
+  const [queryCity, ...moreCities] = filters.cities.kind === "oneOf" ? filters.cities.values : [];
+  const askCity =
+    !cityPage && filters.regions.kind === "any" && moreCities.length === 0 ? queryCity : undefined;
   // The selectors' counts ride with the page rather than a fetch when a selector opens: one
   // grouped scan, in parallel with the page's own, so they cost no extra wait and reach the
   // no-JS sheet too (measured and argued in the filter selectors PR).
-  const [page, facetCounts] = await Promise.all([
+  const [page, facetCounts, cityRows] = await Promise.all([
     client.gallery.list({ filters, sort: parsed.sort, page: parsed.page }),
     client.gallery.facetCounts({ filters, sort: parsed.sort }),
+    askCity ? client.cities.withPages({ ids: [askCity] }) : [],
   ]);
+  const citySpeciesPages = new Map(
+    cityPage
+      ? [[cityPage.city.id, cityPage.speciesPages ?? new Set<AnimalSpecies>()]]
+      : cityRows.map((row) => [row.cityId, citySpeciesWithPages(row.speciesCounts)] as const),
+  );
   // The threshold rides the facet counts the page reads anyway (filters ignored there).
   const speciesPages = speciesWithPages(facetCounts.indexableBySpecies);
   if (speciesPage && !speciesPages.has(speciesPage.species)) return { kind: "not_found" };
@@ -200,6 +227,7 @@ export async function readGallery(
     resolutions,
     new Set(facetCounts.cities.filter((entry) => entry.hasPage).map((entry) => entry.cityId)),
     speciesPages,
+    citySpeciesPages,
   );
   return {
     kind: "reads",
@@ -328,8 +356,10 @@ export async function renderGallery(
 
   const mascotKind = mascotKindFor(filters.species);
   const heading = cityPage
-    ? fillTemplate(uk.cityPage.heading, { city: placeName(cityPage.city) })
-    : variant && "species" in variant
+    ? cityPage.species
+      ? citySpeciesPageHeading(cityPage.species, placeName(cityPage.city))
+      : fillTemplate(uk.cityPage.heading, { city: placeName(cityPage.city) })
+    : variant && !("city" in variant)
       ? speciesPageHeading(variant.species)
       : uk.feed.galleryTitle;
   // An empty «Зачекались» (it leaves stale cards out) is a result, not an empty registry.

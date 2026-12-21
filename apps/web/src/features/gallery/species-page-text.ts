@@ -11,6 +11,13 @@ export const speciesPageHeading = (species: AnimalSpecies): string =>
     species: uk.seo.speciesPhrase.capitalised[PHRASE[species]],
   });
 
+/** «Коти шукають дім: Київ» (owner, 2026-12-21): a city × species page's heading. */
+export const citySpeciesPageHeading = (species: AnimalSpecies, cityName: string): string =>
+  fillTemplate(uk.cityPage.speciesHeading, {
+    species: uk.seo.speciesPhrase.capitalised[PHRASE[species]],
+    city: cityName,
+  });
+
 /** «Взяти собаку з притулку – Opika», page 2 onwards named; D-2's demo description like a city page's. */
 export function speciesSeoText(
   species: AnimalSpecies,

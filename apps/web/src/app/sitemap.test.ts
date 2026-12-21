@@ -4,7 +4,7 @@ import { makeAnimal, makeCity, makeShelter, setupTestDatabase, truncateAll } fro
 import type { AnimalPhoto, CityId, ShelterVerification } from "@opika/domain";
 import { resolveSitemap } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cityPagePath } from "../features/gallery/filter-url";
+import { cityPagePath, citySpeciesPagePath } from "../features/gallery/filter-url";
 import { absoluteUrl } from "../seo/json-ld-builders";
 import sitemap from "./sitemap";
 
@@ -184,5 +184,33 @@ describe("sitemap.xml image entries", () => {
         .replace(' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', "")
         .replaceAll(/<image:image>\n<image:loc>[^<]+<\/image:loc>\n<\/image:image>\n/g, ""),
     ).toBe(without);
+  });
+});
+
+describe("sitemap.xml city × species pages (SEO round 4)", () => {
+  it("lists a city's species page at 5 indexable animals of it, never at 4, with the city's lastmod", async () => {
+    const city = makeCity();
+    await cityRepo(db()).insert(city);
+    const verified = await shelterIn(city.id);
+    const early = await shelterIn(city.id, PENDING, new Date(NOW.getTime() - 86_400_000));
+    const many = (shelterId: typeof verified.id, species: "cat" | "dog", count: number) =>
+      Array.from({ length: count }, () => ({
+        animal: makeAnimal({ shelterId, species }),
+        cityId: city.id,
+      }));
+    // Five cats; four dogs of the verified shelter and a fifth an early-listed shelter's.
+    await animalRepo(db()).insertMany([
+      ...many(verified.id, "cat", 5),
+      ...many(verified.id, "dog", 4),
+      ...many(early.id, "dog", 1),
+    ]);
+
+    const xml = resolveSitemap(await sitemap());
+    const comboUrls = locsOf(xml).filter((url) => url?.includes(`${cityPagePath(city.slug)}/`));
+    expect(comboUrls).toEqual([absoluteUrl(citySpeciesPagePath(city.slug, "cat"))]);
+    const [cityPage] = await galleryRepo(db()).cityPages({ now: NOW });
+    expect(blockOf(xml, absoluteUrl(citySpeciesPagePath(city.slug, "cat")))).toContain(
+      `<lastmod>${cityPage?.lastModified.toISOString()}</lastmod>`,
+    );
   });
 });

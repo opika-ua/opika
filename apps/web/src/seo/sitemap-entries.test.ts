@@ -7,6 +7,9 @@ const PHOTO_BASE = "https://cdn.test.invalid";
 /** Below the species pages' threshold: neither page exists. */
 const speciesCounts = async () => ({ dog: 0, cat: 0 });
 
+/** A city below the city × species pages' threshold for both species. */
+const NO_COMBOS = { dog: 4, cat: 4 };
+
 describe("buildSitemapEntries", () => {
   it("is empty and reads nothing while the site is not discoverable", async () => {
     const animals = vi.fn();
@@ -50,8 +53,8 @@ describe("buildSitemapEntries", () => {
     const entries = await buildSitemapEntries(true, {
       animals: async () => [],
       cities: async () => [
-        { slug: "kyiv", lastModified: kyivAt },
-        { slug: "lviv", lastModified: lvivAt },
+        { slug: "kyiv", lastModified: kyivAt, speciesCounts: NO_COMBOS },
+        { slug: "lviv", lastModified: lvivAt, speciesCounts: NO_COMBOS },
       ],
       speciesCounts,
       showcaseIndexable: async () => false,
@@ -61,6 +64,30 @@ describe("buildSitemapEntries", () => {
     expect(cityEntries).toEqual([
       { url: `${SITE_ORIGIN}/tvaryny/misto/kyiv`, lastModified: kyivAt },
       { url: `${SITE_ORIGIN}/tvaryny/misto/lviv`, lastModified: lvivAt },
+    ]);
+  });
+
+  it("lists a city × species page at 5 of that species and not at 4, with its city's lastmod", async () => {
+    const kyivAt = new Date("2026-11-17T08:00:00.000Z");
+    const lvivAt = new Date("2026-11-10T08:00:00.000Z");
+    const entries = await buildSitemapEntries(true, {
+      animals: async () => [],
+      cities: async () => [
+        { slug: "kyiv", lastModified: kyivAt, speciesCounts: { dog: 4, cat: 5 } },
+        { slug: "lviv", lastModified: lvivAt, speciesCounts: { dog: 5, cat: 4 } },
+        { slug: "rivne", lastModified: lvivAt, speciesCounts: { dog: 4, cat: 4 } },
+      ],
+      speciesCounts,
+      showcaseIndexable: async () => false,
+      photoBaseUrl: undefined,
+    });
+    // Exactly the combos at the threshold, each after its city page; none below it.
+    expect(entries.filter((entry) => entry.url.includes("/tvaryny/misto/"))).toEqual([
+      { url: `${SITE_ORIGIN}/tvaryny/misto/kyiv`, lastModified: kyivAt },
+      { url: `${SITE_ORIGIN}/tvaryny/misto/kyiv/vyd/koty`, lastModified: kyivAt },
+      { url: `${SITE_ORIGIN}/tvaryny/misto/lviv`, lastModified: lvivAt },
+      { url: `${SITE_ORIGIN}/tvaryny/misto/lviv/vyd/sobaky`, lastModified: lvivAt },
+      { url: `${SITE_ORIGIN}/tvaryny/misto/rivne`, lastModified: lvivAt },
     ]);
   });
 
@@ -126,7 +153,7 @@ describe("buildSitemapEntries", () => {
     }));
     const out = await buildSitemapEntries(true, {
       animals: async () => items,
-      cities: async () => [{ slug: "kyiv", lastModified: new Date() }],
+      cities: async () => [{ slug: "kyiv", lastModified: new Date(), speciesCounts: NO_COMBOS }],
       speciesCounts: async () => ({ dog: 10, cat: 10 }),
       showcaseIndexable: async () => false,
       photoBaseUrl: undefined,
@@ -164,7 +191,13 @@ describe("buildSitemapEntries", () => {
         },
         { id: "a2", shelterId: "s1", photos: [{ storageKey: "seed-photos/cat-2.jpg" }] },
       ],
-      cities: async () => [{ slug: "kyiv", lastModified: new Date("2026-11-17T08:00:00.000Z") }],
+      cities: async () => [
+        {
+          slug: "kyiv",
+          lastModified: new Date("2026-11-17T08:00:00.000Z"),
+          speciesCounts: NO_COMBOS,
+        },
+      ],
       speciesCounts: async () => ({ dog: 10, cat: 0 }),
       showcaseIndexable: async () => false,
       photoBaseUrl: PHOTO_BASE,
@@ -205,7 +238,7 @@ describe("buildSitemapEntries", () => {
         { id: "a2", shelterId: "s2", photos: [] },
         { id: "a3", shelterId: "s1", photos: [{ storageKey: "animals/a3/p" }] },
       ],
-      cities: async () => [{ slug: "kyiv", lastModified: kyivAt }],
+      cities: async () => [{ slug: "kyiv", lastModified: kyivAt, speciesCounts: NO_COMBOS }],
       speciesCounts: async () => ({ dog: 10, cat: 0 }),
       showcaseIndexable: async () => false,
       photoBaseUrl: PHOTO_BASE,

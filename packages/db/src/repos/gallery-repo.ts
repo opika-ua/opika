@@ -122,6 +122,8 @@ export type CityPageRow = {
   readonly slug: string;
   readonly lastModified: Date;
   readonly species: readonly AnimalSpecies[];
+  /** Those animals per species: the city × species pages' threshold. */
+  readonly speciesCounts: Readonly<Record<AnimalSpecies, number>>;
 };
 
 /** One sitemap animal: its page and its shelter's page. */
@@ -407,6 +409,7 @@ export function galleryRepo(db: Database) {
         // Never null: a group exists only for a matched row, and the column is NOT NULL.
         lastModified: row.lastModified ?? opts.now,
         species: ANIMAL_SPECIES.filter((species) => row.species[species] > 0),
+        speciesCounts: { ...row.species },
       }));
     },
 
