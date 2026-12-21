@@ -179,7 +179,7 @@ describe("/tvaryny/misto/{slug}: a known city with no animal (owner, 2026-12-21)
 
     await renderEmpty("irpin");
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Шукають дім: Ірпінь");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ірпінь");
     expect(screen.getByText("Зараз тут немає тварин, які шукають дім.")).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Тварини області: Київська" }).getAttribute("href"),
@@ -191,11 +191,59 @@ describe("/tvaryny/misto/{slug}: a known city with no animal (owner, 2026-12-21)
     ]);
   });
 
-  it("has no oblast link for a city that is its own region", async () => {
-    await seedCity("kyiv", "Київ", { kind: "special_status_city", regionId: KYIV_CITY as never });
+  /** The heading's own block: the H1 and, when the name needs one, the qualifier line under it. */
+  const headingBlock = () => {
+    const block = screen.getByRole("heading", { level: 1 }).parentElement;
+    if (block === null) throw new Error("the heading has no parent");
+    return block;
+  };
+
+  it("the H1 is the bare name; the oblast the title adds is a line of its own under it", async () => {
+    await seedCity("vyshneve", "Вишневе", { nameScope: "unique_in_region" });
+
+    await renderEmpty("vyshneve");
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Вишневе");
+    const qualifier = screen.getByText("Київська обл.");
+    const line = screen.getByText("Зараз тут немає тварин, які шукають дім.");
+    expect(qualifier).not.toBe(line);
+    expect(headingBlock().contains(qualifier)).toBe(true);
+    expect(headingBlock().contains(line)).toBe(false);
+  });
+
+  it("a namesake inside its oblast gets the raion and the oblast on that line", async () => {
+    await seedCity("vyshneve-buchanskyi", "Вишневе", {
+      nameScope: "unique_in_district",
+      district: { uk: "Бучанський район" },
+    });
+
+    await renderEmpty("vyshneve-buchanskyi");
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Вишневе");
+    expect(headingBlock().textContent).toBe("ВишневеБучанський р-н, Київська обл.");
+    expect(screen.getByText("Бучанський р-н, Київська обл.")).toBeTruthy();
+  });
+
+  it("a name unique in Ukraine still gets the oblast line, though the title adds none", async () => {
+    await seedCity("irpin", "Ірпінь", { nameScope: "unique_in_ukraine" });
+
+    await renderEmpty("irpin");
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ірпінь");
+    expect(headingBlock().textContent).toBe("ІрпіньКиївська обл.");
+  });
+
+  it("has no oblast link and no qualifier line for a city that is its own region", async () => {
+    await seedCity("kyiv", "Київ", {
+      kind: "special_status_city",
+      nameScope: "unique_in_region",
+      regionId: KYIV_CITY as never,
+    });
 
     await renderEmpty("kyiv");
 
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Київ");
+    expect(headingBlock().textContent).toBe("Київ");
     expect(screen.queryByTestId("empty-city-region")).toBeNull();
     expect(screen.getByRole("link", { name: "Усі тварини" }).getAttribute("href")).toBe("/");
   });

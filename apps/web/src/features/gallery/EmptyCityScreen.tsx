@@ -1,6 +1,6 @@
 import type { CityLabelView } from "@opika/contracts";
 import { NO_FILTERS } from "@opika/domain";
-import { fillTemplate, isOwnRegion, placeName, uk } from "@opika/i18n";
+import { fillTemplate, isOwnRegion, placeHint, uk } from "@opika/i18n";
 import { pageRefusalOf } from "../../api/page-refusal";
 import { anonymousRouterClient } from "../../api/server-client";
 import { LinkButton } from "../../ui/Button";
@@ -67,6 +67,8 @@ export function EmptyCityScreen({
   reads: Extract<EmptyCityReads, { kind: "reads" }>;
   kabinetSignedIn: boolean;
 }) {
+  // Always the oblast (plus the raion for a namesake), owner 2026-12-21; none for Kyiv and Sevastopol.
+  const placeQualifier = isOwnRegion(city) ? null : (placeHint(city) ?? city.regionShort);
   return (
     <div className="site-page bg-page">
       <SiteHeader kabinetSignedIn={kabinetSignedIn} current="animals" />
@@ -74,9 +76,13 @@ export function EmptyCityScreen({
         <Panel padding="lg" className="flex flex-col items-start gap-8 py-12">
           <div className="flex flex-col gap-3">
             <Mascot kind="cat" pose="lie" size={48} className="self-start" />
-            <Heading level={1} look="display-l" className="min-w-0 break-words text-pretty">
-              {fillTemplate(uk.cityPage.heading, { city: placeName(city) })}
-            </Heading>
+            {/* The bare name keeps the heading short at 320 px (owner, 2026-12-21); the title keeps the qualifier. */}
+            <hgroup className="flex min-w-0 flex-col gap-1">
+              <Heading level={1} look="display-l" className="min-w-0 break-words text-pretty">
+                {city.name}
+              </Heading>
+              {placeQualifier && <Text className="text-ink-2 text-pretty">{placeQualifier}</Text>}
+            </hgroup>
             <Text look="lead" className="text-ink-2 text-pretty">
               {uk.cityPage.empty.line}
             </Text>

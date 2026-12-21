@@ -150,6 +150,13 @@ describe("the empty city page's head (owner, 2026-12-21)", () => {
     }
   });
 
+  it("the title keeps the oblast the H1 leaves to the line under it", () => {
+    const vyshneve = { ...city("Вишневе", "vyshneve"), nameScope: "unique_in_region" } as const;
+    expect(cityPageMetadataOf({ kind: "empty", city: vyshneve }, 1).title).toEqual({
+      absolute: "Шукають дім: Вишневе, Київська обл. – Opika",
+    });
+  });
+
   it("the page with animals stays indexable: it sets no robots of its own", () => {
     expect(cityPageMetadataOf(loaded(["dog"]), 1).robots).toBeUndefined();
   });
