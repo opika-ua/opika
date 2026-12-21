@@ -20,6 +20,7 @@ import { ArrowKeyGrid } from "../../features/gallery/ArrowKeyGrid";
 import { activeFilterChips } from "../../features/gallery/active-filters";
 import { CityLinks, cityLinksOf } from "../../features/gallery/CityLinks";
 import { cardCityId } from "../../features/gallery/card-text";
+import { cityPageIntro } from "../../features/gallery/city-page-text";
 import type { CityTokenResolution } from "../../features/gallery/city-tokens";
 import { FilterSheet } from "../../features/gallery/FilterSheetLazy";
 import {
@@ -423,7 +424,7 @@ export async function renderGallery(
                 </Heading>
                 {cityPage && (
                   <Text look="lead" className="mt-3 text-ink-2">
-                    {fillTemplate(uk.cityPage.intro, { city: placeName(cityPage.city) })}
+                    {cityPageIntro(placeName(cityPage.city))}
                   </Text>
                 )}
               </div>
