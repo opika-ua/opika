@@ -153,11 +153,10 @@ export async function galleryOrganisationCounts(
   input: OrganisationCountsInput,
   context: AppContext,
 ): Promise<OrganisationCountsOutput> {
-  const rows = await galleryRepo(context.db).organisationCounts({
+  return galleryRepo(context.db).organisationCounts({
     filters: canonicalizeFilters(input.filters),
     sort: input.sort,
     scope: input.scope,
     now: context.now,
   });
-  return rows.map(({ shelterId, displayName, count }) => ({ shelterId, displayName, count }));
 }

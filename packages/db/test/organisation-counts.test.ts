@@ -199,6 +199,24 @@ describe("galleryRepo.organisationCounts", () => {
     ]);
   });
 
+  it("orders two shelters with the same count and the same name by id", async () => {
+    const city = await seedCity();
+    const first = await seedShelter(city, "Лапи");
+    const second = await seedShelter(city, "Лапи");
+    await seedAnimals(first, city, 2);
+    await seedAnimals(second, city, 2);
+
+    const rows = await galleryRepo(db).organisationCounts({
+      filters: inCity(city),
+      sort: "freshest",
+      scope: EVERYONE_SCOPE,
+      now: NOW,
+    });
+    expect(rows.map((row) => row.shelterId)).toEqual(
+      [first, second].sort((a, b) => a.localeCompare(b)),
+    );
+  });
+
   it("answers [] for a city with nothing listed", async () => {
     const city = await seedCity();
     await seedShelter(city, "Порожній");

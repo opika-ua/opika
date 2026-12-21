@@ -610,7 +610,7 @@ export function galleryRepo(db: Database) {
     /**
      * The shelters behind `list`'s matches, with how many each has: `list`'s own WHERE
      * (`listWhere`), grouped by shelter, so the counts sum to its `totalMatching` and number its
-     * `totalShelters`. Ordered most first, then by name (Ukrainian collation, in TypeScript).
+     * `totalShelters`. Ordered most first, then by name (Ukrainian collation, in TypeScript), then id.
      */
     async organisationCounts(opts: {
       filters: FeedFilters;
@@ -628,8 +628,12 @@ export function galleryRepo(db: Database) {
         .innerJoin(shelters, eq(shelters.id, animals.shelterId))
         .where(listWhere(opts))
         .groupBy(animals.shelterId, shelters.displayName);
+      // The id last, so two same-named shelters keep one order from request to request.
       return rows.sort(
-        (a, b) => b.count - a.count || a.displayName.localeCompare(b.displayName, "uk"),
+        (a, b) =>
+          b.count - a.count ||
+          a.displayName.localeCompare(b.displayName, "uk") ||
+          a.shelterId.localeCompare(b.shelterId),
       );
     },
 
