@@ -2604,8 +2604,17 @@ export const uk = {
   /** The city landing page `/tvaryny/misto/{slug}` (SEO handoff B3; approved by the owner 2026-11-18, verbatim). */
   cityPage: {
     heading: "Шукають дім: {city}",
+    /**
+     * The intro, built from the page's own animals (owner, 2026-12-21, verbatim structure). `{city}`:
+     * the nominative name; `{site}`: the brand; `{animalWord}`: `filters.animalWord`;
+     * `{organisationWord}`: below; `{organisations}`: the linked names, the first five, then `more`.
+     */
     intro:
-      "Тварини з притулків і від волонтерів із міста {city}. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+      "{city}: на {site} {count} {animalWord} від {organisationCount} {organisationWord} – {organisations}. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    /** Genitive after «від»: «від 1 організації», «від 2 організацій», «від 21 організації». */
+    organisationWord: { one: "організації", few: "організацій", many: "організацій" },
+    /** After the fifth name: the rest, no noun (owner, 2026-12-21, verbatim). */
+    more: "та ще {count}",
     /**
      * A city × species page, `/tvaryny/misto/{city}/vyd/{species}` (owner, 2026-12-21, verbatim).
      * `{species}` is the capitalised nominative phrase: «Коти шукають дім: Київ».

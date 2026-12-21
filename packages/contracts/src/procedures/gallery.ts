@@ -10,13 +10,14 @@ import {
   GalleryScopeSchema,
   GallerySortSchema,
   RegionIdSchema,
+  ShelterIdSchema,
   SizeBucketSchema,
 } from "@opika/domain";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 import { apiErrors } from "../errors";
 import { FeedCardViewSchema } from "../views/animal";
-import { CityLabelViewSchema } from "../views/shelter";
+import { CityLabelViewSchema, ShelterSummaryViewSchema } from "../views/shelter";
 import { galleryPageSchema, galleryPageSizeSchema } from "./pagination";
 
 const countSchema = z.int().nonnegative();
@@ -195,6 +196,32 @@ export type GalleryFacetCounts = z.infer<typeof GalleryFacetCountsOutputSchema>;
 export const galleryFacetCountsContract = oc
   .input(GalleryFacetCountsInputSchema)
   .output(GalleryFacetCountsOutputSchema)
+  .errors({
+    RATE_LIMITED: apiErrors.RATE_LIMITED,
+  });
+
+/** The same filters, sort and scope as `gallery.list`: the counts are of its matches. */
+export const GalleryOrganisationCountsInputSchema = GalleryFacetCountsInputSchema;
+
+/**
+ * Each shelter with a match, how many it has, most first and then by name: summed, the list's
+ * `totalMatching`; counted, its `totalShelters`. The name only, picked like a card's.
+ */
+export const GalleryOrganisationCountsOutputSchema = z
+  .array(
+    z.object({
+      shelterId: ShelterIdSchema,
+      displayName: ShelterSummaryViewSchema.shape.displayName,
+      count: z.int().positive(),
+    }),
+  )
+  .readonly();
+export type GalleryOrganisationCounts = z.infer<typeof GalleryOrganisationCountsOutputSchema>;
+
+/** One grouped scan over `gallery.list`'s predicate: the city page's intro names its organisations. */
+export const galleryOrganisationCountsContract = oc
+  .input(GalleryOrganisationCountsInputSchema)
+  .output(GalleryOrganisationCountsOutputSchema)
   .errors({
     RATE_LIMITED: apiErrors.RATE_LIMITED,
   });

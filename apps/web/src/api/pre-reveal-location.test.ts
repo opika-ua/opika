@@ -140,6 +140,10 @@ describe("served pre-reveal responses carry the city only (EM-Q10)", () => {
       "gallery.facetCounts",
       await h.call("gallery.facetCounts", { filters: NO_FILTERS }),
     );
+    expectCityOnly(
+      "gallery.organisationCounts",
+      await h.call("gallery.organisationCounts", { filters: NO_FILTERS }),
+    );
 
     // The city itself does arrive, for both kinds of animal: the check above
     // is not passing on an empty or failed response.

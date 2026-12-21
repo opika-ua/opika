@@ -126,6 +126,13 @@ export type CityPageRow = {
   readonly speciesCounts: Readonly<Record<AnimalSpecies, number>>;
 };
 
+/** One shelter's matches under a list's filters: what a city page's intro names. */
+export type OrganisationCount = {
+  readonly shelterId: ShelterId;
+  readonly displayName: string;
+  readonly count: number;
+};
+
 /** One sitemap animal: its page and its shelter's page. */
 export type SitemapRow = { readonly id: AnimalId; readonly shelterId: ShelterId };
 
@@ -601,6 +608,32 @@ export function galleryRepo(db: Database) {
     },
 
     /**
+     * The shelters behind `list`'s matches, with how many each has: `list`'s own WHERE
+     * (`listWhere`), grouped by shelter, so the counts sum to its `totalMatching` and number its
+     * `totalShelters`. Ordered most first, then by name (Ukrainian collation, in TypeScript).
+     */
+    async organisationCounts(opts: {
+      filters: FeedFilters;
+      scope: GalleryScope;
+      sort: GallerySort;
+      now: Date;
+    }): Promise<readonly OrganisationCount[]> {
+      const rows = await db
+        .select({
+          shelterId: animals.shelterId,
+          displayName: shelters.displayName,
+          count: sql<number>`count(*)`.mapWith(Number),
+        })
+        .from(animals)
+        .innerJoin(shelters, eq(shelters.id, animals.shelterId))
+        .where(listWhere(opts))
+        .groupBy(animals.shelterId, shelters.displayName);
+      return rows.sort(
+        (a, b) => b.count - a.count || a.displayName.localeCompare(b.displayName, "uk"),
+      );
+    },
+
+    /**
      * Prev/next for the pet card overlay, under the same `(filters, sort,
      * scope)` as `list` - same predicate builders, same `orderingFor`/
      * `reverseOrderingFor`, so the two can't drift apart.
@@ -647,12 +680,16 @@ type PageOptions = {
 };
 
 function pageParts(opts: PageOptions): { where: SQL | undefined; ordering: SQL[] } {
-  const conditions = [
+  return { where: listWhere(opts), ordering: orderingFor(opts.sort) };
+}
+
+/** `list`'s WHERE, shared with `organisationCounts` so the two count the same animals. */
+function listWhere(opts: Pick<PageOptions, "filters" | "scope" | "sort" | "now">): SQL | undefined {
+  return and(
     ...buildFeedPredicate(opts.filters, opts.now),
     ...buildScopePredicate(opts.scope),
     ...buildSortPredicate(opts.sort, opts.now),
-  ];
-  return { where: and(...conditions), ordering: orderingFor(opts.sort) };
+  );
 }
 
 /** The sitemap's WHERE, order and cap, shared by both column sets so the rows can never diverge. */

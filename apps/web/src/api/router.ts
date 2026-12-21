@@ -3,7 +3,12 @@ import { implement } from "@orpc/server";
 import type { AppContext } from "./context";
 import { animalsById, animalsCardsByIds, animalsNeighbours } from "./handlers/animals";
 import { citiesByIds, citiesResolveTokens, citiesWithPages } from "./handlers/cities";
-import { galleryFacetCounts, galleryList, galleryRelaxationCounts } from "./handlers/gallery";
+import {
+  galleryFacetCounts,
+  galleryList,
+  galleryOrganisationCounts,
+  galleryRelaxationCounts,
+} from "./handlers/gallery";
 import { regionsList } from "./handlers/regions";
 import { animalsReveal } from "./handlers/reveal";
 import { revealsListMine } from "./handlers/reveals-list";
@@ -45,6 +50,9 @@ export const router = impl.router({
     ),
     facetCounts: impl.gallery.facetCounts.handler(({ input, context }) =>
       galleryFacetCounts(input, context),
+    ),
+    organisationCounts: impl.gallery.organisationCounts.handler(({ input, context }) =>
+      galleryOrganisationCounts(input, context),
     ),
   },
   animals: {

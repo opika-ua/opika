@@ -32,6 +32,7 @@ export {
   type GalleryPage,
   type GalleryRelaxationCounts,
   galleryRepo,
+  type OrganisationCount,
 } from "./gallery-repo";
 export {
   CREDENTIAL_PROVIDER_ID,

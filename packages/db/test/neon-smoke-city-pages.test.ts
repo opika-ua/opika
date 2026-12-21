@@ -13,10 +13,10 @@ describe("runCityPagesSmoke against the local database", () => {
   });
   afterAll(async () => cleanup?.());
 
-  it("passes every check, and there are 9", async () => {
+  it("passes every check, and there are 11", async () => {
     const outcomes = await runCityPagesSmoke(db);
     expect(outcomes.filter((o) => !o.ok)).toEqual([]);
-    expect(outcomes).toHaveLength(9);
+    expect(outcomes).toHaveLength(11);
   });
 
   it("passes the same over a driver whose raw results are `{ rows }`", async () => {

@@ -19,7 +19,7 @@ const procedurePaths = (node: object, prefix = ""): readonly string[] =>
   });
 
 describe("the contract surface", () => {
-  it("exposes exactly the sixteen agreed procedures", () => {
+  it("exposes exactly the seventeen agreed procedures", () => {
     // Spelled out rather than counted, so adding a procedure is a deliberate
     // edit made while looking at the surface. `gallery.*` joined in Phase E0;
     // `animals.cardsByIds` (S8, the saved page's batch read) joined after it;
@@ -27,7 +27,7 @@ describe("the contract surface", () => {
     // (the filter selectors' counts) after that. Nationwide N3 replaced the whole-settlement-list
     // procedure (which no page may ship) with `cities.byIds` and `cities.resolveTokens`,
     // and added `regions.list` (the 27 oblasts, from a constant). `showcase.list` is the
-    // «Уже вдома» page (owner, 2026-11-30).
+    // «Уже вдома» page (owner, 2026-11-30). `gallery.organisationCounts`: the city page's intro.
     expect([...procedurePaths(contract)].sort()).toEqual([
       "animals.byId",
       "animals.cardsByIds",
@@ -38,6 +38,7 @@ describe("the contract surface", () => {
       "cities.withPages",
       "gallery.facetCounts",
       "gallery.list",
+      "gallery.organisationCounts",
       "gallery.relaxationCounts",
       "regions.list",
       "reveals.listMine",

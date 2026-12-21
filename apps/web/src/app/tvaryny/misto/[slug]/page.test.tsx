@@ -285,15 +285,17 @@ describe("a page past the last one (owner, 2026-11-27)", () => {
 });
 
 describe("/tvaryny/misto/{slug}: the page body", () => {
-  it("shows the heading, the approved intro and the city's gallery, its links staying on the city page", async () => {
+  it("shows the heading, the intro from the city's animals and its gallery, its links staying on the city page", async () => {
     const brovary = await seedCity("brovary", "Бровари");
     const kyiv = await seedCity("kyiv", "Київ");
-    const shelter = await seedShelter(brovary);
+    const shelter = await seedShelter(brovary, { displayName: "Притулок Бровари" });
+    const initiative = await seedShelter(brovary, { displayName: "Ініціатива Лапи" });
     await animalRepo(h.db).insertMany([
       {
         animal: makeAnimal({ shelterId: shelter, name: "Мурчик", species: "cat" }),
         cityId: brovary,
       },
+      { animal: makeAnimal({ shelterId: initiative, name: "Сірко" }), cityId: brovary },
       { animal: makeAnimal({ shelterId: shelter, name: "Бровко" }), cityId: kyiv },
     ]);
     const result = await load("brovary");
@@ -309,11 +311,15 @@ describe("/tvaryny/misto/{slug}: the page body", () => {
     render(<WithMockRouter>{element}</WithMockRouter>);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Шукають дім: Бровари");
-    expect(
-      screen.getByText(
-        "Тварини з притулків і від волонтерів із міста Бровари. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
-      ),
-    ).toBeTruthy();
+    // The intro counts the city's animals before the visitor's own filters (here «?vyd=cat»).
+    const named = screen.getByRole("link", { name: "Ініціатива Лапи" });
+    expect(named.getAttribute("href")).toBe(`/prytulky/${initiative}`);
+    expect(screen.getByRole("link", { name: "Притулок Бровари" }).getAttribute("href")).toBe(
+      `/prytulky/${shelter}`,
+    );
+    expect(named.parentElement?.textContent).toBe(
+      "Бровари: на Opika 2 тварини від 2 організацій – Ініціатива Лапи, Притулок Бровари. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    );
     const grid = within(screen.getByTestId("gallery-grid"));
     expect(grid.getAllByRole("link").map((link) => link.textContent)).toEqual([
       expect.stringContaining("Мурчик"),

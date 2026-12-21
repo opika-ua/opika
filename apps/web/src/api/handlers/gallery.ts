@@ -3,6 +3,8 @@ import type {
   GalleryFacetCountsOutputSchema,
   GalleryListInputSchema,
   GalleryListOutputSchema,
+  GalleryOrganisationCountsInputSchema,
+  GalleryOrganisationCountsOutputSchema,
   GalleryRelaxationCountsInputSchema,
   GalleryRelaxationCountsOutputSchema,
 } from "@opika/contracts";
@@ -21,6 +23,8 @@ type RelaxationInput = z.infer<typeof GalleryRelaxationCountsInputSchema>;
 type RelaxationOutput = z.infer<typeof GalleryRelaxationCountsOutputSchema>;
 type FacetCountsInput = z.infer<typeof GalleryFacetCountsInputSchema>;
 type FacetCountsOutput = z.infer<typeof GalleryFacetCountsOutputSchema>;
+type OrganisationCountsInput = z.infer<typeof GalleryOrganisationCountsInputSchema>;
+type OrganisationCountsOutput = z.infer<typeof GalleryOrganisationCountsOutputSchema>;
 
 /**
  * The gallery page, in the order the database returned it.
@@ -142,4 +146,18 @@ export async function galleryFacetCounts(
     species: { ...counts.species },
     indexableBySpecies: { ...counts.indexableBySpecies },
   };
+}
+
+/** The shelters behind the list's matches and their counts: a city page's intro, read beside the list. */
+export async function galleryOrganisationCounts(
+  input: OrganisationCountsInput,
+  context: AppContext,
+): Promise<OrganisationCountsOutput> {
+  const rows = await galleryRepo(context.db).organisationCounts({
+    filters: canonicalizeFilters(input.filters),
+    sort: input.sort,
+    scope: input.scope,
+    now: context.now,
+  });
+  return rows.map(({ shelterId, displayName, count }) => ({ shelterId, displayName, count }));
 }

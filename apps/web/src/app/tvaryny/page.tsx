@@ -1,9 +1,14 @@
-import type { CityLabelView, GalleryFacetCounts } from "@opika/contracts";
+import type {
+  CityLabelView,
+  GalleryFacetCounts,
+  GalleryOrganisationCounts,
+} from "@opika/contracts";
 import {
   ANY,
   type AnimalSpecies,
   type FeedFilters,
   type GallerySort,
+  NO_FILTERS,
   type RegionId,
 } from "@opika/domain";
 import { fillTemplate, placeName, uk } from "@opika/i18n";
@@ -18,9 +23,10 @@ import { SiteHeader } from "../../features/chrome/SiteHeader";
 import { ActiveFilterChips } from "../../features/gallery/ActiveFilterChips";
 import { ArrowKeyGrid } from "../../features/gallery/ArrowKeyGrid";
 import { activeFilterChips } from "../../features/gallery/active-filters";
+import { CityIntro } from "../../features/gallery/CityIntro";
 import { CityLinks, cityLinksOf } from "../../features/gallery/CityLinks";
 import { cardCityId } from "../../features/gallery/card-text";
-import { cityPageIntro } from "../../features/gallery/city-page-text";
+import { cityIntroParts } from "../../features/gallery/city-page-text";
 import type { CityTokenResolution } from "../../features/gallery/city-tokens";
 import { FilterSheet } from "../../features/gallery/FilterSheetLazy";
 import {
@@ -73,7 +79,6 @@ import { MAIN_LANDMARK } from "../../ui/landmark";
 import { MASCOT_RESERVE_CLASS, Mascot } from "../../ui/Mascot";
 import { mascotKindFor } from "../../ui/mascot-species";
 import { PerchedWords } from "../../ui/PerchedWords";
-import { Text } from "../../ui/Text";
 
 /**
  * Same reasoning as `../page.tsx`: without this, `next build` would try to
@@ -147,6 +152,8 @@ export type GalleryReads =
       readonly facetCounts: GalleryFacetCounts;
       readonly resolutions: readonly CityTokenResolution[];
       readonly book: PlaceBook;
+      /** A city page's organisations, for its intro; `null` on every other variant. */
+      readonly organisations: GalleryOrganisationCounts | null;
     };
 
 /**
@@ -203,10 +210,21 @@ export async function readGallery(
   // The selectors' counts ride with the page rather than a fetch when a selector opens: one
   // grouped scan, in parallel with the page's own, so they cost no extra wait and reach the
   // no-JS sheet too (measured and argued in the filter selectors PR).
-  const [page, facetCounts, cityRows] = await Promise.all([
+  // The intro counts what the page lists before any choice of the visitor's: its city (and its
+  // species on a city × species page), the default sort.
+  const [page, facetCounts, cityRows, organisations] = await Promise.all([
     client.gallery.list({ filters, sort: parsed.sort, page: parsed.page }),
     client.gallery.facetCounts({ filters, sort: parsed.sort }),
     askCity ? client.cities.withPages({ ids: [askCity] }) : [],
+    cityPage
+      ? client.gallery.organisationCounts({
+          filters: {
+            ...NO_FILTERS,
+            cities: { kind: "oneOf", values: [cityPage.city.id] },
+            species: fixedSpecies ? { kind: "oneOf", values: [fixedSpecies] } : ANY,
+          },
+        })
+      : null,
   ]);
   const citySpeciesPages = new Map(
     cityPage
@@ -239,6 +257,7 @@ export async function readGallery(
     facetCounts,
     resolutions,
     book,
+    organisations,
   };
 }
 
@@ -332,7 +351,7 @@ export async function renderGallery(
   if (reads.kind === "redirect") permanentRedirect(reads.href);
   if (reads.kind === "not_found") notFound();
   const cityPage = variant && "city" in variant ? variant : undefined;
-  const { filters, sort, page, facetCounts, resolutions, book } = reads;
+  const { filters, sort, page, facetCounts, resolutions, book, organisations } = reads;
   const selectedCities = resolutions.flatMap(({ city }) => (city ? [city] : []));
   const citySlugs = book.slugs;
   const cityNames = new Map([...book.cities].map(([id, label]) => [id, placeName(label)] as const));
@@ -363,6 +382,8 @@ export async function renderGallery(
     : variant && !("city" in variant)
       ? speciesPageHeading(variant.species)
       : uk.feed.galleryTitle;
+  const introParts =
+    cityPage && organisations ? cityIntroParts(placeName(cityPage.city), organisations) : null;
   // An empty «Зачекались» (it leaves stale cards out) is a result, not an empty registry.
   const registryEmpty =
     page.totalMatching === 0 && !anyFilterSet(filters) && sort !== "longest_waiting";
@@ -452,11 +473,7 @@ export async function renderGallery(
                     heading
                   )}
                 </Heading>
-                {cityPage && (
-                  <Text look="lead" className="mt-3 text-ink-2">
-                    {cityPageIntro(placeName(cityPage.city))}
-                  </Text>
-                )}
+                {introParts && <CityIntro parts={introParts} />}
               </div>
             }
             trailing={
