@@ -1,6 +1,6 @@
 import type { PlaceOptionView, PlaceSearchResult } from "@opika/contracts";
 import type { CityId, RegionId } from "@opika/domain";
-import { fillTemplate, isOwnRegion, placeLabel, uk } from "@opika/i18n";
+import { fillTemplate, placeHint, placeLabel, uk } from "@opika/i18n";
 import { useCallback, useMemo } from "react";
 import type { ComboboxOption, ComboboxResult } from "../../../ui/Combobox";
 
@@ -9,23 +9,23 @@ import type { ComboboxOption, ComboboxResult } from "../../../ui/Combobox";
  * shelter's «Де зараз тварина» (owner, 2026-11-18), so both print a place the same way.
  */
 
-/** A settlement as the picker prints it: the kind's prefix and name, then what tells namesakes apart. */
+/** A settlement as the picker prints it: the kind's prefix and name, then its `full` place line. */
 export function placeOptionOf(place: PlaceOptionView): ComboboxOption<CityId> {
-  // Kyiv and Sevastopol are their own region: the label already says it.
-  const region = isOwnRegion({
-    kind: place.kind,
-    name: place.name,
-    regionShort: place.region.ukShort,
-  })
-    ? null
-    : place.region.ukShort;
-  const detail = [place.district, place.hromada, region]
-    .filter((part): part is string => part !== null)
-    .join(" · ");
+  const detail = placeHint(
+    {
+      name: place.name,
+      kind: place.kind,
+      nameScope: place.nameScope,
+      regionShort: place.region.ukShort,
+      raion: place.district,
+      hromada: place.hromada,
+    },
+    { kind: "full" },
+  );
   return {
     value: place.id,
     label: placeLabel(place.kind, place.name),
-    ...(detail === "" ? {} : { detail }),
+    ...(detail === null ? {} : { detail }),
   };
 }
 

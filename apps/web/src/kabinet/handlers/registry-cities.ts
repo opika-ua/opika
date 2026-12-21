@@ -24,6 +24,7 @@ export async function registryCitiesSearch(
       id: row.id as never,
       kind: row.kind,
       slug: row.slug as never,
+      nameScope: row.nameScope,
       name: row.nameUk,
       district: row.districtNameUk,
       hromada: row.nameScope === "shared_in_district" ? row.hromadaNameUk : null,

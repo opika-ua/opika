@@ -185,6 +185,7 @@ function fakeClient(start: KabinetAnimalView | null): FakeClient {
         id: BROVARY,
         kind: "city",
         slug: "brovary",
+        nameScope: "unique_in_region",
         name: "Бровари",
         district: "Броварський район",
         hromada: null,

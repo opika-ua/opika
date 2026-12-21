@@ -15,6 +15,8 @@ export type PlaceLabel = {
     | "shared_in_district";
   readonly regionShort: string;
   readonly raion: string | null;
+  /** Only the settlement pickers know it; printed for a name shared inside its raion. */
+  readonly hromada?: string | null;
 };
 
 const PREFIX: Record<PlaceLabel["kind"], string> = {
@@ -119,18 +121,34 @@ export function placeName(place: PlaceLabel): string {
 }
 
 /**
- * The second line of a list row, only for a name that is not unique in Ukraine: «Броварський р-н,
- * Київська обл.» (raion and oblast), or the oblast alone when the raion does not tell it apart.
- * `null` for a unique name, so a row never prints a hint that says nothing.
+ * A picker row's second line. `disambiguate` (the gallery): only what tells a namesake apart,
+ * «Броварський р-н, Київська обл.» or the oblast alone, `null` for a name unique in Ukraine.
+ * `full` (kabinet, registration): the raion and the oblast always, so a shelter sees its own place
+ * confirmed (owner, 2026-12-21). Both add the hromada for a name shared inside its raion.
  */
-export function placeHint(place: PlaceLabel): string | null {
-  if (place.nameScope === "unique_in_ukraine" || !hasRegionToAdd(place)) return null;
-  const needsRaion =
-    place.raion !== null &&
-    (place.nameScope === "unique_in_district" || place.nameScope === "shared_in_district");
-  return needsRaion && place.raion !== null
-    ? `${raionShort(place.raion)}, ${place.regionShort}`
-    : place.regionShort;
+export type PlaceHintMode = { readonly kind: "disambiguate" } | { readonly kind: "full" };
+
+export function placeHint(
+  place: PlaceLabel,
+  mode: PlaceHintMode = { kind: "disambiguate" },
+): string | null {
+  const region = hasRegionToAdd(place) ? place.regionShort : null;
+  if (
+    mode.kind === "disambiguate" &&
+    (place.nameScope === "unique_in_ukraine" || region === null)
+  ) {
+    return null;
+  }
+  const repeatsInOblast =
+    place.nameScope === "unique_in_district" || place.nameScope === "shared_in_district";
+  const raion =
+    place.raion !== null && (mode.kind === "full" || repeatsInOblast)
+      ? raionShort(place.raion)
+      : null;
+  const hromada =
+    place.nameScope === "shared_in_district" && place.hromada ? hromadaShort(place.hromada) : null;
+  const parts = [raion, hromada, region].filter((part): part is string => !!part);
+  return parts.length === 0 ? null : parts.join(", ");
 }
 
 function qualify(base: string, place: PlaceLabel, context: "card" | "full" | "address"): string {
