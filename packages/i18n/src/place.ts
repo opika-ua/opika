@@ -68,10 +68,19 @@ function stripTail(text: string, tail: readonly (readonly string[])[]): string |
   return text.slice(0, end);
 }
 
-/** «Броварський район» -> «Броварський р-н»; a raion that does not end in «район» is kept as is. */
+/** The settlement list stores some raions as the bare adjective («Бучанський»), with no «район». */
+const BARE_RAION_ENDINGS = ["ський", "цький", "зький"] as const;
+
+/**
+ * «Броварський район» and the bare «Броварський» -> «Броварський р-н»; anything else, an already
+ * short «Броварський р-н» included, is kept as is.
+ */
 function raionShort(raion: string): string {
-  const name = stripTail(raion, [["район"]]) ?? raion;
-  return name === raion ? raion : fillTemplate(uk.place.districtShort, { name });
+  const name = stripTail(raion, [["район"]]);
+  if (name !== null) return fillTemplate(uk.place.districtShort, { name });
+  const bare =
+    !WHITESPACE.test(raion) && BARE_RAION_ENDINGS.some((ending) => raion.endsWith(ending));
+  return bare ? fillTemplate(uk.place.districtShort, { name: raion }) : raion;
 }
 
 /**
