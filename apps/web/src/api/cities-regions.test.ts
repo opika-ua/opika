@@ -155,8 +155,8 @@ describe("cities.withPages (SEO B3)", () => {
     expect(all.status).toBe(200);
     expect(all.body).toEqual(
       expect.arrayContaining([
-        { cityId: brovary.id, species: ["dog"] },
-        { cityId: irpin.id, species: ["dog"] },
+        { cityId: brovary.id, species: ["dog"], speciesCounts: { dog: 1, cat: 0 } },
+        { cityId: irpin.id, species: ["dog"], speciesCounts: { dog: 1, cat: 0 } },
       ]),
     );
     expect(all.body).toHaveLength(2);
@@ -164,6 +164,8 @@ describe("cities.withPages (SEO B3)", () => {
     expect(all.raw).not.toContain("brovary-kyivska");
 
     const narrowed = await h.call("cities.withPages", { ids: [irpin.id, empty.id] });
-    expect(narrowed.body).toEqual([{ cityId: irpin.id, species: ["dog"] }]);
+    expect(narrowed.body).toEqual([
+      { cityId: irpin.id, species: ["dog"], speciesCounts: { dog: 1, cat: 0 } },
+    ]);
   });
 });

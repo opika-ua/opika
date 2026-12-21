@@ -28,6 +28,8 @@ export function placeBookOf(
   cityPages: ReadonlySet<CityId> = new Set(),
   /** Species with a landing page (`speciesWithPages`): a link to one alone goes to that page. */
   speciesPages: ReadonlySet<AnimalSpecies> = new Set(),
+  /** A city's city × species pages, for the few cities the page asked about (`citySpeciesWithPages`). */
+  citySpeciesPages: ReadonlyMap<CityId, ReadonlySet<AnimalSpecies>> = new Map(),
 ): PlaceBook {
   const cities = new Map<CityId, CityLabelView>();
   for (const label of cityLabels) cities.set(label.id, label);
@@ -44,7 +46,13 @@ export function placeBookOf(
   }
   for (const region of regions) slugs.set(region.id, region.slug);
   for (const label of cities.values()) {
-    slugs.set(label.id, cityPages.has(label.id) ? { slug: label.slug, hasPage: true } : label.slug);
+    const species = citySpeciesPages.get(label.id);
+    slugs.set(
+      label.id,
+      cityPages.has(label.id)
+        ? { slug: label.slug, hasPage: true, ...(species ? { speciesPages: species } : {}) }
+        : label.slug,
+    );
   }
 
   return {

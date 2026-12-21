@@ -27,6 +27,7 @@ import {
   servedPageHref,
   similarAnimalsHref,
   similarAnimalsLabel,
+  soleSpeciesOf,
   withOnlySpecies,
   withoutPlaceParams,
   withToggledAge,
@@ -700,6 +701,66 @@ describe("cityPageCanonicalPath", () => {
   it("is the bare city page on page 1 and keeps the page number past it", () => {
     expect(cityPageCanonicalPath("kyiv", 1)).toBe("/tvaryny/misto/kyiv");
     expect(cityPageCanonicalPath("kyiv", 2)).toBe("/tvaryny/misto/kyiv?stor=2");
+  });
+
+  it("with a species, the city × species page, the page number kept the same way", () => {
+    expect(cityPageCanonicalPath("kyiv", 1, "cat")).toBe("/tvaryny/misto/kyiv/vyd/koty");
+    expect(cityPageCanonicalPath("kyiv", 3, "dog")).toBe("/tvaryny/misto/kyiv/vyd/sobaky?stor=3");
+  });
+});
+
+describe("soleSpeciesOf", () => {
+  it("names the one species in any spelling the parser accepts, none for two or garbage", () => {
+    expect(soleSpeciesOf({ vyd: "cat" })).toBe("cat");
+    expect(soleSpeciesOf({ vyd: ["cat", "cat"] })).toBe("cat");
+    expect(soleSpeciesOf({ vyd: "cat,bird" })).toBe("cat");
+    expect(soleSpeciesOf({ vyd: "cat,dog" })).toBeNull();
+    expect(soleSpeciesOf({ vyd: "bird" })).toBeNull();
+    expect(soleSpeciesOf({})).toBeNull();
+  });
+});
+
+describe("links to one city and one species go to the city × species page when it exists", () => {
+  // City A has a page and a cats' page; city B has a page and no species page.
+  const WITH_COMBO: CitySlugsById = new Map<CityId | RegionId, string | CityWithPage>([
+    [CITY_A, { slug: SLUG_A, hasPage: true, speciesPages: new Set(["cat"] as const) }],
+    [CITY_B, { slug: SLUG_B, hasPage: true }],
+  ]);
+  const cityA = withToggledCity(NO_FILTERS, CITY_A);
+
+  it("one city and its species with a page: that page, misto and vyd dropped, the rest kept", () => {
+    expect(galleryHref(withOnlySpecies(cityA, "cat"), "freshest", WITH_COMBO)).toBe(
+      `/tvaryny/misto/${SLUG_A}/vyd/koty`,
+    );
+    expect(galleryPageHref(withOnlySpecies(cityA, "cat"), "longest_waiting", 2, WITH_COMBO)).toBe(
+      `/tvaryny/misto/${SLUG_A}/vyd/koty?sort=longest_waiting&stor=2`,
+    );
+  });
+
+  it("a species with no page there stays on the city page with «?vyd=»", () => {
+    expect(galleryHref(withOnlySpecies(cityA, "dog"), "freshest", WITH_COMBO)).toBe(
+      `/tvaryny/misto/${SLUG_A}?vyd=dog`,
+    );
+    expect(
+      galleryHref(
+        withOnlySpecies(withToggledCity(NO_FILTERS, CITY_B), "cat"),
+        "freshest",
+        WITH_COMBO,
+      ),
+    ).toBe(`/tvaryny/misto/${SLUG_B}?vyd=cat`);
+  });
+
+  it("the canonical follows the links: the combo with the page number, filters and sort dropped", () => {
+    const catsInA = withOnlySpecies(cityA, "cat");
+    expect(galleryCanonicalPath(catsInA, "freshest", 1, WITH_COMBO)).toBe(
+      `/tvaryny/misto/${SLUG_A}/vyd/koty`,
+    );
+    expect(
+      galleryCanonicalPath(withToggledSize(catsInA, "small"), "longest_waiting", 2, WITH_COMBO),
+    ).toBe(`/tvaryny/misto/${SLUG_A}/vyd/koty?stor=2`);
+    expect(galleryCanonicalPath(withOnlySpecies(cityA, "dog"), "freshest", 1, WITH_COMBO)).toBe(
+      `/tvaryny/misto/${SLUG_A}`,
+    );
   });
 });
 

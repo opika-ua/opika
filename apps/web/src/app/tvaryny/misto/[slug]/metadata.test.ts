@@ -16,8 +16,11 @@ const city = (name: string, slug = "brovary-kyivska"): CityLabelView =>
     raion: null,
   }) as unknown as CityLabelView;
 
-const loaded = (species: readonly AnimalSpecies[], name = "Бровари") =>
-  ({ kind: "city", city: city(name), species }) as const;
+const loaded = (
+  species: readonly AnimalSpecies[],
+  name = "Бровари",
+  speciesPages: ReadonlySet<AnimalSpecies> = new Set(),
+) => ({ kind: "city", city: city(name), species, speciesPages }) as const;
 
 describe("citySeoText: the city row (variant B)", () => {
   it.each([
@@ -130,7 +133,27 @@ describe("the city page's canonical (owner, 2026-11-18)", () => {
       robots: { index: false, follow: false },
     });
     expect(cityPageMetadataOf({ kind: "not_found" }, 1)).toEqual({});
-    expect(cityPageMetadataOf({ kind: "moved", slug: "brovary-kyivska" }, 1)).toEqual({});
+    expect(
+      cityPageMetadataOf({ kind: "moved", slug: "brovary-kyivska", speciesPages: new Set() }, 1),
+    ).toEqual({});
+  });
+});
+
+describe("the city page with one species in its query (SEO round 4)", () => {
+  it("canonicalises to the city × species page when it exists, to the city page when it does not", () => {
+    const cats = loaded(["dog", "cat"], "Бровари", new Set(["cat"] as const));
+    expect(cityPageMetadataOf(cats, 1, "cat").alternates?.canonical).toBe(
+      "/tvaryny/misto/brovary-kyivska/vyd/koty",
+    );
+    expect(cityPageMetadataOf(cats, 2, "cat").alternates?.canonical).toBe(
+      "/tvaryny/misto/brovary-kyivska/vyd/koty?stor=2",
+    );
+    expect(cityPageMetadataOf(cats, 1, "dog").alternates?.canonical).toBe(
+      "/tvaryny/misto/brovary-kyivska",
+    );
+    expect(cityPageMetadataOf(cats, 1, null).alternates?.canonical).toBe(
+      "/tvaryny/misto/brovary-kyivska",
+    );
   });
 });
 

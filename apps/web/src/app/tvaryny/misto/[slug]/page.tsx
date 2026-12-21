@@ -1,4 +1,4 @@
-import { type SpeciesPhrase, speciesPhrase } from "@opika/domain";
+import { type AnimalSpecies, type SpeciesPhrase, speciesPhrase } from "@opika/domain";
 import { fillTemplate, placeName, uk } from "@opika/i18n";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -14,6 +14,7 @@ import {
   NO_PLACE_IDS,
   parseGalleryQuery,
   type SearchParams,
+  soleSpeciesOf,
   withQuery,
 } from "../../../../features/gallery/filter-url";
 import { JsonLd } from "../../../../seo/json-ld";
@@ -72,6 +73,7 @@ export default async function Page({
           {
             await renderGallery(anonymousRouterClient(), rawSearchParams, kabinetSignedIn, {
               city: load.city,
+              speciesPages: load.speciesPages,
             })
           }
         </>
@@ -88,11 +90,22 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const [load, rawSearchParams] = await Promise.all([loadOnce(slug), searchParams]);
-  return cityPageMetadataOf(load, parseGalleryQuery(rawSearchParams, NO_PLACE_IDS).page);
+  return cityPageMetadataOf(
+    load,
+    parseGalleryQuery(rawSearchParams, NO_PLACE_IDS).page,
+    soleSpeciesOf(rawSearchParams),
+  );
 }
 
-/** Exported so a test can read the metadata of each load result without a database. */
-export function cityPageMetadataOf(load: CityPageLoad, page: number): Metadata {
+/**
+ * Exported so a test can read the metadata of each load result without a database. `querySpecies`:
+ * the one species the query names; with its city × species page, that page is the canonical.
+ */
+export function cityPageMetadataOf(
+  load: CityPageLoad,
+  page: number,
+  querySpecies: AnimalSpecies | null = null,
+): Metadata {
   if (load.kind === "rate_limited") return { robots: { index: false, follow: false } };
   if (load.kind !== "city") return {};
   const { title, description } = citySeoText(
@@ -100,7 +113,13 @@ export function cityPageMetadataOf(load: CityPageLoad, page: number): Metadata {
     speciesPhrase(load.species),
     page,
   );
-  return seoMetadata(title, description, cityPageCanonicalPath(load.city.slug, page));
+  const canonicalSpecies =
+    querySpecies !== null && load.speciesPages.has(querySpecies) ? querySpecies : null;
+  return seoMetadata(
+    title,
+    description,
+    cityPageCanonicalPath(load.city.slug, page, canonicalSpecies),
+  );
 }
 
 /** Exported for its table test: handoff B2's city row, before the metadata shape. */

@@ -35,7 +35,7 @@ describe("loadAnimalPage", () => {
     expect(without.view.cityPagePath).toBeNull();
 
     vi.mocked(client.cities.withPages).mockResolvedValueOnce([
-      { cityId: CITY_LABEL.id, species: ["cat"] },
+      { cityId: CITY_LABEL.id, species: ["cat"], speciesCounts: { dog: 0, cat: 1 } },
     ]);
     const withPage = await loadAnimalPage(ANIMAL_ID, client);
     if (withPage.kind !== "animal") throw new Error(`expected the animal, got ${withPage.kind}`);

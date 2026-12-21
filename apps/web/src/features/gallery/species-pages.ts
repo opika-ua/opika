@@ -32,3 +32,18 @@ export function speciesWithPages(
     ANIMAL_SPECIES.filter((species) => indexableBySpecies[species] >= SPECIES_PAGE_MIN_ANIMALS),
   );
 }
+
+/** No thin pages: a city × species page needs this many indexable animals of it (owner, 2026-12-21). */
+export const CITY_SPECIES_PAGE_MIN_ANIMALS = 5;
+
+/**
+ * The one threshold check for a city's species pages: the page (200 or 404), the sitemap, and the
+ * city page's links and canonical all ask this, from `cities.withPages`' `speciesCounts`.
+ */
+export function citySpeciesWithPages(
+  speciesCounts: Readonly<Record<AnimalSpecies, number>>,
+): ReadonlySet<AnimalSpecies> {
+  return new Set(
+    ANIMAL_SPECIES.filter((species) => speciesCounts[species] >= CITY_SPECIES_PAGE_MIN_ANIMALS),
+  );
+}

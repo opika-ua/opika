@@ -120,7 +120,11 @@ describe("/tvaryny/misto/{slug}: the page exists only with an indexable animal (
       .insert(citySlugAliases)
       .values({ slug: "brovary", cityId: brovary, reason: "legacy" });
 
-    expect(await load("brovary")).toEqual({ kind: "moved", slug: "brovary-kyivska" });
+    expect(await load("brovary")).toEqual({
+      kind: "moved",
+      slug: "brovary-kyivska",
+      speciesPages: new Set(),
+    });
   });
 });
 
@@ -252,9 +256,12 @@ describe("/?misto=: keeps working, its links lead to the city page when it exist
     const canonicalOf = async (searchParams: Record<string, string>) =>
       galleryCanonicalOf(await readGallery(anonymousRouterClient(h.db), searchParams));
 
+    // 25 dogs in Brovary: its dogs' page exists, so one city and dogs alone go there (round 4).
     expect(await canonicalOf({ misto: "brovary", vyd: "dog", stor: "2" })).toBe(
-      "/tvaryny/misto/brovary?stor=2",
+      "/tvaryny/misto/brovary/vyd/sobaky?stor=2",
     );
+    // No cat there: no cats' page, so the city page.
+    expect(await canonicalOf({ misto: "brovary", vyd: "cat" })).toBe("/tvaryny/misto/brovary");
     expect(await canonicalOf({ misto: "brovary" })).toBe("/tvaryny/misto/brovary");
     expect(await canonicalOf({ misto: "bucha" })).toBe("/");
     expect(await canonicalOf({ misto: "brovary,bucha" })).toBe("/");

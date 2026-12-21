@@ -82,6 +82,18 @@ export function cityBreadcrumbs(galleryName: string, city: CityCrumb): JsonLdObj
   return breadcrumbListJsonLd(galleryTrail(galleryName, city, null));
 }
 
+/**
+ * The trail gallery > city > city × species page. The last level is the page's own heading, as on
+ * a species page; the page exists only while its city page does, so no item points at a 404.
+ */
+export function citySpeciesBreadcrumbs(
+  galleryName: string,
+  city: CityCrumb,
+  page: Crumb,
+): JsonLdObject {
+  return breadcrumbListJsonLd([...galleryTrail(galleryName, city, null), page]);
+}
+
 /** The trail gallery > species page; the species level is the page's own heading, as on a city page. */
 export function speciesTrail(
   galleryName: string,

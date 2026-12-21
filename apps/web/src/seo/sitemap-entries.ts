@@ -2,8 +2,12 @@ import { isRealPhotoKey, r2PublicUrl } from "@opika/db/image-pipeline";
 import type { AnimalSpecies } from "@opika/domain";
 import { GALLERY_PATH } from "../features/chrome/gallery-path";
 import { PRIVACY_PATH } from "../features/chrome/privacy-path";
-import { cityPagePath } from "../features/gallery/filter-url";
-import { speciesPagePath, speciesWithPages } from "../features/gallery/species-pages";
+import { cityPagePath, citySpeciesPagePath } from "../features/gallery/filter-url";
+import {
+  citySpeciesWithPages,
+  speciesPagePath,
+  speciesWithPages,
+} from "../features/gallery/species-pages";
 import { SHELTERS_INDEX_PATH } from "../features/shelters/shelters-index-path";
 import { SHOWCASE_PATH } from "../features/showcase/showcase-path";
 import { absoluteUrl } from "./json-ld-builders";
@@ -25,8 +29,17 @@ export const STATIC_SITEMAP_PATHS = [GALLERY_PATH, "/pro", "/prytulkam", PRIVACY
 export type SitemapSource = {
   /** Every public animal, in the gallery's order: ids, shelter ids and stored photos (one read, not a page loop). */
   readonly animals: () => Promise<readonly SitemapAnimal[]>;
-  /** The cities with a landing page (SEO B3), each with its newest indexable animal's update. */
-  readonly cities: () => Promise<readonly { readonly slug: string; readonly lastModified: Date }[]>;
+  /**
+   * The cities with a landing page (SEO B3), each with its newest indexable animal's update and
+   * those animals per species (the city × species pages' threshold).
+   */
+  readonly cities: () => Promise<
+    readonly {
+      readonly slug: string;
+      readonly lastModified: Date;
+      readonly speciesCounts: Readonly<Record<AnimalSpecies, number>>;
+    }[]
+  >;
   /** `gallery.facetCounts`' `indexableBySpecies`, unfiltered: the species pages' threshold. */
   readonly speciesCounts: () => Promise<Readonly<Record<AnimalSpecies, number>>>;
   /** `showcase.list`'s own `indexable`: the «Уже вдома» page is listed from its fifth animal. */
@@ -60,8 +73,9 @@ function animalImageUrls(
  * URLs come from the animals' cards, so a shelter with no visible animal is
  * absent. `/prytulky` (the `shelters.listed` procedure) is held to the same basis by
  * `shelters-index-agreement.test.ts`, so it answers 200 exactly when an animal is listed here.
- * Species and city pages follow the static pages, ahead of the long tail of animals the URL
- * limit could cut; a species page has no lastmod (owner, 2026-11-27).
+ * Species, city and city × species pages follow the static pages, ahead of the long tail of
+ * animals the URL limit could cut; a species page has no lastmod (owner, 2026-11-27), a city ×
+ * species page takes its city's.
  */
 export async function buildSitemapEntries(
   discoverable: boolean,
@@ -85,10 +99,13 @@ export async function buildSitemapEntries(
     animalEntries.push(first === undefined ? { url } : { url, images: [first, ...rest] });
     shelterPaths.add(`/prytulky/${item.shelterId}`);
   }
-  const cityEntries: SitemapEntry[] = cities.map((city) => ({
-    url: absoluteUrl(cityPagePath(city.slug)),
-    lastModified: city.lastModified,
-  }));
+  const cityEntries: SitemapEntry[] = cities.flatMap((city) => [
+    { url: absoluteUrl(cityPagePath(city.slug)), lastModified: city.lastModified },
+    ...[...citySpeciesWithPages(city.speciesCounts)].map((species) => ({
+      url: absoluteUrl(citySpeciesPagePath(city.slug, species)),
+      lastModified: city.lastModified,
+    })),
+  ]);
   const speciesEntries: SitemapEntry[] = [...speciesWithPages(speciesCounts)].map((species) => ({
     url: absoluteUrl(speciesPagePath(species)),
   }));

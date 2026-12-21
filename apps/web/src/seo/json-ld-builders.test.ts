@@ -5,6 +5,7 @@ import { SITE_ORIGIN } from "../brand";
 import {
   animalBreadcrumbs,
   cityBreadcrumbs,
+  citySpeciesBreadcrumbs,
   galleryTrail,
   type JsonLdObject,
   organizationJsonLd,
@@ -169,6 +170,27 @@ describe("json-ld builders", () => {
       ]);
       expect(items.map((i) => i.name)).toEqual(["Шукають дім", species.name]);
     });
+  });
+
+  it("builds the gallery > city > city × species trail: three levels, absolute urls", () => {
+    const list = JSON.parse(
+      serializeJsonLd(
+        citySpeciesBreadcrumbs(
+          "Шукають дім",
+          { name: "Київ", path: "/tvaryny/misto/kyiv" },
+          { name: "Коти шукають дім: Київ", path: "/tvaryny/misto/kyiv/vyd/koty" },
+        ),
+      ),
+    );
+    expect(list["@type"]).toBe("BreadcrumbList");
+    const items: { position: number; name: string; item: string }[] = list.itemListElement;
+    expect(items.map((i) => i.position)).toEqual([1, 2, 3]);
+    expect(items.map((i) => i.item)).toEqual([
+      `${SITE_ORIGIN}/`,
+      `${SITE_ORIGIN}/tvaryny/misto/kyiv`,
+      `${SITE_ORIGIN}/tvaryny/misto/kyiv/vyd/koty`,
+    ]);
+    expect(items.map((i) => i.name)).toEqual(["Шукають дім", "Київ", "Коти шукають дім: Київ"]);
   });
 
   it("escapes < so a name cannot close the script element", () => {

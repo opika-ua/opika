@@ -2606,6 +2606,11 @@ export const uk = {
     heading: "Шукають дім: {city}",
     intro:
       "Тварини з притулків і від волонтерів із міста {city}. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    /**
+     * A city × species page, `/tvaryny/misto/{city}/vyd/{species}` (owner, 2026-12-21, verbatim).
+     * `{species}` is the capitalised nominative phrase: «Коти шукають дім: Київ».
+     */
+    speciesHeading: "{species} шукають дім: {city}",
   },
   /** The species landing pages, `/tvaryny/vyd/{slug}` (owner, 2026-11-27, verbatim). */
   speciesPage: {

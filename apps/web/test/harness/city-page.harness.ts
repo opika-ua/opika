@@ -36,7 +36,8 @@ test("the city page answers with its heading, the approved intro, the city's car
 });
 
 test("the canonical keeps the page number and drops the sort and the filters", async ({ page }) => {
-  await page.goto(`${CITY_PAGE}?vyd=dog&sort=longest_waiting&stor=2`);
+  // Not «vyd=dog»: Brovary's dogs have their own page, which takes that canonical (round 4).
+  await page.goto(`${CITY_PAGE}?sort=longest_waiting&stor=2`);
   await expect(page.locator(CANONICAL)).toHaveAttribute(
     "href",
     /\/tvaryny\/misto\/brovary\?stor=2$/,
