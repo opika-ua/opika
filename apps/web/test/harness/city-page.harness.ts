@@ -2,8 +2,9 @@
  * SEO B3: the city landing page against a real server and the seeded corpus (Brovary, slug
  * `brovary`, has verified shelters' animals). Flows only, found by role, text and the served
  * `<head>`: the page answers, its canonical keeps the page number and drops the rest, an unknown
- * city 404s, `?misto=` keeps working with the city page as its canonical, and the animal page
- * links back to the city page.
+ * slug 404s (a known city with no animal, a 200 noindex page, is covered in the vitest suite),
+ * `?misto=` keeps working with the city page as its canonical, and the animal page links back to
+ * the city page.
  */
 
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
@@ -44,7 +45,7 @@ test("the canonical keeps the page number and drops the sort and the filters", a
   );
 });
 
-test("a city with no page is a real 404, never an empty page", async ({ page }) => {
+test("an unknown city slug is a real 404", async ({ page }) => {
   const response = await page.goto("/tvaryny/misto/atlantis");
   expect(response?.status()).toBe(404);
   await expect(page.getByTestId("not-found-action")).toBeVisible();

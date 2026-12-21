@@ -2611,6 +2611,14 @@ export const uk = {
      * `{species}` is the capitalised nominative phrase: «Коти шукають дім: Київ».
      */
     speciesHeading: "{species} шукають дім: {city}",
+    /**
+     * A known city with no listed animal: 200, noindex (owner, 2026-12-21, verbatim). `{region}` is
+     * the oblast's filter label («Київська»); the gallery link reuses `detail.notFound.action`.
+     */
+    empty: {
+      line: "Зараз тут немає тварин, які шукають дім.",
+      regionLink: "Тварини області: {region}",
+    },
   },
   /** The species landing pages, `/tvaryny/vyd/{slug}` (owner, 2026-11-27, verbatim). */
   speciesPage: {

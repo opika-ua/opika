@@ -5,7 +5,7 @@ import { KYIV_LABEL } from "./test-places";
 
 const KYIV = KYIV_LABEL;
 
-function stub(withPages: () => Promise<unknown>, via: "slug" | "alias" = "slug") {
+function stub(withPages: () => Promise<unknown>, via: "slug" | "alias" | "id" = "slug") {
   const resolveTokens = vi.fn(async ({ tokens }: { tokens: string[] }) =>
     tokens.map((token) => ({ token, city: KYIV, via })),
   );
@@ -29,6 +29,21 @@ describe("loadCityPage's refusals", () => {
       throw new Error("connection terminated");
     });
     await expect(loadCityPage("kyiv", client)).rejects.toThrow("connection terminated");
+  });
+
+  it("a known city with no page is empty; its former slug still moves; an id is not found", async () => {
+    expect(await loadCityPage("kyiv", stub(async () => []).client)).toEqual({
+      kind: "empty",
+      city: KYIV,
+    });
+    expect(await loadCityPage("old-kyiv", stub(async () => [], "alias").client)).toEqual({
+      kind: "moved",
+      slug: KYIV.slug,
+      speciesPages: new Set(),
+    });
+    expect(await loadCityPage("kyiv", stub(async () => [], "id").client)).toEqual({
+      kind: "not_found",
+    });
   });
 
   it("an empty or over-long slug is not found without asking the server", async () => {
@@ -76,7 +91,7 @@ describe("loadCitySpeciesPage: the page exists from 5 of the species (owner, 202
     ).toEqual({ kind: "not_found" });
   });
 
-  it("a city with no page, and a refusal for rate, pass through as the city page has them", async () => {
+  it("an empty city has no species page, and a refusal for rate passes through", async () => {
     expect(await loadCitySpeciesPage(KYIV.slug, "koty", stub(async () => []).client)).toEqual({
       kind: "not_found",
     });

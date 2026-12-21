@@ -600,6 +600,14 @@ export function galleryHref(
   return qs ? `${placed.path}?${qs}` : placed.path;
 }
 
+/** The gallery filtered to one oblast, nothing else: the empty city page's way out. */
+export const regionGalleryHref = (region: { id: RegionId; slug: string }): string =>
+  galleryHref(
+    { ...NO_FILTERS, regions: { kind: "oneOf", values: [region.id] } },
+    DEFAULT_GALLERY_SORT,
+    new Map([[region.id, region.slug]]),
+  );
+
 /**
  * A page link, unlike `galleryHref` above: filters and sort are carried
  * forward unchanged (a page link refines "where in this result set,"

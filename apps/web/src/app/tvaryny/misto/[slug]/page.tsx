@@ -8,6 +8,7 @@ import { titled } from "../../../../brand";
 import { kabinetSessionCookiePresent } from "../../../../features/chrome/kabinet-signed-in";
 import { RateLimitedScreen } from "../../../../features/chrome/RateLimitedScreen";
 import { type CityPageLoad, loadCityPage } from "../../../../features/gallery/city-page-load";
+import { EmptyCityScreen, readEmptyCity } from "../../../../features/gallery/EmptyCityScreen";
 import {
   cityPageCanonicalPath,
   cityPagePath,
@@ -37,8 +38,9 @@ type Params = Promise<{ slug: string }>;
 const loadOnce = cache((slug: string) => loadCityPage(slug));
 
 /**
- * A city's landing page (SEO B3): the gallery filtered to the city, other filters available. It
- * exists only while the city has a listed animal of an indexable shelter; otherwise Next's 404.
+ * A city's landing page (SEO B3): the gallery filtered to the city, other filters available, while
+ * the city has a listed animal of an indexable shelter. A known city without one gets the empty
+ * page (200, noindex); an unknown slug is Next's 404.
  */
 export default async function Page({
   params,
@@ -58,6 +60,11 @@ export default async function Page({
       return notFound();
     case "rate_limited":
       return <RateLimitedScreen />;
+    case "empty": {
+      const reads = await readEmptyCity(load.city);
+      if (reads.kind === "rate_limited") return <RateLimitedScreen />;
+      return <EmptyCityScreen city={load.city} reads={reads} kabinetSignedIn={kabinetSignedIn} />;
+    }
     case "moved":
       // The former slug's 308 keeps the visitor's filters, sort and page.
       return permanentRedirect(withQuery(cityPagePath(load.slug), rawSearchParams));
@@ -107,6 +114,14 @@ export function cityPageMetadataOf(
   querySpecies: AnimalSpecies | null = null,
 ): Metadata {
   if (load.kind === "rate_limited") return { robots: { index: false, follow: false } };
+  // Kept out of the index (owner, 2026-12-21), its links followed; canonical to itself, no page number.
+  if (load.kind === "empty") {
+    const { title, description } = citySeoText(placeName(load.city), { kind: "none" });
+    return {
+      ...seoMetadata(title, description, cityPagePath(load.city.slug)),
+      robots: { index: false, follow: true },
+    };
+  }
   if (load.kind !== "city") return {};
   const { title, description } = citySeoText(
     placeName(load.city),
@@ -128,7 +143,7 @@ export function citySeoText(
   phrase: SpeciesPhrase,
   page = 1,
 ): { title: string; description: string } {
-  // A page exists only with a listed animal, so `none` cannot reach here; the heading stands in.
+  // The empty city page (noindex): the heading stands in for the species.
   if (phrase.kind === "none") {
     return {
       title: titled(fillTemplate(uk.cityPage.heading, { city: cityName })),

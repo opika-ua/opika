@@ -10,10 +10,11 @@ import { citySpeciesWithPages, speciesOfSlug } from "./species-pages";
 export type CityPageClient = Pick<ReturnType<typeof anonymousRouterClient>, "cities">;
 
 /**
- * What `/tvaryny/misto/{slug}` can show (SEO B3). `moved`: a former slug of a city that has a
- * page, answered with a 308 to the current one. `not_found`: an unknown slug, a legacy id (never
- * a city page address), or a city with no listed animal of an indexable shelter (no thin pages).
- * `speciesPages`: the city's city × species pages (`citySpeciesWithPages`), for its routes and links.
+ * What `/tvaryny/misto/{slug}` can show (SEO B3). `city`: the indexed page. `empty`: a known city
+ * with no listed animal of an indexable shelter, a 200 noindex page so the address survives a
+ * quiet week (owner, 2026-12-21). `moved`: a former slug, a 308 to the current one. `not_found`:
+ * an unknown slug or a legacy id (never a city page address). `speciesPages`: the city's city ×
+ * species pages (`citySpeciesWithPages`), for its routes and links.
  */
 export type CityPageLoad =
   | {
@@ -22,9 +23,12 @@ export type CityPageLoad =
       species: readonly AnimalSpecies[];
       speciesPages: ReadonlySet<AnimalSpecies>;
     }
+  | { kind: "empty"; city: CityLabelView }
   | { kind: "moved"; slug: string; speciesPages: ReadonlySet<AnimalSpecies> }
   | { kind: "not_found" }
   | { kind: "rate_limited" };
+
+const NO_SPECIES_PAGES: ReadonlySet<AnimalSpecies> = new Set();
 
 export async function loadCityPage(
   slug: string,
@@ -36,9 +40,9 @@ export async function loadCityPage(
     const city = resolved?.city;
     if (!city || resolved.via === "id") return { kind: "not_found" };
     const [page] = await client.cities.withPages({ ids: [city.id] });
-    if (!page) return { kind: "not_found" };
-    const speciesPages = citySpeciesWithPages(page.speciesCounts);
+    const speciesPages = page ? citySpeciesWithPages(page.speciesCounts) : NO_SPECIES_PAGES;
     if (resolved.via === "alias") return { kind: "moved", slug: city.slug, speciesPages };
+    if (!page) return { kind: "empty", city };
     return { kind: "city", city, species: page.species, speciesPages };
   } catch (error) {
     const refusal = pageRefusalOf(error);
@@ -50,7 +54,8 @@ export async function loadCityPage(
 /**
  * What `/tvaryny/misto/{slug}/vyd/{species}` can show: the city page's answer, narrowed to the
  * species. `moved` carries the page's address under the current slug. `not_found` also covers a
- * species slug that names none, and a city below the species' threshold (no thin pages).
+ * species slug that names none, a city below the species' threshold and an empty city (no thin
+ * pages: only the city page itself stays up when empty).
  */
 export type CitySpeciesPageLoad =
   | {
@@ -80,6 +85,8 @@ export async function loadCitySpeciesPage(
       return load.speciesPages.has(species)
         ? { kind: "moved", path: citySpeciesPagePath(load.slug, species) }
         : { kind: "not_found" };
+    case "empty":
+      return { kind: "not_found" };
     default:
       return load;
   }
