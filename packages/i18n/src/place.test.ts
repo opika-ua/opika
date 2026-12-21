@@ -112,6 +112,20 @@ describe("tail stripping on any whitespace, in linear time", () => {
     expect(hint("Броварськийрайон")).toBe("Броварськийрайон, Київська обл.");
   });
 
+  it("adds «р-н» to a bare adjective, shortens «… район», keeps an already short raion", () => {
+    expect(hint("Бучанський")).toBe("Бучанський р-н, Київська обл.");
+    expect(hint("Білоцерківський")).toBe("Білоцерківський р-н, Київська обл.");
+    expect(hint("Луцький")).toBe("Луцький р-н, Київська обл.");
+    expect(hint("Бучанський район")).toBe("Бучанський р-н, Київська обл.");
+    expect(hint("Бучанський р-н")).toBe("Бучанський р-н, Київська обл.");
+    // Neither form: two words with no «район», or another ending.
+    expect(hint("Бучанський округ")).toBe("Бучанський округ, Київська обл.");
+    expect(hint("Буча")).toBe("Буча, Київська обл.");
+    expect(
+      placeText(label({ nameScope: "unique_in_district", raion: "Бучанський" }), "full"),
+    ).toMatch(/, Бучанський р-н, /u);
+  });
+
   it("shortens a hromada across tabs, runs of spaces and U+00A0; no whitespace, no match", () => {
     expect(hromadaShort("Броварська	міська   територіальна громада")).toBe("Броварська громада");
     expect(hromadaShort("Броварська міська територіальна громада ")).toBe(
