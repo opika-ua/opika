@@ -138,6 +138,7 @@ describe("/tvaryny/misto/{slug}: indexed only with an indexable animal (SEO B3),
 
 describe("/tvaryny/misto/{slug}: a known city with no animal (owner, 2026-12-21)", () => {
   const LVIV_OBLAST = REGIONS.find((region) => region.slug === "lvivska")?.id;
+  const KYIV_CITY = REGIONS.find((region) => region.slug === "kyiv")?.id;
 
   async function renderEmpty(slug: string) {
     const result = await load(slug);
@@ -188,6 +189,15 @@ describe("/tvaryny/misto/{slug}: a known city with no animal (owner, 2026-12-21)
     expect(nearby.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/tvaryny/misto/brovary",
     ]);
+  });
+
+  it("has no oblast link for a city that is its own region", async () => {
+    await seedCity("kyiv", "Київ", { kind: "special_status_city", regionId: KYIV_CITY as never });
+
+    await renderEmpty("kyiv");
+
+    expect(screen.queryByTestId("empty-city-region")).toBeNull();
+    expect(screen.getByRole("link", { name: "Усі тварини" }).getAttribute("href")).toBe("/");
   });
 
   it("leaves the cities block out when no city of the oblast has a page", async () => {

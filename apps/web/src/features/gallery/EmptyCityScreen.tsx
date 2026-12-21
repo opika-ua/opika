@@ -1,6 +1,6 @@
 import type { CityLabelView } from "@opika/contracts";
 import { NO_FILTERS } from "@opika/domain";
-import { fillTemplate, placeName, uk } from "@opika/i18n";
+import { fillTemplate, isOwnRegion, placeName, uk } from "@opika/i18n";
 import { pageRefusalOf } from "../../api/page-refusal";
 import { anonymousRouterClient } from "../../api/server-client";
 import { LinkButton } from "../../ui/Button";
@@ -37,7 +37,10 @@ export async function readEmptyCity(
       client.regions.list({}),
       client.gallery.facetCounts({ filters: NO_FILTERS }),
     ]);
-    const region = regions.find((entry) => entry.id === city.regionId);
+    // Kyiv and Sevastopol are their own region: «Тварини області: Київ» would name no oblast.
+    const region = isOwnRegion(city)
+      ? undefined
+      : regions.find((entry) => entry.id === city.regionId);
     const sameRegion = facetCounts.cities.filter((entry) => entry.label.regionId === city.regionId);
     return {
       kind: "reads",
