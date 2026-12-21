@@ -67,8 +67,8 @@ export function EmptyCityScreen({
   reads: Extract<EmptyCityReads, { kind: "reads" }>;
   kabinetSignedIn: boolean;
 }) {
-  // What a list row prints under a namesake: the oblast, plus the raion when the oblast has two.
-  const placeQualifier = placeHint(city);
+  // Always the oblast (plus the raion for a namesake), owner 2026-12-21; none for Kyiv and Sevastopol.
+  const placeQualifier = isOwnRegion(city) ? null : (placeHint(city) ?? city.regionShort);
   return (
     <div className="site-page bg-page">
       <SiteHeader kabinetSignedIn={kabinetSignedIn} current="animals" />

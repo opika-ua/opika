@@ -224,12 +224,13 @@ describe("/tvaryny/misto/{slug}: a known city with no animal (owner, 2026-12-21)
     expect(screen.getByText("Бучанський р-н, Київська обл.")).toBeTruthy();
   });
 
-  it("a name unique in Ukraine has no qualifier line, as the title adds none", async () => {
-    await seedCity("irpin", "Ірпінь");
+  it("a name unique in Ukraine still gets the oblast line, though the title adds none", async () => {
+    await seedCity("irpin", "Ірпінь", { nameScope: "unique_in_ukraine" });
 
     await renderEmpty("irpin");
 
-    expect(headingBlock().textContent).toBe("Ірпінь");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ірпінь");
+    expect(headingBlock().textContent).toBe("ІрпіньКиївська обл.");
   });
 
   it("has no oblast link and no qualifier line for a city that is its own region", async () => {
