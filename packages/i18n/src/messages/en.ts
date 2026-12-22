@@ -58,10 +58,11 @@ export const en = {
     sexMale: "Boy",
     sexFemale: "Girl",
     sexUnknown: "Not recorded",
-    /** Template: "{count} {animalWord} match. Shelters in this city - {shelterCount}." */
-    resultCount: "{count} {animalWord} match. Shelters in this city – {shelterCount}.",
-    /** Template: "{count} {animalWord} match, across {shelterCount} {shelterWord}." - used when no city is selected, see uk.ts's note. */
-    resultCountAnyCity: "{count} {animalWord} match, across {shelterCount} {shelterWord}.",
+    /** Template: "{count} {animalWord} match. Organisations in this city – {organisationCount}." */
+    resultCount: "{count} {animalWord} match. Organisations in this city – {organisationCount}.",
+    /** Template: "{count} {animalWord} match, across {organisationCount} {organisationWord}." - used when no city is selected, see uk.ts's note. */
+    resultCountAnyCity:
+      "{count} {animalWord} match, across {organisationCount} {organisationWord}.",
     reset: "Reset",
     /** Template: "Show {count}" */
     showCount: "Show {count}",
@@ -80,12 +81,12 @@ export const en = {
     removeFilter: "Remove filter {name}",
     close: "Close",
     activeCount: "Active filters: {count}",
-    /** Template: "Found {count} {animalWord} across {shelterCount} {shelterWord}" */
-    resultCountRail: "Found {count} {animalWord} across {shelterCount} {shelterWord}",
+    /** Template: "Found {count} {animalWord} across {organisationCount} {organisationWord}" */
+    resultCountRail: "Found {count} {animalWord} across {organisationCount} {organisationWord}",
     animalWord: { one: "animal", few: "animals", many: "animals" },
     /** English has no case system, so this is `animalWord` again - it exists for key-shape parity with uk.ts, where the rail's "Знайдено" governs a different form than the sheet's "Підходить". */
     animalWordAccusative: { one: "animal", few: "animals", many: "animals" },
-    shelterWordLocative: { one: "shelter", few: "shelters", many: "shelters" },
+    organisationWordLocative: { one: "organisation", few: "organisations", many: "organisations" },
     sortLabel: "Sort",
     sortFreshest: "Freshest cards first",
     sortLongestWaiting: "Longest waiting",
@@ -2280,10 +2281,10 @@ export const en = {
   },
   cityPage: {
     heading: "Looking for a home: {city}",
-    intro:
-      "{city}: {site} lists {count} {animalWord} from {organisationCount} {organisationWord} – {organisations}. Choose an animal and write directly – the contacts are on every card.",
+    organisationsHeading: "Organisations in this city",
+    organisations:
+      "{city}: {site} lists {count} {animalWord} from {organisationCount} {organisationWord} – {organisations}.",
     organisationWord: { one: "organisation", few: "organisations", many: "organisations" },
-    more: "and {count} more",
     speciesHeading: "{species} looking for a home: {city}",
     empty: {
       line: "There are no animals looking for a home here right now.",

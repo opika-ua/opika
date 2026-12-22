@@ -68,6 +68,7 @@ async function seedShelter(cityId: CityId, extra: Parameters<typeof makeShelter>
   return shelter.id;
 }
 
+const ORGANISATIONS_HEADING = "Організації в цьому місті";
 const load = (slug: string) => loadCityPage(slug, anonymousRouterClient(h.db));
 
 describe("/tvaryny/misto/{slug}: indexed only with an indexable animal (SEO B3), empty otherwise", () => {
@@ -376,7 +377,7 @@ describe("/tvaryny/misto/{slug}: the page body", () => {
     expect(any?.getAttribute("href")).toBe("/tvaryny/misto/brovary");
   });
 
-  it("the intro counts the city's animals and links each organisation to its page", async () => {
+  it("the block under the grid counts the city's animals and links each organisation to its page", async () => {
     const { city, shelter, initiative } = await brovaryTwoOrganisations();
     render(
       <WithMockRouter>
@@ -384,18 +385,43 @@ describe("/tvaryny/misto/{slug}: the page body", () => {
       </WithMockRouter>,
     );
 
-    const named = screen.getByRole("link", { name: "Ініціатива Лапи" });
+    const block = within(screen.getByRole("region", { name: ORGANISATIONS_HEADING }));
+    expect(block.getByRole("heading", { level: 2 }).textContent).toBe(ORGANISATIONS_HEADING);
+    const named = block.getByRole("link", { name: "Ініціатива Лапи" });
     expect(named.getAttribute("href")).toBe(`/prytulky/${initiative}`);
-    expect(screen.getByRole("link", { name: "Притулок Бровари" }).getAttribute("href")).toBe(
+    expect(block.getByRole("link", { name: "Притулок Бровари" }).getAttribute("href")).toBe(
       `/prytulky/${shelter}`,
     );
     expect(named.parentElement?.textContent).toBe(
-      "Бровари: на Opika 2 тварини від 2 організацій – Ініціатива Лапи, Притулок Бровари. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+      "Бровари: на Opika 2 тварини від 2 організацій – Ініціатива Лапи, Притулок Бровари.",
     );
+  });
+
+  it("names all seven organisations, with no «та ще»", async () => {
+    const brovary = await seedCity("brovary", "Бровари");
+    const names = ["А", "Б", "В", "Г", "Д", "Е", "Є"].map((letter) => `Організація ${letter}`);
+    const ids = [];
+    for (const name of names) ids.push(await seedShelter(brovary, { displayName: name }));
+    await animalRepo(h.db).insertMany(
+      ids.map((shelterId) => ({ animal: makeAnimal({ shelterId }), cityId: brovary })),
+    );
+    const result = await load("brovary");
+    if (result.kind !== "city") throw new Error(`expected the city, got ${result.kind}`);
+    render(
+      <WithMockRouter>
+        {await renderGallery(anonymousRouterClient(h.db), {}, false, { city: result.city })}
+      </WithMockRouter>,
+    );
+
+    const region = screen.getByRole("region", { name: ORGANISATIONS_HEADING });
+    const links = within(region).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(names);
+    expect(region.textContent).toContain(`від 7 організацій – ${names.join(", ")}.`);
+    expect(region.textContent).not.toContain("та ще");
   });
 });
 
-describe("/tvaryny/misto/{slug}: the intro shows only while the visitor has no filter (owner, 2026-12-21)", () => {
+describe("/tvaryny/misto/{slug}: the organisations block shows only while the visitor has no filter (owner, 2026-12-21)", () => {
   /** Vyshneve, a name the card qualifies with its oblast, and 25 dogs: a second page exists. */
   async function renderVyshneve(params: Record<string, string>) {
     const vyshneve = await seedCity("vyshneve", "Вишневе", { nameScope: "unique_in_region" });
@@ -420,7 +446,10 @@ describe("/tvaryny/misto/{slug}: the intro shows only while the visitor has no f
     );
     return result.city;
   }
-  const introLink = () => screen.queryByRole("link", { name: "Притулок Вишневе" });
+  const block = () => screen.queryByRole("region", { name: ORGANISATIONS_HEADING });
+  const organisationLink = () => screen.queryByRole("link", { name: "Притулок Вишневе" });
+  const follows = (first: Node, second: Node) =>
+    (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
   it.each([
     ["no params", {}],
@@ -428,11 +457,24 @@ describe("/tvaryny/misto/{slug}: the intro shows only while the visitor has no f
     ["only a page number", { stor: "2" }],
   ])("is there with %s, the bare name first", async (_what, params) => {
     const city = await renderVyshneve(params);
-    // The heading's name carries the oblast; the intro's does not.
+    // The heading's name carries the oblast; the sentence's does not.
     expect(placeName(city)).toBe("Вишневе, Київська обл.");
-    expect(introLink()?.parentElement?.textContent).toBe(
-      "Вишневе: на Opika 25 тварин від 1 організації – Притулок Вишневе. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    expect(block()).not.toBeNull();
+    expect(organisationLink()?.parentElement?.textContent).toBe(
+      "Вишневе: на Opika 25 тварин від 1 організації – Притулок Вишневе.",
     );
+  });
+
+  it("sits under the grid and before the pagination; the heading block no longer carries it", async () => {
+    await renderVyshneve({});
+    const region = block();
+    if (!region) throw new Error("expected the organisations block");
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(follows(screen.getByTestId("gallery-grid"), region)).toBe(true);
+    expect(follows(region, screen.getByTestId("gallery-pagination"))).toBe(true);
+    expect(follows(heading, region)).toBe(true);
+    expect(heading.parentElement?.textContent).not.toContain("на Opika");
+    expect(screen.getAllByText(/^Вишневе: на Opika/u)).toHaveLength(1);
   });
 
   it.each([
@@ -442,7 +484,8 @@ describe("/tvaryny/misto/{slug}: the intro shows only while the visitor has no f
   ])("is gone under %s", async (_what, params) => {
     await renderVyshneve(params);
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(introLink()).toBeNull();
+    expect(block()).toBeNull();
+    expect(organisationLink()).toBeNull();
     expect(screen.queryByText(/^Вишневе: на Opika/u)).toBeNull();
   });
 });

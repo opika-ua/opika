@@ -148,7 +148,7 @@ export async function galleryFacetCounts(
   };
 }
 
-/** The shelters behind the list's matches and their counts: a city page's intro, read beside the list. */
+/** The shelters behind the list's matches and their counts: a city page's organisations block, read beside the list. */
 export async function galleryOrganisationCounts(
   input: OrganisationCountsInput,
   context: AppContext,

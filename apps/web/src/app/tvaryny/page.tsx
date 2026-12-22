@@ -23,10 +23,10 @@ import { SiteHeader } from "../../features/chrome/SiteHeader";
 import { ActiveFilterChips } from "../../features/gallery/ActiveFilterChips";
 import { ArrowKeyGrid } from "../../features/gallery/ArrowKeyGrid";
 import { activeFilterChips } from "../../features/gallery/active-filters";
-import { CityIntro } from "../../features/gallery/CityIntro";
 import { CityLinks, cityLinksOf } from "../../features/gallery/CityLinks";
+import { CityOrganisations } from "../../features/gallery/CityOrganisations";
 import { cardCityId } from "../../features/gallery/card-text";
-import { cityIntroParts } from "../../features/gallery/city-page-text";
+import { cityOrganisationsParts } from "../../features/gallery/city-page-text";
 import type { CityTokenResolution } from "../../features/gallery/city-tokens";
 import { FilterSheet } from "../../features/gallery/FilterSheetLazy";
 import {
@@ -119,7 +119,7 @@ export function galleryCanonicalOf(reads: GalleryReads): string {
 }
 
 /**
- * The landing page's variant of the gallery (SEO B3): the city fixed, its own heading and intro.
+ * The landing page's variant of the gallery (SEO B3): the city fixed, its own heading and organisations block.
  * `speciesPages`: the city's city × species pages, for its links. With `species`, that page: the
  * species fixed too.
  */
@@ -152,7 +152,7 @@ export type GalleryReads =
       readonly facetCounts: GalleryFacetCounts;
       readonly resolutions: readonly CityTokenResolution[];
       readonly book: PlaceBook;
-      /** A city page's organisations, for its intro; `null` on every other variant and under a filter. */
+      /** A city page's organisations, for the block under its grid; `null` on every other variant and under a filter. */
       readonly organisations: GalleryOrganisationCounts | null;
     };
 
@@ -207,10 +207,10 @@ export async function readGallery(
   const [queryCity, ...moreCities] = filters.cities.kind === "oneOf" ? filters.cities.values : [];
   const askCity =
     !cityPage && filters.regions.kind === "any" && moreCities.length === 0 ? queryCity : undefined;
-  // The intro counts what the page lists before any choice of the visitor's: its city (and its
+  // The organisations block counts what the page lists before any choice of the visitor's: its city (and its
   // species on a city × species page), the default sort. A filter of the visitor's hides it (owner,
   // 2026-12-21): the result line gives the numbers then. A sort or a page number does not.
-  const introCity = cityPage && !anyFilterSet(parsed.filters) ? cityPage.city : undefined;
+  const organisationsCity = cityPage && !anyFilterSet(parsed.filters) ? cityPage.city : undefined;
   // The selectors' counts ride with the page rather than a fetch when a selector opens: one
   // grouped scan, in parallel with the page's own, so they cost no extra wait and reach the
   // no-JS sheet too (measured and argued in the filter selectors PR).
@@ -218,11 +218,11 @@ export async function readGallery(
     client.gallery.list({ filters, sort: parsed.sort, page: parsed.page }),
     client.gallery.facetCounts({ filters, sort: parsed.sort }),
     askCity ? client.cities.withPages({ ids: [askCity] }) : [],
-    introCity
+    organisationsCity
       ? client.gallery.organisationCounts({
           filters: {
             ...NO_FILTERS,
-            cities: { kind: "oneOf", values: [introCity.id] },
+            cities: { kind: "oneOf", values: [organisationsCity.id] },
             species: fixedSpecies ? { kind: "oneOf", values: [fixedSpecies] } : ANY,
           },
         })
@@ -384,9 +384,12 @@ export async function renderGallery(
     : variant && !("city" in variant)
       ? speciesPageHeading(variant.species)
       : uk.feed.galleryTitle;
-  const introParts =
-    // The bare name: the heading already carries the oblast (owner, 2026-12-21).
-    cityPage && organisations ? cityIntroParts(cityPage.city.name, organisations) : null;
+  // The bare name: the heading already carries the oblast (owner, 2026-12-21).
+  const organisationsParts =
+    cityPage && organisations ? cityOrganisationsParts(cityPage.city.name, organisations) : null;
+  // Under the grid, not the heading: at 360×740 it pushed the first card to 712px (owner,
+  // 2026-12-22). A sort that empties the list does not hide it, so it follows the no-match block too.
+  const organisationsBlock = organisationsParts && <CityOrganisations parts={organisationsParts} />;
   // An empty «Зачекались» (it leaves stale cards out) is a result, not an empty registry.
   const registryEmpty =
     page.totalMatching === 0 && !anyFilterSet(filters) && sort !== "longest_waiting";
@@ -476,7 +479,6 @@ export async function renderGallery(
                     heading
                   )}
                 </Heading>
-                {introParts && <CityIntro parts={introParts} />}
               </div>
             }
             trailing={
@@ -567,17 +569,20 @@ export async function renderGallery(
             actually reaches it by Tab, which is exactly who needs it.
           */}
           {page.totalMatching === 0 ? (
-            // The page's only <main> when there is no grid (the grid is the <main> otherwise).
-            <main {...MAIN_LANDMARK}>
-              <NoMatch
-                filters={filters}
-                sort={sort}
-                citySlugs={citySlugs}
-                relaxations={relaxations}
-                neighbourRegions={neighbourRegions}
-                regionEmpty={regionHoldsNoAnimals(filters, facetCounts.regions)}
-              />
-            </main>
+            <>
+              {/* The page's only <main> when there is no grid (the grid is the <main> otherwise). */}
+              <main {...MAIN_LANDMARK}>
+                <NoMatch
+                  filters={filters}
+                  sort={sort}
+                  citySlugs={citySlugs}
+                  relaxations={relaxations}
+                  neighbourRegions={neighbourRegions}
+                  regionEmpty={regionHoldsNoAnimals(filters, facetCounts.regions)}
+                />
+              </main>
+              {organisationsBlock}
+            </>
           ) : (
             <>
               {hasPagination(page.totalPages) && (
@@ -605,6 +610,8 @@ export async function renderGallery(
                   />
                 ))}
               </ArrowKeyGrid>
+
+              {organisationsBlock}
 
               <GalleryPageNav
                 filters={filters}
