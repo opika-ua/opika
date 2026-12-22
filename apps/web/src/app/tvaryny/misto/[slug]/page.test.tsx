@@ -4,7 +4,7 @@ import { citySlugAliases } from "@opika/db/schema";
 import { makeAnimal, makeCity, makeShelter } from "@opika/db/test";
 import type { CityId, ShelterVerification } from "@opika/domain";
 import { placeName } from "@opika/i18n";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { anonymousRouterClient } from "../../../../api/server-client";
 import { createTestHarness, type TestHarness } from "../../../../api/test-harness";
@@ -428,7 +428,18 @@ describe("/tvaryny/misto/{slug}: the organisations block shows only while the vi
     const shelter = await seedShelter(vyshneve, { displayName: "Притулок Вишневе" });
     await animalRepo(h.db).insertMany(
       Array.from({ length: 25 }, (_, i) => ({
-        animal: makeAnimal({ shelterId: shelter, name: `Пес ${i + 1}`, species: "dog" }),
+        // Confirmed yesterday: the fixture's own date is stale, and «Зачекались» would empty the grid.
+        animal: makeAnimal({
+          shelterId: shelter,
+          name: `Пес ${i + 1}`,
+          species: "dog",
+          listing: {
+            kind: "published",
+            publishedAt: daysAgo(1),
+            confirmedAt: daysAgo(1),
+            undoable: null,
+          },
+        }),
         cityId: vyshneve,
       })),
     );
@@ -475,6 +486,40 @@ describe("/tvaryny/misto/{slug}: the organisations block shows only while the vi
     expect(follows(heading, region)).toBe(true);
     expect(heading.parentElement?.textContent).not.toContain("на Opika");
     expect(screen.getAllByText(/^Вишневе: на Opika/u)).toHaveLength(1);
+  });
+
+  it("is gone under an empty grid whatever emptied it: «Зачекались» over stale cards only", async () => {
+    const vyshneve = await seedCity("vyshneve", "Вишневе", { nameScope: "unique_in_region" });
+    const shelter = await seedShelter(vyshneve, { displayName: "Притулок Вишневе" });
+    const stale = {
+      kind: "published",
+      publishedAt: daysAgo(60),
+      confirmedAt: daysAgo(60),
+      undoable: null,
+    } as const;
+    await animalRepo(h.db).insert(makeAnimal({ shelterId: shelter, listing: stale }), vyshneve);
+    const result = await load("vyshneve");
+    if (result.kind !== "city") throw new Error(`expected the city, got ${result.kind}`);
+    const renderWith = async (params: Record<string, string>) =>
+      render(
+        <WithMockRouter>
+          {
+            await renderGallery(anonymousRouterClient(h.db), params, false, {
+              city: result.city,
+              speciesPages: result.speciesPages,
+            })
+          }
+        </WithMockRouter>,
+      );
+
+    await renderWith({ sort: "longest_waiting" });
+    expect(screen.queryByTestId("gallery-grid")).toBeNull();
+    expect(block()).toBeNull();
+    expect(screen.queryByText(/^Вишневе: на Opika/u)).toBeNull();
+    cleanup();
+
+    await renderWith({});
+    expect(block()).not.toBeNull();
   });
 
   it.each([

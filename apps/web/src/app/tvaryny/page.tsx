@@ -388,8 +388,10 @@ export async function renderGallery(
   const organisationsParts =
     cityPage && organisations ? cityOrganisationsParts(cityPage.city.name, organisations) : null;
   // Under the grid, not the heading: at 360×740 it pushed the first card to 712px (owner,
-  // 2026-12-22). A sort that empties the list does not hide it, so it follows the no-match block too.
-  const organisationsBlock = organisationsParts && <CityOrganisations parts={organisationsParts} />;
+  // 2026-12-22). Never under an empty grid, whatever emptied it: «39 тварин» would contradict it.
+  const organisationsBlock = page.totalMatching > 0 && organisationsParts && (
+    <CityOrganisations parts={organisationsParts} />
+  );
   // An empty «Зачекались» (it leaves stale cards out) is a result, not an empty registry.
   const registryEmpty =
     page.totalMatching === 0 && !anyFilterSet(filters) && sort !== "longest_waiting";
