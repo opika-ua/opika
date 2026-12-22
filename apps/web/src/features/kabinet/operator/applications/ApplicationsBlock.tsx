@@ -111,7 +111,12 @@ function ApplicationCard({
         >
           {item.emailStatus === "confirmed" ? t.emailConfirmed : t.emailUnconfirmed}
         </Text>
-        <Text>{fillTemplate(t.drafts, { count: String(item.drafts.animals) })}</Text>
+        <Text>
+          {fillTemplate(t.drafts, {
+            count: String(item.drafts.animals),
+            photos: String(item.drafts.photos),
+          })}
+        </Text>
       </div>
       {item.duplicates.length > 0 ? (
         <ul className="flex flex-col gap-1">

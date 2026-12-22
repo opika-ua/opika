@@ -788,7 +788,7 @@ export const en = {
         same_email: "same email",
         same_link: "same link",
       },
-      drafts: "Drafts: {count}",
+      drafts: "Drafts: {count} · photos: {photos}",
       waitingLong: "Waiting over 36 hours",
       cardUnreadable: "This application couldn't be shown. Open the shelter in the list to see it.",
       accept: "Approve",

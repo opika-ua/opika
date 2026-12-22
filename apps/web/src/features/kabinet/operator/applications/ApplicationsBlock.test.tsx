@@ -87,7 +87,7 @@ describe("ApplicationsBlock", () => {
     expect(screen.getByText("Бровари")).toBeTruthy();
     expect(screen.getByText("@lapa_help")).toBeTruthy();
     expect(screen.getByText("Email підтверджено")).toBeTruthy();
-    expect(screen.getByText("Чернетки: 3")).toBeTruthy();
+    expect(screen.getByText("Чернетки: 3 · фото: 7")).toBeTruthy();
     expect(screen.queryByText("Чекає понад 36 годин")).toBeNull();
   });
 

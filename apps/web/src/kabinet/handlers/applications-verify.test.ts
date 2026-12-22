@@ -191,24 +191,20 @@ describe("registry.applications.acceptAndVerify", () => {
     });
 
     // Newest first on read; oldest first is the order the steps ran in.
-    // Newest first on read; oldest first is the order the steps ran in. The accept's two lines
-    // share its moment, as the plain accept's do, so those two are compared as a set.
     const history = (await historyOf(app.id)).reverse();
-    const steps = history.map((entry) =>
-      entry.kind === "verification" ? `verification:${entry.event.type}` : entry.kind,
-    );
-    expect(steps.slice(0, 2).sort()).toEqual([
-      "early_listing_allowed",
+    expect(
+      history.map((entry) =>
+        entry.kind === "verification" ? `verification:${entry.event.type}` : entry.kind,
+      ),
+    ).toEqual([
       "verification:accept_application",
-    ]);
-    expect(steps.slice(2)).toEqual([
       "verification:start_review",
       "verified_data_changed",
       "premises_changed",
       "evidence_added",
       "verification:approve",
     ]);
-    expect(history[5]).toMatchObject({
+    expect(history[4]).toMatchObject({
       items: [{ kind: "edrpou_registration" }, { kind: "open_sources_review" }],
       statusAt: "under_review",
     });
@@ -235,6 +231,17 @@ describe("registry.applications.acceptAndVerify", () => {
       legalName: "ФОП Коваль О. І.",
       edrpou: EDRPOU,
     });
+  });
+
+  it("allows no early listing: the column stays NULL and no allow line is written", async () => {
+    const app = await application();
+    await applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, verifyInput(app), errors);
+    const [row] = await db.query.shelters.findMany({ where: (t, { eq }) => eq(t.id, app.id) });
+    expect(row?.earlyListingSince).toBeNull();
+    expect((await historyOf(app.id)).some((entry) => entry.kind === "early_listing_allowed")).toBe(
+      false,
+    );
+    expect(await kabinetShelterRepo(db).earlyListingPeriodsUsed(app.id)).toBe(0);
   });
 
   it("is refused while the email is unconfirmed (D1), and writes and hands over nothing", async () => {
@@ -295,7 +302,7 @@ describe("registry.applications.acceptAndVerify", () => {
     const first = await applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors);
     const second = await applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors);
     expect(second).toEqual(first);
-    expect(await historyOf(app.id)).toHaveLength(7);
+    expect(await historyOf(app.id)).toHaveLength(6);
     expect(handed).toHaveLength(1);
     expect((await funnelRepo(db).countsSince(NOW)).approved).toBe(1);
   });
@@ -311,7 +318,7 @@ describe("registry.applications.acceptAndVerify", () => {
       { kind: "decided", status: "verified" },
       { kind: "decided", status: "verified" },
     ]);
-    expect(await historyOf(app.id)).toHaveLength(7);
+    expect(await historyOf(app.id)).toHaveLength(6);
     expect(handed).toHaveLength(1);
   });
 
@@ -326,7 +333,7 @@ describe("registry.applications.acceptAndVerify", () => {
       errors,
     );
     expect(again).toEqual({ kind: "already_decided", status: "verified" });
-    expect(await historyOf(app.id)).toHaveLength(7);
+    expect(await historyOf(app.id)).toHaveLength(6);
     expect(handed).toHaveLength(1);
   });
 
@@ -450,7 +457,7 @@ describe("through the served route", () => {
     expect(sent).toEqual({ status: 200, body: { kind: "decided", status: "verified" } });
     const again = await beacon("registry/applications/acceptAndVerify", input);
     expect(again).toEqual({ status: 200, body: { kind: "decided", status: "verified" } });
-    expect(await historyOf(app.id)).toHaveLength(7);
+    expect(await historyOf(app.id)).toHaveLength(6);
     expect(handed).toHaveLength(1);
     await Promise.all(sends);
     expect(provider.sent).toEqual([]);

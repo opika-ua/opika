@@ -442,8 +442,8 @@ export const uk = {
         same_email: "той самий email",
         same_link: "те саме посилання",
       },
-      /** Owner-approved 2026-12-22 (the queue's one-step verify): the draft cards' count. */
-      drafts: "Чернетки: {count}",
+      /** Owner-approved 2026-12-22 (the queue's one-step verify): draft cards and their photos. */
+      drafts: "Чернетки: {count} · фото: {photos}",
       waitingLong: "Чекає понад 36 годин",
       /** Owner, 2026-11-18: a card the queue couldn't read; the shelter id follows in small text. */
       cardUnreadable:

@@ -120,7 +120,8 @@ function moved(state: ShelterVerification, event: VerificationEvent): ShelterVer
 
 /**
  * The separate steps (accept, start the review, the legal data, the premises, the evidence,
- * approve) planned on one read, each line as that step writes it. Each step is a millisecond after
+ * approve) planned on one read, each line as that step writes it, except the accept's early-listing
+ * allow: nothing is listed early on this path (owner, 2026-12-22). Each step is a millisecond after
  * the one before, so the history reads in the order they happened rather than by random id.
  */
 function planAcceptAndVerify(
@@ -135,8 +136,6 @@ function planAcceptAndVerify(
   const at = (step: number) => new Date(now.getTime() + step);
   const entries: ShelterHistoryEntry[] = [
     verificationLine(shelter.verification, accepted.event, accepted.next),
-    // As the plain accept writes it: an application has never been listed (P0-1).
-    { kind: "early_listing_allowed", at: now, moderatorId, period: 1, note: null },
   ];
   const changes: AuditedShelterChange[] = [];
 
@@ -222,7 +221,7 @@ function planAcceptAndVerify(
   const approve: VerificationEvent = { type: "approve", at: at(5), moderatorId };
   const verified = moved(withEvidence, approve);
   entries.push(verificationLine(withEvidence, approve, verified));
-  // Approval clears the early listing in the same statement (`columnsOf`), as S4's approve does.
+  // Leaving the open statuses writes `early_listing_since` NULL (`columnsOf`); it is never set here.
   changes.unshift({ kind: "verification", verification: verified });
   return { changes, entries };
 }
@@ -231,7 +230,7 @@ function planAcceptAndVerify(
  * «Схвалити й підтвердити» (owner, 2026-12-22): from an application straight to `verified` in one
  * compare-and-set write, through `pending` and `under_review` as the FSM requires. D1 holds (an
  * unconfirmed email is refused), `approvalGaps` must pass, and the only mail is the «verified» one:
- * the accept's own «pending» mail and the early-listing mail are not sent on this path.
+ * the accept's own «pending» mail is not sent, and no early listing is allowed on this path.
  */
 export async function applicationsAcceptAndVerify(
   deps: AcceptAndVerifyDeps,
@@ -298,12 +297,8 @@ export async function applicationsAcceptAndVerify(
       // biome-ignore lint/suspicious/noConsole: a reason code and an id, never applicant text
       console.warn(`[applications] ${shelter.id}: funnel_not_recorded`),
     );
-  // The approve line's mail only: the early-listing line plans a mail of its own (`intents.ts`).
-  handOver(
-    deps.notify,
-    shelter,
-    lines.filter((line) => line.entry.kind !== "early_listing_allowed"),
-  );
+  // Of these lines only the approve plans a mail (`intents.ts`): the «verified» one.
+  handOver(deps.notify, shelter, lines);
   if (changesShowcaseGate(plan.changes)) deps.showcaseChanged?.();
   return { kind: "decided", status: "verified" };
 }
