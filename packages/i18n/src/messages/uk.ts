@@ -254,6 +254,8 @@ export const uk = {
       required: "Заповніть це поле.",
       /** A step-1 field left empty says what goes in it (owner-approved, 2026-11-19). */
       nameRequired: "Вкажіть назву притулку чи ініціативи.",
+      /** «Хто ви» left on «Оберіть» (owner-approved, 2026-12-22). */
+      organisationKind: "Оберіть, хто ви.",
       city: "Оберіть місто зі списку.",
       linkRequired: "Додайте посилання на сайт або сторінку в соцмережі.",
       link: "Не схоже на посилання. Наприклад: instagram.com/vash_prytulok",
@@ -467,6 +469,22 @@ export const uk = {
       minutes: { one: "{count} хвилину", few: "{count} хвилини", many: "{count} хвилин" },
       days: { one: "{count} день", few: "{count} дні", many: "{count} днів" },
       years: { one: "{count} рік", few: "{count} роки", many: "{count} років" },
+    },
+    /**
+     * «Хто ви» (owner-approved, 2026-12-22): the profile's and the registration form's select, and
+     * the kind as the kabinet and the operator read it. `notChosen` while none is chosen.
+     */
+    organisationKind: {
+      label: "Хто ви",
+      empty: "Оберіть",
+      notChosen: "Не вказано",
+      options: {
+        shelter: "Притулок",
+        charity_fund: "Благодійний фонд",
+        public_organisation: "Громадська організація",
+        volunteer_initiative: "Волонтерська ініціатива",
+        individual_volunteer: "Волонтер (приватна особа)",
+      },
     },
     /**
      * The settlement picker (nationwide N4). The owner's approved rows of the Phase 0 copy table
@@ -1888,6 +1906,8 @@ export const uk = {
      * `profile.edrpou`, `profile.contactPerson`, `profileEdit.state.retry`.
      */
     operator: {
+      /** The kind's read-only label on the application card and S4 (pending the owner's confirmation). */
+      organisationKind: "Тип організації",
       shell: {
         role: "адміністратор сайту",
         nav: {
@@ -2130,6 +2150,9 @@ export const uk = {
         contact_changed: "Змінено контакти",
         freshness_sentence_changed: "Змінено речення на сторінці притулку",
         description_changed: "Змінено опис притулку",
+        /** Owner-approved, 2026-12-22: the first choice, and a change (U+2192). */
+        organisation_kind_set: "Вказано тип: {kind}",
+        organisation_kind_changed: "Змінено тип: {from} → {to}",
         /**
          * Pet card PR 3b. Shipped as the builder's own draft (not
          * `[COPY PENDING]` - no `kabinet.*` string may be, since PR 6:

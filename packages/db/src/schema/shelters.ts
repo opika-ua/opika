@@ -1,15 +1,16 @@
-import type {
-  DonationLink,
-  ExactAddress,
-  PendingDonation,
-  PublicLocation,
-  RegistrationSource,
-  ShelterContact,
-  ShelterId,
-  ShelterLegalEntity,
-  ShelterLogo,
-  ShelterVerification,
-  VerificationStatus,
+import {
+  type DonationLink,
+  type ExactAddress,
+  ORGANISATION_KINDS,
+  type PendingDonation,
+  type PublicLocation,
+  type RegistrationSource,
+  type ShelterContact,
+  type ShelterId,
+  type ShelterLegalEntity,
+  type ShelterLogo,
+  type ShelterVerification,
+  type VerificationStatus,
 } from "@opika/domain";
 import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
@@ -29,6 +30,8 @@ export const shelters = pgTable(
     descriptionEnProvenance: text("description_en_provenance", {
       enum: ["human", "machine"],
     }),
+    /** `OrganisationKind` (0035); null until chosen. The shelter's own word, not cross-checked. */
+    organisationKind: text("organisation_kind", { enum: ORGANISATION_KINDS }),
     /** Null until the operator adds it (minimal create); a verified shelter always has it. */
     legalEntity: jsonb<ShelterLegalEntity>("legal_entity"),
     publicLocation: jsonb<PublicLocation>("public_location").notNull(),
@@ -136,6 +139,10 @@ export const shelters = pgTable(
     check(
       "shelters_description_en_check",
       sql`${t.descriptionUk} IS NOT NULL OR (${t.descriptionEnText} IS NULL AND ${t.descriptionEnProvenance} IS NULL)`,
+    ),
+    check(
+      "shelters_organisation_kind_check",
+      sql`${t.organisationKind} IN ('shelter', 'charity_fund', 'public_organisation', 'volunteer_initiative', 'individual_volunteer')`,
     ),
     check("shelters_premises_check", sql`${t.premises} IN ('address', 'foster_homes')`),
     /** An address exactly when the premises are one; NULL-safe, so not_recorded holds none either. */

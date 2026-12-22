@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { Text } from "../../ui/Text";
 import type { ProfileEditing } from "./home";
 import { KabinetNav } from "./KabinetNav";
+import { organisationKindLabel } from "./organisation-kind-label";
 import { channelValue, Facts, LockedBlock, Row } from "./ProfileParts";
 import {
   LiveVerificationChip,
@@ -132,6 +133,10 @@ export function ShelterProfile({
           />
         ) : (
           <div className="flex min-w-0 flex-col gap-4 desktop:gap-6">
+            <FormSection id="organisationKind" title={uk.kabinet.organisationKind.label}>
+              <Text>{organisationKindLabel(view.organisationKind)}</Text>
+            </FormSection>
+
             <FormSection id="contacts" title={t.contactsTitle} description={t.contactsNote}>
               {view.contact === null ? (
                 <Text>{notRecorded}</Text>

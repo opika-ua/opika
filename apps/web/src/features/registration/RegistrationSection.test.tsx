@@ -14,13 +14,14 @@ describe("the registration section on /prytulkam", () => {
     expect(heading.getAttribute("tabindex")).toBe("-1");
   });
 
-  it("renders a signed render time into the form, and the seven fields in order", () => {
+  it("renders a signed render time into the form, and the eight fields in order", () => {
     const { container } = render(<RegistrationSection />);
     const stamp = container.querySelector<HTMLInputElement>('input[name="formStamp"]');
     expect(stamp?.value).toMatch(/^\d{13}\.[A-Za-z0-9_-]{43}$/);
     const labels = [...container.querySelectorAll("form label")].map((label) => label.textContent);
     expect(labels).toEqual([
       uk.registration.name.label,
+      uk.kabinet.organisationKind.label,
       uk.registration.city.label,
       uk.registration.link.label,
       uk.registration.contact.label,

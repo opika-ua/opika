@@ -204,6 +204,7 @@ export function buildPerfShelters(cityList: readonly City[], now: Date): Shelter
       id,
       displayName: `Тестовий притулок №${i + 1}`,
       description: { uk: "Вигаданий притулок для перевірки продуктивності.", en: null },
+      organisationKind: null,
       legalEntity: {
         kind: "registered_ngo",
         legalName: `Тестовий притулок №${i + 1}`,

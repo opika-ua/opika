@@ -28,6 +28,7 @@ import {
   MedicalDeclarationInputSchema,
   OfferedRejectionCodeSchema,
   OfferedSuspensionCodeSchema,
+  OrganisationKindSchema,
   PauseCodeSchema,
   type PauseReason,
   PhotoFramingSchema,
@@ -338,6 +339,10 @@ export const shelterProfileContract = {
     .errors(shelterCasErrors),
   updateDescription: shelterProfileWrite
     .input(z.strictObject({ description: ShelterDescriptionInputSchema, expectedVersion }))
+    .errors(shelterCasErrors),
+  /** The organisation kind: set or changed, never cleared back to unset. */
+  updateOrganisationKind: shelterProfileWrite
+    .input(z.strictObject({ organisationKind: OrganisationKindSchema, expectedVersion }))
     .errors(shelterCasErrors),
   /** The provider is derived from the URL on the server (`donationProviderOf`), never sent. */
   /**

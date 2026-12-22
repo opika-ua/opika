@@ -205,6 +205,9 @@ describe("productionSignInOf", () => {
 const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
   units: 12,
 
+  // «Хто ви» (2026-12-22): label, empty, not chosen and five options.
+  organisationKind: 8,
+
   cityPicker: 10,
 
   dateField: 5,
@@ -272,7 +275,8 @@ const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
 
   // +13: open sources (2026-11-19).
   // +13: «Видалити притулок» (2026-11-20).
-  operator: 332,
+  // +3: «Хто ви», the read-only label and two history lines (2026-12-22).
+  operator: 335,
 
   verificationDecision: 8,
 

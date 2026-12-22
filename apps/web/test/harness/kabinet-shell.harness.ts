@@ -97,6 +97,7 @@ test.describe("/kabinet shell", () => {
       id,
       displayName: LONG_NAME,
       description: { uk: "Вигаданий притулок для перевірки екранів.", en: null },
+      organisationKind: null,
       legalEntity: { kind: "unregistered_initiative", contactPersonName: "Олена Тестова" },
       publicLocation: publicLocationOf(
         id,

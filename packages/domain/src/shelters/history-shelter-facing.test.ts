@@ -66,6 +66,13 @@ const ENTRIES: Record<ShelterHistoryKind, ShelterHistoryEntry> = {
     previous: { uk: "Було", en: null },
     next: { uk: "Стало", en: null },
   },
+  organisation_kind_changed: {
+    kind: "organisation_kind_changed",
+    at: AT,
+    actor: ADMIN,
+    previous: "shelter",
+    next: "charity_fund",
+  },
   logo_changed: {
     kind: "logo_changed",
     at: AT,
@@ -417,6 +424,16 @@ describe("shelterFacingHistoryOf", () => {
       actor: { kind: "operator", displayName: OPERATOR },
       from: "Лапа",
       to: "Лапа допомоги",
+    });
+  });
+
+  it("projects an organisation kind change with both kinds and the shelter as actor", () => {
+    expect(facing(ENTRIES.organisation_kind_changed, OPERATOR)).toEqual({
+      kind: "organisation_kind_changed",
+      at: AT,
+      actor: { kind: "shelter" },
+      previous: "shelter",
+      next: "charity_fund",
     });
   });
 

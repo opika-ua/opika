@@ -1064,6 +1064,12 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
     "operator.verification.gap.referenceOrOngoingWork":
       "Рекомендація або документи постійної роботи за два різні місяці",
   };
+  /** «Хто ви» (owner-approved, 2026-12-22): the operator's read-only label and the two history lines. */
+  const ORGANISATION_KIND_OPERATOR_COPY: Record<string, string> = {
+    "operator.organisationKind": "Тип організації",
+    "operator.history.organisation_kind_set": "Вказано тип: {kind}",
+    "operator.history.organisation_kind_changed": "Змінено тип: {from} → {to}",
+  };
   const MINIMAL_CREATE_COPY: Record<string, string> = {
     "operator.shelter.add": "Додати",
     "operator.verification.approveBlocked": "Схвалити поки не можна – бракує:",
@@ -1247,6 +1253,7 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
         ...Object.keys(DELETE_SHELTER_OPERATOR_COPY),
         ...Object.keys(INITIATIVE_GATE_COPY).filter((path) => path.startsWith("operator.")),
         ...Object.keys(ONGOING_WORK_OPERATOR_COPY),
+        ...Object.keys(ORGANISATION_KIND_OPERATOR_COPY),
       ].sort(),
     );
   });
@@ -1332,6 +1339,13 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
   it.each(Object.entries(INITIATIVE_GATE_COPY))("%s is the owner-approved text", (path, text) => {
     expect(valueAt(path)).toBe(text);
   });
+
+  it.each(Object.entries(ORGANISATION_KIND_OPERATOR_COPY))(
+    "%s is the owner-approved text",
+    (path, text) => {
+      expect(valueAt(path)).toBe(text);
+    },
+  );
 
   it.each(Object.entries(ONGOING_WORK_OPERATOR_COPY))(
     "%s is the owner-approved text",
@@ -3496,5 +3510,23 @@ describe("reveal first-message copy (owner-approved 2026-11-24)", () => {
   it("has no placeholder, in either language", () => {
     expect(pendingCopyKeys(uk.reveal.firstMessage)).toEqual([]);
     expect(pendingCopyKeys(en.reveal.firstMessage)).toEqual([]);
+  });
+});
+
+describe("«Хто ви» copy (owner-approved, 2026-12-22)", () => {
+  it("the select, its five options and the empty and unset words are his text", () => {
+    expect(uk.kabinet.organisationKind).toEqual({
+      label: "Хто ви",
+      empty: "Оберіть",
+      notChosen: "Не вказано",
+      options: {
+        shelter: "Притулок",
+        charity_fund: "Благодійний фонд",
+        public_organisation: "Громадська організація",
+        volunteer_initiative: "Волонтерська ініціатива",
+        individual_volunteer: "Волонтер (приватна особа)",
+      },
+    });
+    expect(uk.registration.errors.organisationKind).toBe("Оберіть, хто ви.");
   });
 });

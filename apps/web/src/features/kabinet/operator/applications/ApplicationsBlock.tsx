@@ -12,6 +12,7 @@ import { Heading } from "../../../../ui/Heading";
 import { InlineList } from "../../../../ui/InlineList";
 import { Text } from "../../../../ui/Text";
 import { TextLink } from "../../../../ui/TextLink";
+import { operatorOrganisationKindLine } from "../../organisation-kind-label";
 import { channelValue, formatDate } from "../../ProfileParts";
 import { shelterPath } from "../list-params";
 import { ApplicationDecision, DonationQueueDecision } from "./QueueDecisions";
@@ -88,6 +89,7 @@ function ApplicationCard({
         {waitingLong ? <Text look="label">{t.waitingLong}</Text> : null}
       </div>
       <div className="flex flex-col gap-1">
+        <Text>{operatorOrganisationKindLine(item.organisationKind)}</Text>
         {item.link === null ? (
           // A row without its link still gets its card; it says what's missing (unknown field rule).
           <Text look="label">

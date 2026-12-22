@@ -6,6 +6,7 @@ import { DonationLinkSchema, PendingDonationSchema } from "./donation";
 import { type ShelterLegalEntity, ShelterLegalEntitySchema } from "./legal-entity";
 import { type ExactAddress, PublicLocationSchema } from "./location";
 import { ShelterLogoSchema } from "./logo";
+import { OrganisationKindSchema } from "./organisation-kind";
 import { ShelterPremisesSchema } from "./premises";
 import { ShelterVerificationSchema } from "./verification/state";
 
@@ -22,6 +23,8 @@ export const ShelterSchema = z.object({
   description: LocalizedTextSchema.nullable(),
   /** Null until the operator adds it (minimal create); approval is refused while null (`approvalGaps`). */
   legalEntity: ShelterLegalEntitySchema.nullable(),
+  /** Null until chosen; self-registration requires it, operator-created shelters start null. */
+  organisationKind: OrganisationKindSchema.nullable(),
   publicLocation: PublicLocationSchema,
   /**
    * `not_recorded` until the operator records it; the city is then only `publicLocation.cityId`.

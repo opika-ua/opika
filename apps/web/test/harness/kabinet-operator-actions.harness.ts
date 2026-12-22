@@ -125,6 +125,7 @@ test.describe("S4 actions, rehearsal step 5 (R-UI 3)", () => {
       id,
       displayName: `Притулок «Репетиція ${id.slice(0, 4)}»`,
       description: { uk: "Вигаданий притулок для перевірки екранів.", en: null },
+      organisationKind: null,
       legalEntity: { kind: "unregistered_initiative", contactPersonName: "Олена Тестова" },
       publicLocation: publicLocationOf(
         id,

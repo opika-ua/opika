@@ -4,6 +4,7 @@ import {
   EARLY_LISTING_STATUSES,
   historyEntryAt,
   type LocalizedText,
+  type OrganisationKind,
   type PendingDonation,
   type PublicLocation,
   type RecordedPremises,
@@ -41,6 +42,8 @@ export type AuditedShelterChange =
   | { kind: "early_listing_allowed"; since: Date }
   | { kind: "early_listing_revoked" }
   | { kind: "description"; description: LocalizedText | null }
+  /** Set or changed by the shelter, never cleared; recorded as `organisation_kind_changed`. */
+  | { kind: "organisation_kind"; organisationKind: OrganisationKind }
   | { kind: "legal_entity"; legalEntity: ShelterLegalEntity }
   /** The shelter's own logo, set or cleared (pet card PR 3b). */
   | { kind: "logo"; logo: ShelterLogo | null }
@@ -105,6 +108,8 @@ function columnsOf(change: AuditedShelterChange) {
         descriptionEnProvenance: columns.enProvenance,
       };
     }
+    case "organisation_kind":
+      return { organisationKind: change.organisationKind };
     case "legal_entity":
       return { legalEntity: change.legalEntity };
     case "logo":

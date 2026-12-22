@@ -19,6 +19,7 @@ const view = (overrides: Partial<KabinetShelterView> = {}): KabinetShelterView =
   earlyListing: { kind: "none" },
   registration: { source: "operator" },
   description: { uk: "Опис", en: null },
+  organisationKind: null,
   legalEntity: {
     kind: "registered_ngo",
     legalName: "ГО «Домівка для хвостатих»",

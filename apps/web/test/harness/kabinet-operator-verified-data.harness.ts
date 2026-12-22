@@ -68,6 +68,7 @@ test.describe("S4 locked blocks: the operator changes ЄДРПОУ", () => {
       id,
       displayName: `Притулок «Заглушка ${id.slice(0, 4)}»`,
       description: { uk: "Вигаданий притулок для перевірки екранів.", en: null },
+      organisationKind: null,
       legalEntity: {
         kind: "sole_proprietor",
         legalName: "ФОП Тестова",

@@ -19,6 +19,7 @@ const READY: RegistrationFormState = {
   values: {
     ...EMPTY_VALUES,
     name: "Тестовий хвіст",
+    organisationKind: "shelter",
     city: CITY,
     link: "x.ua",
     contact: "@prytulok_test",
@@ -68,6 +69,7 @@ describe("RegistrationForm", () => {
     await waitFor(() => expect(posted).not.toBeNull());
     const form = posted as unknown as FormData;
     expect(form.get("name")).toBe("Тестовий хвіст");
+    expect(form.get("organisationKind")).toBe("shelter");
     expect(form.get("link")).toBe("instagram.com/prytulok_test");
     expect(form.get("email")).toBe("olena@example.org");
     expect(form.get("formStamp")).toBe("s1");
@@ -246,6 +248,38 @@ describe("RegistrationForm's two steps", () => {
     expect(screen.getByLabelText(copy.labels.name).getAttribute("aria-invalid")).toBe("true");
   });
 
+  it("«Хто ви» left on «Оберіть» says «Оберіть, хто ви.» and keeps step 2 away (owner, 2026-12-22)", () => {
+    renderForm(action, { ...READY, values: { ...READY.values, organisationKind: "" } });
+    const select = screen.getByRole("combobox", { name: "Хто ви" }) as HTMLSelectElement;
+    expect(select.value).toBe("");
+    expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
+      "Оберіть",
+      "Притулок",
+      "Благодійний фонд",
+      "Громадська організація",
+      "Волонтерська ініціатива",
+      "Волонтер (приватна особа)",
+    ]);
+    next();
+    expect(screen.getByText("Оберіть, хто ви.")).toBeTruthy();
+    expect(select.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(select);
+    expect(visible(copy.submit)).toBe(false);
+    fireEvent.change(select, { target: { value: "charity_fund" } });
+    expect(screen.queryByText("Оберіть, хто ви.")).toBeNull();
+    next();
+    expect(visible(copy.submit)).toBe(true);
+  });
+
+  it("the server's refusal of the kind reads the same line", async () => {
+    renderForm(async (previous) => ({
+      ...previous,
+      result: { kind: "invalid", fields: { organisationKind: "organisation_kind" } },
+    }));
+    await submit();
+    await waitFor(() => expect(screen.getByText("Оберіть, хто ви.")).toBeTruthy());
+  });
+
   it("one problem: no summary, focus on that field", () => {
     renderForm(action, { ...READY, values: { ...READY.values, link: "" } });
     next();
@@ -334,7 +368,7 @@ describe("RegistrationForm's two steps", () => {
     );
   });
 
-  it("without JS both steps are one form: all seven fields, no «Далі», no recap, nothing hidden", () => {
+  it("without JS both steps are one form: all eight fields, no «Далі», no recap, nothing hidden", () => {
     const html = renderToStaticMarkup(
       <RegistrationForm
         action={action}
@@ -350,6 +384,7 @@ describe("RegistrationForm's two steps", () => {
     expect(host.textContent).not.toContain(copy.next);
     expect(host.textContent).not.toContain(copy.change);
     expect(host.querySelectorAll("form input:not([type=hidden])").length).toBeGreaterThanOrEqual(7);
+    expect(host.querySelector('select[name="organisationKind"]')).not.toBeNull();
     expect(host.querySelector('button[type="submit"]')?.textContent).toBe(copy.submit);
   });
 });

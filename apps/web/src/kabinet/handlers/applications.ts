@@ -115,6 +115,7 @@ function queueItemOf(
     shelterId: row.shelterId,
     version: row.version,
     name: row.name,
+    organisationKind: row.organisationKind,
     cityId: row.cityId,
     appliedAt: row.verification.appliedAt,
     link,

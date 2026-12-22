@@ -27,6 +27,8 @@ export type RegistrationCity = { id: string; label: string };
 /** Echoed back after a refused submit so nothing typed is lost; never the passwords. */
 export type RegistrationValues = {
   name: string;
+  /** The chosen «Хто ви» value as posted; "" while «Оберіть» is selected. */
+  organisationKind: string;
   city: RegistrationCity | null;
   cityName: string;
   link: string;
@@ -36,6 +38,7 @@ export type RegistrationValues = {
 
 export const EMPTY_VALUES: RegistrationValues = {
   name: "",
+  organisationKind: "",
   city: null,
   cityName: "",
   link: "",
@@ -71,6 +74,7 @@ export type RegistrationCitySearch = (query: string) => Promise<CitySearchAnswer
 /** The field order of the form and of the error summary (§13.2). */
 export const FIELD_ORDER: readonly RegistrationField[] = [
   "name",
+  "organisationKind",
   "cityId",
   "link",
   "contact",

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   type AnimalId,
   type ModeratorId,
+  type OrganisationKind,
   type ShelterHistoryEntry,
   type ShelterId,
   type ShelterVerification,
@@ -67,10 +68,12 @@ async function application(input: {
   appliedAt?: Date;
   registrant?: string | null;
   name?: string;
+  organisationKind?: OrganisationKind | null;
 }): Promise<ShelterId> {
   const appliedAt = input.appliedAt ?? NOW;
   const shelter = makeShelter({
     displayName: input.name ?? "Лапа допомоги",
+    organisationKind: input.organisationKind ?? null,
     verification: {
       status: "application",
       appliedAt,
@@ -175,6 +178,19 @@ describe("applicationsRepo.pending", () => {
     expect(rows.map((row) => row.shelterId)).toEqual([older, newer]);
     expect(rows[0]?.registrant).toEqual({ email: "old@example.org", emailVerified: true });
     expect(rows[1]?.registrant).toEqual({ email: "new@example.org", emailVerified: false });
+  });
+
+  it("reads the organisation kind the registrant chose, and null on an older row (0035)", async () => {
+    const chosen = await application({
+      appliedAt: new Date(NOW.getTime() - HOUR),
+      organisationKind: "individual_volunteer",
+    });
+    const older = await application({ name: "Старіша заявка" });
+    const rows = await applicationsRepo(db).pending();
+    expect(rows.map((row) => [row.shelterId, row.organisationKind])).toEqual([
+      [chosen, "individual_volunteer"],
+      [older, null],
+    ]);
   });
 
   it("reads an erased registrant as none", async () => {

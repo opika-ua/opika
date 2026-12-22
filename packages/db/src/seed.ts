@@ -837,6 +837,7 @@ export function buildShelters(cities: City[]): ShelterWithVerifiedData[] {
       id,
       displayName: def.displayName,
       description,
+      organisationKind: null,
       legalEntity,
       publicLocation: publicLocationOf(id, exactAddress, policy),
       premises: { kind: "address", address: exactAddress },

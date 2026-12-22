@@ -144,6 +144,7 @@ test.describe("listing before verification, operator and shelter sides", () => {
       id,
       displayName: `Притулок «Репетиція ${id.slice(0, 4)}»`,
       description: { uk: "Вигаданий притулок для перевірки екранів.", en: null },
+      organisationKind: null,
       legalEntity: { kind: "unregistered_initiative", contactPersonName: "Олена Тестова" },
       publicLocation: publicLocationOf(
         id,

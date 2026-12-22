@@ -19,6 +19,7 @@ const PASSWORD = "ялинка-під-вікном-у-грудні";
 
 const FILLED = {
   name: "Притулок «Тестовий хвіст»",
+  organisationKind: "volunteer_initiative",
   cityId: CITY.id,
   link: "instagram.com/prytulok_test",
   contact: "067 123 45 67",
@@ -197,13 +198,22 @@ describe("registerWith: the fields", () => {
   it("names every empty field as required and keeps what was typed (never the passwords)", async () => {
     const h = harness();
     const state = await registerWith(
-      formOf({ name: "", cityId: "", link: "", contact: "", password: "", passwordRepeat: "" }),
+      formOf({
+        name: "",
+        organisationKind: "",
+        cityId: "",
+        link: "",
+        contact: "",
+        password: "",
+        passwordRepeat: "",
+      }),
       h.deps,
     );
     expect(state.result).toEqual({
       kind: "invalid",
       fields: {
         name: "required",
+        organisationKind: "required",
         cityId: "required",
         link: "required",
         password: "required",
@@ -235,6 +245,24 @@ describe("registerWith: the fields", () => {
       kind: "invalid",
       fields: { link: "link", passwordRepeat: "password_mismatch" },
     });
+  });
+
+  it("stores the chosen organisation kind with the application (owner, 2026-12-22)", async () => {
+    const h = harness();
+    const state = await registerWith(formOf(), h.deps);
+    expect(state.result?.kind).toBe("registered");
+    expect(h.writes[0]?.shelter.organisationKind).toBe("volunteer_initiative");
+  });
+
+  it("a kind outside the five is refused on its field, and nothing is written", async () => {
+    const h = harness();
+    const state = await registerWith(formOf({ organisationKind: "kennel" }), h.deps);
+    expect(state.result).toEqual({
+      kind: "invalid",
+      fields: { organisationKind: "organisation_kind" },
+    });
+    expect(state.values.organisationKind).toBe("kennel");
+    expect(h.writes).toEqual([]);
   });
 
   it("an unknown city id is a city error, and the typed values come back", async () => {

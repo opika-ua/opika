@@ -1,6 +1,6 @@
 import type { BlockedAddressesView, KabinetCursor, RegistryShelterView } from "@opika/contracts";
 import type { ModeratorId, ShelterHistoryEntry } from "@opika/domain";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { HistoryList } from "./HistoryList";
@@ -27,6 +27,7 @@ const view = (overrides: Partial<RegistryShelterView> = {}): RegistryShelterView
   displayName: "Притулок «Домівка»",
   earlyListing: { state: { kind: "none" }, periodsUsed: 0 },
   description: { uk: "Опис притулку для тесту.", en: null },
+  organisationKind: null,
   legalEntity: {
     kind: "registered_ngo",
     legalName: "ГО «Домівка»",
@@ -120,6 +121,16 @@ describe("S4 heading", () => {
     expect(screen.getByRole("link", { name: "← Притулки" }).getAttribute("href")).toBe(
       "/kabinet/prytulky",
     );
+  });
+});
+
+describe("S4 organisation kind (read-only)", () => {
+  it("shows the shelter's chosen kind, or «Не вказано» when none is chosen", () => {
+    renderScreen({ organisationKind: "individual_volunteer" });
+    expect(screen.getByText("Тип організації: Волонтер (приватна особа)")).toBeTruthy();
+    cleanup();
+    renderScreen();
+    expect(screen.getByText("Тип організації: Не вказано")).toBeTruthy();
   });
 });
 

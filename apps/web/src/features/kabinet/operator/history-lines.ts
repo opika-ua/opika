@@ -6,6 +6,7 @@ import {
   historyEntryAt,
   type ListingKind,
   type ModeratorId,
+  type OrganisationKind,
   type ShelterActor,
   type ShelterAdminId,
   type ShelterHistoryEntry,
@@ -42,6 +43,7 @@ export const historyLineText = (line: HistoryLine): string =>
   line.actor === null ? line.text : `${line.text} · ${line.actor}`;
 
 const t = uk.kabinet.operator.history;
+const kindLabel = (kind: OrganisationKind): string => uk.kabinet.organisationKind.options[kind];
 const labels = uk.kabinet.animalHistoryLabels;
 
 /**
@@ -249,6 +251,17 @@ function lineOf(
       return { text: t.freshness_sentence_changed, actor: actorOf(entry.actor, people) };
     case "description_changed":
       return { text: t.description_changed, actor: actorOf(entry.actor, people) };
+    case "organisation_kind_changed":
+      return {
+        text:
+          entry.previous === null
+            ? fillTemplate(t.organisation_kind_set, { kind: kindLabel(entry.next) })
+            : fillTemplate(t.organisation_kind_changed, {
+                from: kindLabel(entry.previous),
+                to: kindLabel(entry.next),
+              }),
+        actor: actorOf(entry.actor, people),
+      };
     case "logo_changed":
       return { text: t.logo_changed, actor: actorOf(entry.actor, people) };
     case "donation_proposed":

@@ -18,7 +18,7 @@ import { cx } from "../../ui/cx";
 import { ErrorSummary, type ErrorSummaryItem, errorFocusOf } from "../../ui/ErrorSummary";
 import { InlineStatus } from "../../ui/feedback";
 import { focusOnArrival } from "../../ui/focus-on-arrival";
-import { TextField } from "../../ui/form";
+import { Select, TextField } from "../../ui/form";
 import { PasswordField } from "../../ui/PasswordField";
 import { Text } from "../../ui/Text";
 import { TextLink } from "../../ui/TextLink";
@@ -68,7 +68,13 @@ function filled(parts: readonly TemplatePart[], slots: Record<string, ReactNode>
 type TextKey = "name" | "link" | "contact" | "email";
 type Step = 1 | 2;
 
-const STEP_ONE: readonly RegistrationField[] = ["name", "cityId", "link", "contact"];
+const STEP_ONE: readonly RegistrationField[] = [
+  "name",
+  "organisationKind",
+  "cityId",
+  "link",
+  "contact",
+];
 const stepOf = (field: RegistrationField): Step => (STEP_ONE.includes(field) ? 1 : 2);
 
 /** The step that holds the first refused field, in the form's order. */
@@ -85,7 +91,7 @@ type FocusRequest =
 type FocusAsk = { kind: "step" } | { kind: "errors" } | { kind: "field"; field: RegistrationField };
 
 /**
- * The registration form: seven fields in two steps, one form and one action. Without JS both steps
+ * The registration form: eight fields in two steps, one form and one action. Without JS both steps
  * render as one form that posts natively; with JS the steps show one at a time, the action keeps
  * what was typed, and success leaves for the kabinet with a full page load (#509).
  */
@@ -111,6 +117,7 @@ export function RegistrationForm({
     contact: state.values.contact,
     email: state.values.email,
   });
+  const [organisationKind, setOrganisationKind] = useState(state.values.organisationKind);
   const [city, setCity] = useState<ComboboxOption | null>(
     state.values.city === null
       ? null
@@ -149,6 +156,7 @@ export function RegistrationForm({
     if (state.values.city !== null) {
       setCity({ value: state.values.city.id, label: state.values.city.label });
     }
+    setOrganisationKind(state.values.organisationKind);
   }, [state]);
 
   // After the render that shows the right step: its label, the one field, or the summary.
@@ -243,6 +251,7 @@ export function RegistrationForm({
     const name = text.name.trim();
     if (name === "") errors.name = "required";
     else if (characters(name) > copy.nameMax) errors.name = "name_too_long";
+    if (organisationKind === "") errors.organisationKind = "required";
     if (city === null) errors.cityId = "city";
     const link = text.link.trim();
     if (link === "") errors.link = "required";
@@ -252,7 +261,9 @@ export function RegistrationForm({
       refuse(errors);
       return;
     }
-    setServerErrors(({ name: _n, cityId: _c, link: _l, contact: _k, ...rest }) => rest);
+    setServerErrors(
+      ({ name: _n, organisationKind: _o, cityId: _c, link: _l, contact: _k, ...rest }) => rest,
+    );
     setStep(2);
     requestFocus({ kind: "step" });
   };
@@ -347,6 +358,25 @@ export function RegistrationForm({
       <div hidden={stepped && step !== 1} className="flex flex-col gap-5">
         {stepHeader(1)}
         {textField("name", { autoComplete: "organization", type: "text", inputMode: "text" })}
+        <Select
+          id={fieldIdOf("organisationKind")}
+          name="organisationKind"
+          label={copy.labels.organisationKind}
+          error={errorOf("organisationKind")}
+          required
+          value={organisationKind}
+          onChange={(event) => {
+            setOrganisationKind(event.target.value);
+            clear("organisationKind");
+          }}
+        >
+          <option value="">{copy.organisationKind.empty}</option>
+          {Object.entries(copy.organisationKind.options).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
         {hydrated ? (
           <Combobox
             id={fieldIdOf("cityId")}

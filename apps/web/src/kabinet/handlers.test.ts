@@ -387,6 +387,55 @@ describe("shelter.profile", () => {
     expect(await kabinetShelterRepo(db).historyOf(shelter.id)).toEqual([]);
   });
 
+  it("updateOrganisationKind sets the kind, bumps the version and records one line", async () => {
+    const result = await call<KabinetShelterView>("shelter.profile.updateOrganisationKind", {
+      organisationKind: "charity_fund",
+      expectedVersion: 0,
+    });
+    expect(result.status).toBe(200);
+    expect(result.body.version).toBe(1);
+    expect(result.body.organisationKind).toBe("charity_fund");
+    expect(await kabinetShelterRepo(db).historyOf(shelter.id)).toMatchObject([
+      {
+        kind: "organisation_kind_changed",
+        previous: null,
+        next: "charity_fund",
+        actor: { kind: "shelter_admin", shelterAdminId: ADMIN },
+      },
+    ]);
+    // The same kind again changes nothing: no line, no version bump.
+    const again = await call<KabinetShelterView>("shelter.profile.updateOrganisationKind", {
+      organisationKind: "charity_fund",
+      expectedVersion: 1,
+    });
+    expect(again.status).toBe(200);
+    expect(again.body.version).toBe(1);
+    expect(await kabinetShelterRepo(db).historyOf(shelter.id)).toHaveLength(1);
+  });
+
+  it("updateOrganisationKind refuses null and an unknown kind, and a stale form is CONFLICT", async () => {
+    for (const organisationKind of [null, "kennel"]) {
+      expect(
+        (
+          await call("shelter.profile.updateOrganisationKind", {
+            organisationKind,
+            expectedVersion: 0,
+          })
+        ).status,
+      ).toBe(400);
+    }
+    expect(
+      (
+        await call("shelter.profile.updateOrganisationKind", {
+          organisationKind: "shelter",
+          expectedVersion: 5,
+        })
+      ).status,
+    ).toBe(409);
+    expect((await shelterRepo(db).findById(shelter.id))?.organisationKind).toBeNull();
+    expect(await kabinetShelterRepo(db).historyOf(shelter.id)).toEqual([]);
+  });
+
   it("requestReview sends a rejected shelter back to pending, keeping its evidence", async () => {
     await truncateAll(db);
     const city = makeCity();

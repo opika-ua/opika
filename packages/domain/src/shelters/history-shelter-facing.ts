@@ -13,6 +13,7 @@ import {
 import { ShelterLegalEntitySchema } from "./legal-entity";
 import { ExactAddressSchema } from "./location";
 import { ShelterLogoSchema } from "./logo";
+import { OrganisationKindSchema } from "./organisation-kind";
 import { RecordedPremisesSchema, ShelterPremisesSchema } from "./premises";
 import {
   PauseReasonSchema,
@@ -78,6 +79,12 @@ export const ShelterFacingHistoryItemSchema = z.discriminatedUnion("kind", [
     ...base,
     previous: LocalizedTextSchema.nullable(),
     next: LocalizedTextSchema.nullable(),
+  }),
+  z.object({
+    kind: z.literal("organisation_kind_changed"),
+    ...base,
+    previous: OrganisationKindSchema.nullable(),
+    next: OrganisationKindSchema,
   }),
   z.object({
     kind: z.literal("logo_changed"),
@@ -239,6 +246,14 @@ export function shelterFacingHistoryOf(
     case "description_changed":
       return {
         kind: "description_changed",
+        at: entry.at,
+        actor: shelterActorView(entry.actor),
+        previous: entry.previous,
+        next: entry.next,
+      };
+    case "organisation_kind_changed":
+      return {
+        kind: "organisation_kind_changed",
         at: entry.at,
         actor: shelterActorView(entry.actor),
         previous: entry.previous,
