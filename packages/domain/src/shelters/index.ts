@@ -8,6 +8,7 @@ export * from "./history-shelter-facing";
 export * from "./legal-entity";
 export * from "./location";
 export * from "./logo";
+export * from "./organisation-kind";
 export * from "./password-policy";
 export * from "./premises";
 export * from "./public-donation";

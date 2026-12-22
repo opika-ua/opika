@@ -92,6 +92,7 @@ import { runKabinetIdentitySmoke } from "./neon-smoke-kabinet-identity";
 import { runNotificationRecipientsSmoke } from "./neon-smoke-notification-recipients";
 import { runNotificationSendsSmoke } from "./neon-smoke-notification-sends";
 import { runOperatorDeleteSmoke } from "./neon-smoke-operator-delete";
+import { runOrganisationKindSmoke } from "./neon-smoke-organisation-kind";
 import { runPhotoSourcesSmoke } from "./neon-smoke-photo-sources";
 import { runPremisesSmoke } from "./neon-smoke-premises";
 import { runRegistrationSmoke } from "./neon-smoke-registration";
@@ -2784,6 +2785,7 @@ async function main(): Promise<void> {
     ...(await runRevealRetentionSmoke(database)),
     ...(await runOperatorDeleteSmoke(database)),
     ...(await runFreshWaitingSmoke(database)),
+    ...(await runOrganisationKindSmoke(database)),
   ];
   for (const o of outcomes) console.log(`${o.ok ? "PASS" : "FAIL"}  ${o.name}: ${o.detail}`);
   const failed = outcomes.filter((o) => !o.ok).length;

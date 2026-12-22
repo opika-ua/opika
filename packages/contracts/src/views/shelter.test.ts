@@ -46,6 +46,7 @@ const shelter: Shelter = {
   id: SHELTER_ID,
   displayName: "Тестовий притулок",
   description: { uk: "Опис", en: null },
+  organisationKind: "charity_fund",
   legalEntity: {
     kind: "registered_ngo",
     legalName: "Тестовий притулок",

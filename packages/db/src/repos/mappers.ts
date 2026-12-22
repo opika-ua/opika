@@ -190,6 +190,7 @@ export function shelterToRow(shelter: Shelter): ShelterInsert {
     descriptionUk: desc.uk,
     descriptionEnText: desc.enText,
     descriptionEnProvenance: desc.enProvenance,
+    organisationKind: shelter.organisationKind,
     legalEntity: shelter.legalEntity,
     publicLocation: shelter.publicLocation,
     ...premisesColumns(shelter.premises),
@@ -263,6 +264,7 @@ export function rowToShelter(row: ShelterRow): Shelter {
       row.descriptionEnText,
       row.descriptionEnProvenance,
     ),
+    organisationKind: row.organisationKind ?? null,
     legalEntity: row.legalEntity ?? null,
     publicLocation: row.publicLocation,
     premises: premisesOfRow({

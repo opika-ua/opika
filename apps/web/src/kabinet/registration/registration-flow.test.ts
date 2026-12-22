@@ -160,6 +160,7 @@ function form(email = "olena@example.org"): FormData {
   const data = new FormData();
   const fields: Record<string, string> = {
     name: "Притулок «Тестовий хвіст»",
+    organisationKind: "charity_fund",
     cityId,
     link: "instagram.com/prytulok_test",
     contact: "@prytulok_test",

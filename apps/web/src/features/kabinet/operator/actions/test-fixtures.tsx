@@ -40,6 +40,7 @@ export function registryView(overrides: Partial<RegistryShelterView> = {}): Regi
     displayName: "Домівка",
     earlyListing: { state: { kind: "none" }, periodsUsed: 0 },
     description: { uk: "Опис", en: null },
+    organisationKind: null,
     legalEntity: FIXTURE_LEGAL_ENTITY,
     publicLocation: {
       precision: "fuzzed_address",

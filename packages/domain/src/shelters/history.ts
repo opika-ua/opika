@@ -15,6 +15,7 @@ import { DonationLinkSchema, DonationRemovalCodeSchema } from "./donation";
 import { ShelterLegalEntitySchema } from "./legal-entity";
 import { ExactAddressSchema } from "./location";
 import { ShelterLogoSchema } from "./logo";
+import { OrganisationKindSchema } from "./organisation-kind";
 import { RecordedPremisesSchema, ShelterPremisesSchema } from "./premises";
 import { VerificationEventSchema } from "./verification/events";
 import { EvidenceKindSchema } from "./verification/evidence";
@@ -145,6 +146,14 @@ export const ShelterHistoryEntrySchema = z.discriminatedUnion("kind", [
     /** Null: added or cleared. Old entries are all non-null. */
     previous: LocalizedTextSchema.nullable(),
     next: LocalizedTextSchema.nullable(),
+  }),
+  /** The shelter chose or changed what kind of organisation it is; it can't go back to unset. */
+  z.object({
+    kind: z.literal("organisation_kind_changed"),
+    at: z.date(),
+    actor: ShelterActorSchema,
+    previous: OrganisationKindSchema.nullable(),
+    next: OrganisationKindSchema,
   }),
   /**
    * The shelter's own logo, set or cleared (pet card PR 3b). Same shape as
@@ -468,6 +477,7 @@ export const historyEntryAt = (entry: ShelterHistoryEntry): Date => {
     case "contact_changed":
     case "freshness_sentence_changed":
     case "description_changed":
+    case "organisation_kind_changed":
     case "logo_changed":
     case "donation_proposed":
     case "donation_proposal_cancelled":

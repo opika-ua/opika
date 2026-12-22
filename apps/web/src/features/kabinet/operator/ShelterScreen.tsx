@@ -19,6 +19,7 @@ import { Heading } from "../../../ui/Heading";
 import { Panel } from "../../../ui/Panel";
 import { Text } from "../../../ui/Text";
 import { TextLink } from "../../../ui/TextLink";
+import { operatorOrganisationKindLine } from "../organisation-kind-label";
 import { channelValue, groupEdrpou } from "../ProfileParts";
 import { OPERATOR_HOME } from "../routes";
 import { VerificationStatusChip } from "../StatusChips";
@@ -473,6 +474,7 @@ export function ShelterScreen({
             admins: fillTemplate(t.list.admins, { count: String(joined) }),
           })}
         </Text>
+        <Text>{operatorOrganisationKindLine(view.organisationKind)}</Text>
         <p className="flex flex-wrap items-center gap-2">
           <VerificationStatusChip status={view.verification.status} audience="operator" />
           <Text as="span">

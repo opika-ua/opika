@@ -26,6 +26,7 @@ const baseView = (overrides: Partial<KabinetShelterView> = {}): KabinetShelterVi
   earlyListing: { kind: "none" },
   registration: { source: "operator" },
   description: { uk: "Опис", en: null },
+  organisationKind: null,
   legalEntity: {
     kind: "registered_ngo",
     legalName: "ГО «Домівка для хвостатих»",
@@ -82,6 +83,11 @@ function fakeClient(view: KabinetShelterView, overrides: Partial<Fake> = {}) {
     })),
     cancelDonationProposal: echo(() => ({ pendingDonation: null })),
     updateIdentity: echo((input: { displayName: string }) => ({ displayName: input.displayName })),
+    updateOrganisationKind: echo(
+      (input: { organisationKind: KabinetShelterView["organisationKind"] }) => ({
+        organisationKind: input.organisationKind,
+      }),
+    ),
     pause: echo((input: { reason: { code: "relocation"; note: string | null } }) => ({
       verification: {
         status: "paused",
@@ -615,6 +621,62 @@ describe("the shelter's text («Про притулок»)", () => {
     await save();
     await userEvent.click(screen.getByRole("button", { name: "Показати поточну версію" }));
     expect(aboutField().value).toBe("Хтось змінив текст.");
+  });
+});
+
+describe("«Хто ви» (owner, 2026-12-22)", () => {
+  const save = () => userEvent.click(screen.getByRole("button", { name: "Зберегти" }));
+  const kindField = () =>
+    within(inPanel("Профіль")).getByRole("combobox", { name: "Хто ви" }) as HTMLSelectElement;
+  const optionNames = () =>
+    Array.from(kindField().options).map((option) => option.textContent ?? "");
+
+  it("offers «Оберіть» while nothing is chosen, then saves the choice with the version read", async () => {
+    const fns = renderEditor();
+    expect(kindField().value).toBe("");
+    expect(optionNames()).toEqual([
+      "Оберіть",
+      "Притулок",
+      "Благодійний фонд",
+      "Громадська організація",
+      "Волонтерська ініціатива",
+      "Волонтер (приватна особа)",
+    ]);
+    expect(screen.queryByRole("button", { name: "Зберегти" })).toBeNull();
+    await userEvent.selectOptions(kindField(), "Благодійний фонд");
+    await save();
+    expect(fns.updateOrganisationKind).toHaveBeenCalledWith({
+      organisationKind: "charity_fund",
+      expectedVersion: 3,
+    });
+    expect(kindField().value).toBe("charity_fund");
+    expect(screen.queryByRole("button", { name: "Зберегти" })).toBeNull();
+  });
+
+  it("once chosen it can change but not be cleared: «Оберіть» is gone", async () => {
+    const fns = renderEditor({ view: baseView({ organisationKind: "shelter" }) });
+    expect(kindField().value).toBe("shelter");
+    expect(optionNames()).not.toContain("Оберіть");
+    await userEvent.selectOptions(kindField(), "Волонтер (приватна особа)");
+    await save();
+    expect(fns.updateOrganisationKind).toHaveBeenCalledWith({
+      organisationKind: "individual_volunteer",
+      expectedVersion: 3,
+    });
+  });
+
+  it("a CONFLICT offers the current version, which replaces the choice", async () => {
+    const current = baseView({ version: 4, organisationKind: "public_organisation" });
+    renderEditor({
+      overrides: {
+        updateOrganisationKind: vi.fn(async () => Promise.reject(apiError("CONFLICT"))),
+        get: vi.fn(async () => current),
+      },
+    });
+    await userEvent.selectOptions(kindField(), "Притулок");
+    await save();
+    await userEvent.click(screen.getByRole("button", { name: "Показати поточну версію" }));
+    expect(kindField().value).toBe("public_organisation");
   });
 });
 

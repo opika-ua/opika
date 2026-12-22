@@ -4,6 +4,7 @@ import {
   characterCount,
   normalizeAdopterContact,
   normalizePublicLink,
+  OrganisationKindSchema,
   PASSWORD_MAX_CHARACTERS,
   PASSWORD_MIN_CHARACTERS,
   ShelterDisplayNameInputSchema,
@@ -12,11 +13,12 @@ import { z } from "zod";
 
 /**
  * Self-registration (2026-11-18): the form on /prytulkam#reyestratsiia posts these fields to a
- * server action, never to an RPC procedure, so it works without JavaScript. Seven fields, a
+ * server action, never to an RPC procedure, so it works without JavaScript. Eight fields, a
  * honeypot and a server-signed render time.
  */
 export const REGISTRATION_FIELDS = [
   "name",
+  "organisationKind",
   "cityId",
   "link",
   "contact",
@@ -30,6 +32,7 @@ export type RegistrationField = (typeof REGISTRATION_FIELDS)[number];
 export const REGISTRATION_FIELD_ERRORS = [
   "required",
   "name_too_long",
+  "organisation_kind",
   "city",
   "link",
   "contact",
@@ -49,6 +52,8 @@ export type RegistrationFieldError = (typeof REGISTRATION_FIELD_ERRORS)[number];
 export const RegistrationInputSchema = z
   .object({
     name: ShelterDisplayNameInputSchema,
+    /** Required (owner, 2026-12-22); the operator sees it on the application card. */
+    organisationKind: OrganisationKindSchema,
     cityId: CityIdSchema,
     link: z
       .string()

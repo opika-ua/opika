@@ -94,6 +94,7 @@ export function makeShelter(
     id,
     displayName: "Тестовий притулок",
     description: { uk: "Опис притулку для тестів", en: null },
+    organisationKind: null,
     legalEntity: {
       kind: "registered_ngo",
       legalName: "ТОВ Тест",

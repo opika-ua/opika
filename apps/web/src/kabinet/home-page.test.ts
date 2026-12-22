@@ -134,6 +134,7 @@ describe("kabinetHomeOf", () => {
       "id",
       "legalEntity",
       "logo",
+      "organisationKind",
       "pendingDonation",
       "premises",
       "registration",

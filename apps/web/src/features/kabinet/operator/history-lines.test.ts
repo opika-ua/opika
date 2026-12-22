@@ -236,6 +236,29 @@ const TABLE: [string, ShelterHistoryEntry, string][] = [
     "Змінено речення на сторінці притулку · Олена",
   ],
   [
+    "organisation_kind_changed, the first choice",
+    {
+      kind: "organisation_kind_changed",
+      at: AT,
+      actor: byOlena,
+      previous: null,
+      next: "volunteer_initiative",
+    },
+    // owner-approved, 2026-12-22
+    "Вказано тип: Волонтерська ініціатива · Олена",
+  ],
+  [
+    "organisation_kind_changed, a change",
+    {
+      kind: "organisation_kind_changed",
+      at: AT,
+      actor: byOlena,
+      previous: "volunteer_initiative",
+      next: "charity_fund",
+    },
+    "Змінено тип: Волонтерська ініціатива → Благодійний фонд · Олена",
+  ],
+  [
     "description_changed",
     {
       kind: "description_changed",

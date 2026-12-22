@@ -13,6 +13,7 @@ import {
   earlyListingRemaining,
   isDecidedInQueue,
   type LocalizedText,
+  type OrganisationKind,
   type PauseReason,
   type Shelter,
   type ShelterActor,
@@ -60,6 +61,7 @@ export function kabinetShelterViewOf(
     id: shelter.id,
     displayName: shelter.displayName,
     description: shelter.description,
+    organisationKind: shelter.organisationKind,
     legalEntity: shelter.legalEntity,
     premises: shelter.premises,
     cityId: shelter.publicLocation.cityId,
@@ -252,6 +254,34 @@ export const profileUpdateDescription = (
         },
       };
     },
+    errors,
+  );
+
+/** «Хто ви»: set or changed, never cleared; the kind already on file writes nothing. */
+export const profileUpdateOrganisationKind = (
+  deps: ProfileDeps,
+  scope: ShelterWriteScope,
+  input: { organisationKind: OrganisationKind; expectedVersion: number },
+  errors: CasErrors,
+) =>
+  editFromForm(
+    deps,
+    scope,
+    input.expectedVersion,
+    (shelter): Planned =>
+      shelter.organisationKind === input.organisationKind
+        ? { kind: "no_change" }
+        : {
+            kind: "write",
+            change: { kind: "organisation_kind", organisationKind: input.organisationKind },
+            entry: {
+              kind: "organisation_kind_changed",
+              at: deps.now,
+              actor: actorOf(scope),
+              previous: shelter.organisationKind,
+              next: input.organisationKind,
+            },
+          },
     errors,
   );
 

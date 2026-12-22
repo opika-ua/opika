@@ -3,6 +3,7 @@ import { RegistrationInputSchema } from "./registration";
 
 const VALID = {
   name: "  ГО «Лапа допомоги»  ",
+  organisationKind: "public_organisation",
   cityId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   link: "instagram.com/Lapa_Help",
   contact: "067 123 45 67",
@@ -29,6 +30,18 @@ describe("RegistrationInputSchema", () => {
       contact: { kind: "phone", e164: "+380671234567" },
       email: "lapa@example.org",
     });
+  });
+
+  it("requires the organisation kind, one of the five (owner, 2026-12-22)", () => {
+    expect(RegistrationInputSchema.parse(VALID).organisationKind).toBe("public_organisation");
+    const { organisationKind: _, ...without } = VALID;
+    expect(issuesOf(without).map(([path]) => path)).toEqual(["organisationKind"]);
+    expect(issuesOf({ ...VALID, organisationKind: "" }).map(([path]) => path)).toEqual([
+      "organisationKind",
+    ]);
+    expect(issuesOf({ ...VALID, organisationKind: "kennel" }).map(([path]) => path)).toEqual([
+      "organisationKind",
+    ]);
   });
 
   it("takes an empty or blank contact as none, and still refuses a wrong one (owner, 2026-11-19)", () => {

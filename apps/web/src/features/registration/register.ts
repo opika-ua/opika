@@ -95,6 +95,7 @@ const text = (form: FormData, name: string): string => {
 function rawOf(form: FormData): Raw {
   return {
     name: text(form, "name"),
+    organisationKind: text(form, "organisationKind"),
     cityId: text(form, "cityId"),
     cityName: text(form, CITY_NAME_NAME),
     link: text(form, "link"),
@@ -116,6 +117,7 @@ const isField = (key: unknown): key is RegistrationField =>
 /** What a field's schema refusal means, when the schema's message isn't already one of the codes. */
 const FALLBACK: Record<RegistrationField, RegistrationFieldError> = {
   name: "name_too_long",
+  organisationKind: "organisation_kind",
   cityId: "city",
   link: "link",
   contact: "contact",
@@ -133,6 +135,7 @@ const VERDICT_ERRORS: Record<Exclude<PasswordVerdict["kind"], "ok">, Registratio
 
 const valuesOf = (raw: Raw, city: RegistrationCity | null): RegistrationValues => ({
   name: raw.name,
+  organisationKind: raw.organisationKind,
   city,
   cityName: raw.cityName,
   link: raw.link,
@@ -275,6 +278,7 @@ export async function registerWith(
     id: shelterId,
     displayName: input.name,
     description: null,
+    organisationKind: input.organisationKind,
     legalEntity: null,
     publicLocation: cityPublicLocationOf(input.cityId as CityId, null),
     premises: { kind: "not_recorded" },

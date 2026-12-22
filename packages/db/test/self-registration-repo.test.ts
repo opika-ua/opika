@@ -58,6 +58,7 @@ const tokens = (
 function registration(email = "olena@example.org", seed = "a"): SelfRegistrationWrite {
   const userId = crypto.randomUUID();
   const shelter = makeShelter({
+    organisationKind: "volunteer_initiative",
     publicLocation: { ...makeShelter().publicLocation, cityId } as never,
     verification: {
       status: "application",
@@ -122,6 +123,7 @@ describe("selfRegistrationRepo.register", () => {
       registrantUserId: input.userId,
       appliedAt: NOW,
       organizationId: input.organizationId,
+      organisationKind: "volunteer_initiative",
     });
     const lines = await db
       .select()

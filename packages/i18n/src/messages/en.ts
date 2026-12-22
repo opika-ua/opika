@@ -635,6 +635,7 @@ export const en = {
     errors: {
       required: "Fill in this field.",
       nameRequired: "Enter the name of the shelter or initiative.",
+      organisationKind: "Choose who you are.",
       city: "Choose a city from the list.",
       linkRequired: "Add a link to a website or a social media page.",
       link: "That doesn't look like a link. For example: instagram.com/your_shelter",
@@ -813,6 +814,18 @@ export const en = {
       application: "Application",
       pending: "Waiting",
       under_review: "Under review",
+    },
+    organisationKind: {
+      label: "Who you are",
+      empty: "Choose",
+      notChosen: "Not given",
+      options: {
+        shelter: "Shelter",
+        charity_fund: "Charity fund",
+        public_organisation: "Public organisation",
+        volunteer_initiative: "Volunteer initiative",
+        individual_volunteer: "Volunteer (private person)",
+      },
     },
     cityPicker: {
       placeholder: "Start typing a name…",
@@ -1688,6 +1701,7 @@ export const en = {
     },
     /** R-UI, the operator's screens: the English sense of uk.ts's final Ukrainian (2026-10-17). */
     operator: {
+      organisationKind: "Organisation type",
       shell: {
         role: "site administrator",
         nav: {
@@ -1908,6 +1922,8 @@ export const en = {
         contact_changed: "Contacts changed",
         freshness_sentence_changed: "Shelter page sentence changed",
         description_changed: "Shelter description changed",
+        organisation_kind_set: "Type given: {kind}",
+        organisation_kind_changed: "Type changed: {from} → {to}",
         logo_changed: "Shelter logo changed",
         donation_proposed: "Fundraising link proposed: {host}",
         donation_proposal_cancelled: "Link proposal withdrawn",

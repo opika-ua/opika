@@ -137,6 +137,8 @@ export const CLIENT_FILES: Readonly<Record<string, string>> = {
   "features/kabinet/profile-edit/LogoSection.tsx": "logo upload via browser client",
   "features/kabinet/profile-edit/NameSection.tsx":
     "section form with save state (the shelter's name)",
+  "features/kabinet/profile-edit/OrganisationKindSection.tsx":
+    "the «Хто ви» select's value and its page-bar save",
   "features/kabinet/profile-edit/PauseControl.tsx": "pause/unpause dialog",
   "features/kabinet/profile-edit/ProfileEditor.tsx": "editor shell: section states, browser client",
   "features/registration/RegistrationForm.tsx":

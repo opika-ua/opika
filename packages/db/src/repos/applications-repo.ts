@@ -1,6 +1,7 @@
 import {
   type CityId,
   DISCOVERABLE_LISTING_KINDS,
+  type OrganisationKind,
   type PendingDonation,
   type ShelterContact,
   type ShelterHistoryEntry,
@@ -21,6 +22,8 @@ export type ApplicationRow = {
   shelterId: ShelterId;
   version: number;
   name: string;
+  /** Null on an application made before registration asked for it (0035). */
+  organisationKind: OrganisationKind | null;
   cityId: CityId;
   /** The `applied_at` column itself, so a row whose verification can't be read still sorts. */
   appliedAt: Date | null;
@@ -86,6 +89,7 @@ export function applicationsRepo(db: Database) {
           shelterId: shelters.id,
           version: shelters.version,
           name: shelters.displayName,
+          organisationKind: shelters.organisationKind,
           cityId: shelters.cityId,
           appliedAt: shelters.appliedAt,
           verification: shelters.verification,
@@ -119,6 +123,7 @@ export function applicationsRepo(db: Database) {
           shelterId: row.shelterId,
           version: row.version,
           name: row.name,
+          organisationKind: row.organisationKind,
           cityId: row.cityId as CityId,
           appliedAt: row.appliedAt,
           verification: row.verification,

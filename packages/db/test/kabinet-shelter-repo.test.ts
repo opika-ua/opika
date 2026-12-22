@@ -1,4 +1,10 @@
-import type { ShelterAdminId, ShelterHistoryEntry } from "@opika/domain";
+import {
+  ORGANISATION_KINDS,
+  type OrganisationKind,
+  type ShelterAdminId,
+  type ShelterHistoryEntry,
+} from "@opika/domain";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cityRepo } from "../src/repos/city-repo";
 import { kabinetShelterRepo } from "../src/repos/kabinet-shelter-repo";
@@ -40,6 +46,18 @@ const contactEntry = (previous: unknown): ShelterHistoryEntry =>
     previous,
     next: NEXT_CONTACT,
   }) as ShelterHistoryEntry;
+
+/** The violated constraint's name, wherever the driver puts it (postgres-js nests it under `cause`). */
+function constraintOf(error: unknown): string | null {
+  let e: unknown = error;
+  for (let depth = 0; depth < 5 && e !== null && typeof e === "object"; depth += 1) {
+    const pg = e as { constraint_name?: unknown; constraint?: unknown; cause?: unknown };
+    const named = pg.constraint_name ?? pg.constraint;
+    if (typeof named === "string") return named;
+    e = pg.cause;
+  }
+  return null;
+}
 
 describe("kabinetShelterRepo.applyAudited", () => {
   it("writes the change, bumps the version, and records exactly one history entry", async () => {
@@ -188,6 +206,93 @@ describe("kabinetShelterRepo.applyAudited", () => {
       });
       expect(result).toEqual({ kind: "ok" });
       expect((await shelterRepo(db).findById(s.id))?.description).toEqual(text);
+    });
+  });
+
+  describe("the organisation kind (0035)", () => {
+    const chosen = (
+      previous: OrganisationKind | null,
+      next: OrganisationKind,
+    ): ShelterHistoryEntry => ({
+      kind: "organisation_kind_changed",
+      at: NOW,
+      actor: ADMIN,
+      previous,
+      next,
+    });
+    const choose = (
+      shelterId: string,
+      expectedVersion: number,
+      previous: OrganisationKind | null,
+      next: OrganisationKind,
+    ) =>
+      kabinetShelterRepo(db).applyAudited({
+        shelterId: shelterId as never,
+        expectedVersion,
+        change: { kind: "organisation_kind", organisationKind: next },
+        entry: chosen(previous, next),
+        historyId: crypto.randomUUID(),
+        now: NOW,
+      });
+
+    it("round-trips null on insert and a stored kind on read", async () => {
+      const s = await shelter();
+      expect((await shelterRepo(db).findById(s.id))?.organisationKind).toBeNull();
+      const city = makeCity();
+      await cityRepo(db).insert(city);
+      const fund = makeShelter({
+        organisationKind: "charity_fund",
+        publicLocation: { ...makeShelter().publicLocation, cityId: city.id },
+      });
+      await shelterRepo(db).insert(fund);
+      expect((await shelterRepo(db).findById(fund.id))?.organisationKind).toBe("charity_fund");
+    });
+
+    it("writes the kind with exactly one line in one statement and bumps the version", async () => {
+      const s = await shelter();
+      expect(await choose(s.id, 0, null, "volunteer_initiative")).toEqual({ kind: "ok" });
+      const after = await shelterRepo(db).findById(s.id);
+      expect(after?.organisationKind).toBe("volunteer_initiative");
+      expect(after?.version).toBe(1);
+      expect(after?.lastUpdatedAt).toEqual(NOW);
+      // Nothing else on the row moved with it.
+      expect({
+        ...after,
+        organisationKind: s.organisationKind,
+        version: s.version,
+        lastUpdatedAt: s.lastUpdatedAt,
+      }).toEqual(s);
+      expect(await kabinetShelterRepo(db).historyOf(s.id)).toEqual([
+        chosen(null, "volunteer_initiative"),
+      ]);
+    });
+
+    it("on a stale version writes nothing and records nothing", async () => {
+      const s = await shelter();
+      expect(await choose(s.id, 0, null, "shelter")).toEqual({ kind: "ok" });
+      // A second form read at version 0, sent after the first landed.
+      expect(await choose(s.id, 0, null, "charity_fund")).toEqual({ kind: "conflict" });
+      const after = await shelterRepo(db).findById(s.id);
+      expect(after?.organisationKind).toBe("shelter");
+      expect(after?.version).toBe(1);
+      expect(await kabinetShelterRepo(db).historyOf(s.id)).toEqual([chosen(null, "shelter")]);
+    });
+
+    it("the CHECK refuses a value outside the five, and each of the five is stored", async () => {
+      const s = await shelter();
+      const refused = await db
+        .execute(sql`UPDATE shelters SET organisation_kind = 'kennel' WHERE id = ${s.id}`)
+        .then(
+          () => null,
+          (error: unknown) => constraintOf(error),
+        );
+      expect(refused).toBe("shelters_organisation_kind_check");
+      for (const kind of ORGANISATION_KINDS) {
+        await db.execute(sql`UPDATE shelters SET organisation_kind = ${kind} WHERE id = ${s.id}`);
+        expect((await shelterRepo(db).findById(s.id))?.organisationKind).toBe(kind);
+      }
+      await db.execute(sql`UPDATE shelters SET organisation_kind = NULL WHERE id = ${s.id}`);
+      expect((await shelterRepo(db).findById(s.id))?.organisationKind).toBeNull();
     });
   });
 

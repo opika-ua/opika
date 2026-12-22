@@ -96,6 +96,8 @@ describe("0021 drop orphan animal indexes", () => {
     );
     // And 0033's premises.
     await client.unsafe("ALTER TABLE shelters ADD COLUMN IF NOT EXISTS premises text");
+    // And 0035's organisation_kind.
+    await client.unsafe("ALTER TABLE shelters ADD COLUMN IF NOT EXISTS organisation_kind text");
     // And 0034's showcase_since.
     await client.unsafe("ALTER TABLE animals ADD COLUMN IF NOT EXISTS showcase_since timestamptz");
     const db = drizzle(client, { schema });

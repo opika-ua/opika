@@ -32,6 +32,7 @@ const ERRORS: Record<RegistrationFieldError, string> = {
   name_too_long: fillTemplate(uk.kabinet.operator.create.errors.nameTooLong, {
     max: String(SHELTER_DISPLAY_NAME_MAX_CHARACTERS),
   }),
+  organisation_kind: r.errors.organisationKind,
   city: r.errors.city,
   link: r.errors.link,
   contact: r.errors.contact,
@@ -48,6 +49,7 @@ const ERRORS: Record<RegistrationFieldError, string> = {
 /** «required» on a step-1 field says what goes in it; the other fields keep the generic line. */
 const REQUIRED_BY_FIELD: Partial<Record<RegistrationField, string>> = {
   name: r.errors.nameRequired,
+  organisationKind: r.errors.organisationKind,
   cityId: r.errors.city,
   link: r.errors.linkRequired,
 };
@@ -57,6 +59,7 @@ export function registrationCopy() {
   return {
     labels: {
       name: r.name.label,
+      organisationKind: uk.kabinet.organisationKind.label,
       cityId: r.city.label,
       link: r.link.label,
       contact: r.contact.label,
@@ -73,6 +76,10 @@ export function registrationCopy() {
       password: fillTemplate(r.password.help, { min: String(PASSWORD_MIN_CHARACTERS) }),
     },
     placeholders: { link: r.link.placeholder, contact: r.contact.placeholder },
+    organisationKind: {
+      empty: uk.kabinet.organisationKind.empty,
+      options: uk.kabinet.organisationKind.options,
+    },
     consent: templateParts(r.consent),
     consentRules: r.consentRules,
     consentPrivacy: r.consentPrivacy,

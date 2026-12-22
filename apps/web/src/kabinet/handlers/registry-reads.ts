@@ -74,6 +74,7 @@ export function registryShelterViewOf(
     id: shelter.id,
     displayName: shelter.displayName,
     description: shelter.description,
+    organisationKind: shelter.organisationKind,
     legalEntity: shelter.legalEntity,
     publicLocation: shelter.publicLocation,
     premises: shelter.premises,

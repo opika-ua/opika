@@ -178,8 +178,8 @@ describe("every served kabinet procedure goes through implement(shelterKabinetCo
   const contractLeaves = collectLeaves(shelterKabinetContract);
   const routerLeaves = collectLeaves(shelterKabinetRouter);
 
-  it("finds all twenty-five shelter procedures (not vacuous)", () => {
-    expect(contractLeaves).toHaveLength(25);
+  it("finds all twenty-six shelter procedures (not vacuous)", () => {
+    expect(contractLeaves).toHaveLength(26);
   });
 
   it("serves exactly the contracted paths", () => {

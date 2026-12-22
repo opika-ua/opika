@@ -248,6 +248,8 @@ export async function registrySheltersCreate(
     id,
     displayName: input.displayName,
     description: input.description ?? null,
+    // The operator doesn't choose it: the shelter does, in its profile.
+    organisationKind: null,
     legalEntity: input.legalEntity,
     // No address yet: the city alone, never a guessed point.
     publicLocation:

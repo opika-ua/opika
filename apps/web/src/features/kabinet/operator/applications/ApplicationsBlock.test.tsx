@@ -24,6 +24,7 @@ const card = (overrides: Partial<ApplicationQueueItemView> = {}): ApplicationQue
   shelterId: SHELTER,
   version: 3,
   name: "Лапа допомоги",
+  organisationKind: "charity_fund",
   cityId: CITY,
   appliedAt: new Date(NOW.getTime() - HOUR),
   link: LINK,
@@ -84,6 +85,16 @@ describe("ApplicationsBlock", () => {
     expect(screen.getByText("Email підтверджено")).toBeTruthy();
     expect(screen.getByText("3 чернетки, 7 фото")).toBeTruthy();
     expect(screen.queryByText("Чекає понад 36 годин")).toBeNull();
+  });
+
+  it("shows the kind the applicant chose read-only, and «Не вказано» on an older application", () => {
+    const older = card({ shelterId: OTHER, name: "Старіша", organisationKind: null });
+    render(
+      <ApplicationsBlock view={view({ applications: [card(), older] })} cityNames={{}} now={NOW} />,
+    );
+    expect(screen.getByText("Тип організації: Благодійний фонд")).toBeTruthy();
+    expect(screen.getByText("Тип організації: Не вказано")).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 
   it("a card without its link says so, and the cards beside it render as usual", () => {

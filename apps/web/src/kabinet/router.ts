@@ -41,6 +41,7 @@ import {
   profileSetLogo,
   profileUpdateContact,
   profileUpdateDescription,
+  profileUpdateOrganisationKind,
   verificationRequestReview,
 } from "./handlers/profile";
 import { profileUpdateIdentity } from "./handlers/profile-identity";
@@ -104,6 +105,10 @@ export const shelterKabinetRouter = guarded.router({
       updateDescription: guarded.shelter.profile.updateDescription.handler(
         ({ context, input, errors }) =>
           profileUpdateDescription(context, writeScope(context.access), input, errors),
+      ),
+      updateOrganisationKind: guarded.shelter.profile.updateOrganisationKind.handler(
+        ({ context, input, errors }) =>
+          profileUpdateOrganisationKind(context, writeScope(context.access), input, errors),
       ),
       proposeDonation: guarded.shelter.profile.proposeDonation.handler(
         ({ context, input, errors }) =>

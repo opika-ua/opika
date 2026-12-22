@@ -527,6 +527,7 @@ export function buildShelter(input: OnboardInput["shelter"], now: Date, secret: 
     id,
     displayName: input.displayName,
     description: { uk: input.descriptionUk, en: null },
+    organisationKind: null,
     legalEntity: input.legalEntity,
     publicLocation: publicLocationOf(id, exactAddress, policy),
     premises: { kind: "address", address: exactAddress },

@@ -179,10 +179,11 @@ describe("after the sentence's removal, the served router has no unprotected wri
 });
 
 describe("the walk finds the shelter writes (an empty walk can't pass)", () => {
-  it("finds the twenty shelter writes, confirm, update, the photo writes and the logo writes among them", () => {
+  it("finds the twenty-one shelter writes, confirm, update, the photo writes and the logo writes among them", () => {
     // shelter.photos.crop (crop frame): the shelter's own admin only, like every photo write.
     // shelter.profile.updateIdentity (self-registration, §4): name and city, the shelter's own.
-    expect(shelterWrites).toHaveLength(20);
+    // shelter.profile.updateOrganisationKind («Хто ви», 2026-12-22): the shelter's own.
+    expect(shelterWrites).toHaveLength(21);
     expect(shelterWrites).toEqual(
       expect.arrayContaining([
         "shelter.animals.confirm",

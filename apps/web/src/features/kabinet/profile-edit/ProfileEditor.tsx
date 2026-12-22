@@ -21,6 +21,7 @@ import type { DonationOutcome } from "./donation-outcome";
 import { useReportVerification } from "./LiveVerificationStatus";
 import { LogoSection } from "./LogoSection";
 import { NameSection } from "./NameSection";
+import { OrganisationKindSection } from "./OrganisationKindSection";
 import { PauseControl } from "./PauseControl";
 import { type ProfileTab, profileTabOf } from "./profile-tabs";
 
@@ -29,6 +30,7 @@ const SECTION_TAB: Record<string, ProfileTab> = {
   contacts: "kontakty",
   about: "profil",
   name: "profil",
+  organisationKind: "profil",
 };
 
 /**
@@ -117,6 +119,18 @@ export function ProfileEditor({
               reload={reload}
             />
           ) : null}
+          <OrganisationKindSection
+            organisationKind={view.organisationKind}
+            save={(organisationKind) =>
+              write(() =>
+                profile.updateOrganisationKind({
+                  organisationKind,
+                  expectedVersion: versionRef.current,
+                }),
+              )
+            }
+            reload={reload}
+          />
           <LogoSection
             logo={view.logo}
             displayName={view.displayName}

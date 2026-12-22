@@ -52,6 +52,13 @@ const ENTRIES: Record<ShelterHistoryKind, ShelterHistoryEntry> = {
     previous: { uk: "Було", en: null },
     next: { uk: "Стало", en: null },
   },
+  organisation_kind_changed: {
+    kind: "organisation_kind_changed",
+    at: new Date("2026-10-04T12:00:00.000Z"),
+    actor: ADMIN,
+    previous: null,
+    next: "charity_fund",
+  },
   donation_proposed: {
     kind: "donation_proposed",
     at: new Date("2026-10-05T00:00:00.000Z"),
@@ -282,6 +289,33 @@ describe("ShelterHistoryEntrySchema", () => {
   });
 });
 
+describe("organisation_kind_changed: chosen once, then changed, never cleared", () => {
+  const entry = (previous: unknown, next: unknown) => ({
+    ...ENTRIES.organisation_kind_changed,
+    previous,
+    next,
+  });
+
+  // The repository stores entries as JSON; `at` comes back as a string and is revived as a date.
+  const reviveAt = (key: string, value: unknown) =>
+    key === "at" && typeof value === "string" ? new Date(value) : value;
+
+  it("round-trips a first choice (null previous) and a change", () => {
+    const first = ShelterHistoryEntrySchema.parse(entry(null, "shelter"));
+    expect(ShelterHistoryEntrySchema.parse(JSON.parse(JSON.stringify(first), reviveAt))).toEqual(
+      first,
+    );
+    expect(
+      ShelterHistoryEntrySchema.safeParse(entry("shelter", "individual_volunteer")).success,
+    ).toBe(true);
+  });
+
+  it("refuses a null next and an unknown kind", () => {
+    expect(ShelterHistoryEntrySchema.safeParse(entry("shelter", null)).success).toBe(false);
+    expect(ShelterHistoryEntrySchema.safeParse(entry(null, "kennel")).success).toBe(false);
+  });
+});
+
 describe("description_changed: the description can be added or cleared", () => {
   const entry = (previous: unknown, next: unknown) => ({
     ...ENTRIES.description_changed,
@@ -469,6 +503,7 @@ describe("historyEntryAt", () => {
         "2026-10-01",
         "2026-10-02",
         "2026-10-03",
+        "2026-10-04",
         "2026-10-04",
         "2026-10-05",
         "2026-10-06",

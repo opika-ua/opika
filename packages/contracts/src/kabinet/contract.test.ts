@@ -89,6 +89,7 @@ const EXPECTED_ACCESS: Record<string, KabinetAccess> = {
   "shelter.profile.get": READ,
   "shelter.profile.updateContact": WRITE,
   "shelter.profile.updateDescription": WRITE,
+  "shelter.profile.updateOrganisationKind": WRITE,
   "shelter.profile.updateIdentity": WRITE,
   "shelter.profile.proposeDonation": WRITE,
   "shelter.profile.cancelDonationProposal": WRITE,
@@ -245,6 +246,30 @@ describe("shelter.profile.proposeDonation", () => {
   });
 });
 
+describe("shelter.profile.updateOrganisationKind", () => {
+  const procedure = () => internals("shelter.profile.updateOrganisationKind");
+
+  it("takes one of the five kinds with the version it read, and declares CONFLICT", () => {
+    const input = procedure().inputSchema;
+    expect(input?.safeParse({ organisationKind: "charity_fund", expectedVersion: 3 }).success).toBe(
+      true,
+    );
+    expect(input?.safeParse({ organisationKind: "charity_fund" }).success).toBe(false);
+    expect(Object.keys(procedure().errorMap)).toContain("CONFLICT");
+  });
+
+  it("can't clear the kind back to unset, take an unknown one or carry another field", () => {
+    const input = procedure().inputSchema;
+    for (const organisationKind of [null, undefined, "", "kennel"]) {
+      expect(input?.safeParse({ organisationKind, expectedVersion: 3 }).success).toBe(false);
+    }
+    expect(
+      input?.safeParse({ organisationKind: "shelter", expectedVersion: 3, displayName: "x" })
+        .success,
+    ).toBe(false);
+  });
+});
+
 describe("FORBIDDEN is declared wherever an actor can be the wrong one", () => {
   /**
    * FORBIDDEN is for role refusals (an actor a procedure doesn't accept).
@@ -273,12 +298,12 @@ describe("FORBIDDEN is declared wherever an actor can be the wrong one", () => {
 describe("no procedure declares the retired SHELTER_WRITES_NOT_YET_AVAILABLE (P6-Q8)", () => {
   const RETIRED = ["SHELTER", "WRITES", "NOT", "YET", "AVAILABLE"].join("_");
 
-  it("sanity: the matrix still names the twenty shelter writes", () => {
+  it("sanity: the matrix still names the twenty-one shelter writes", () => {
     expect(
       Object.values(EXPECTED_ACCESS).filter(
         (access) => access.surface === "shelter" && access.mode === "write",
       ),
-    ).toHaveLength(20);
+    ).toHaveLength(21);
   });
 
   it("is no API error any more", () => {
@@ -414,6 +439,7 @@ describe("kabinet views carry exactly their listed keys", () => {
         "id",
         "displayName",
         "description",
+        "organisationKind",
         "cityId",
         "legalEntity",
         "premises",
@@ -466,6 +492,7 @@ describe("kabinet views carry exactly their listed keys", () => {
         "id",
         "displayName",
         "description",
+        "organisationKind",
         "legalEntity",
         "publicLocation",
         "premises",
@@ -603,6 +630,7 @@ describe("every shelter-facing output carries exactly its listed keys", () => {
     "shelter.profile.get": SHELTER_VIEW_KEYS,
     "shelter.profile.updateContact": SHELTER_VIEW_KEYS,
     "shelter.profile.updateDescription": SHELTER_VIEW_KEYS,
+    "shelter.profile.updateOrganisationKind": SHELTER_VIEW_KEYS,
     "shelter.profile.updateIdentity": SHELTER_VIEW_KEYS,
     "shelter.profile.proposeDonation": SHELTER_VIEW_KEYS,
     "shelter.profile.cancelDonationProposal": SHELTER_VIEW_KEYS,
@@ -673,6 +701,7 @@ describe("every shelter-facing history variant carries exactly its listed keys (
     contact_changed: ["kind", "at", "actor", "previous", "next"],
     freshness_sentence_changed: ["kind", "at", "actor", "previous", "next"],
     description_changed: ["kind", "at", "actor", "previous", "next"],
+    organisation_kind_changed: ["kind", "at", "actor", "previous", "next"],
     logo_changed: ["kind", "at", "actor", "previous", "next"],
     donation_proposed: ["kind", "at", "actor", "link"],
     donation_proposal_cancelled: ["kind", "at", "actor"],

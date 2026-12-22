@@ -289,6 +289,10 @@ describe("cross-tenant: a smuggled shelterId is BAD_REQUEST, and B is untouched"
       () => smuggle({ description: { uk: "Не Б", en: null }, expectedVersion: 0 }),
     ],
     ["shelter.profile.updateIdentity", () => smuggle({ displayName: "Не Б", expectedVersion: 0 })],
+    [
+      "shelter.profile.updateOrganisationKind",
+      () => smuggle({ organisationKind: "charity_fund", expectedVersion: 0 }),
+    ],
     ["shelter.profile.proposeDonation", () => smuggle({ url: "https://send.monobank.ua/jar/x" })],
     ["shelter.profile.cancelDonationProposal", () => smuggle({})],
     ["shelter.profile.pause", () => smuggle({ reason: { code: "relocation", note: null } })],
@@ -436,6 +440,7 @@ describe("coverage", () => {
       "shelter.profile.updateContact",
       "shelter.profile.updateDescription",
       "shelter.profile.updateIdentity",
+      "shelter.profile.updateOrganisationKind",
       "shelter.profile.proposeDonation",
       "shelter.profile.cancelDonationProposal",
       "shelter.profile.pause",
@@ -448,7 +453,7 @@ describe("coverage", () => {
       "shelter.logo.remove",
       "shelter.cities.search",
     ];
-    expect(new Set(covered).size).toBe(25);
+    expect(new Set(covered).size).toBe(26);
     expect([...covered].sort()).toEqual(pathsOf(shelterKabinetContract.shelter, "shelter").sort());
   });
 });

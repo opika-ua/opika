@@ -39,6 +39,7 @@ test.describe("/prytulkam's registration form", () => {
 
   async function fillStepOne(page: Page): Promise<void> {
     await page.getByLabel("Назва притулку чи ініціативи").fill("Притулок «Тестовий хвіст»");
+    await page.getByLabel("Хто ви").selectOption({ label: "Притулок" });
     await page.getByLabel("Сайт або сторінка в соцмережі").fill("instagram.com/prytulok_test");
     await page.getByLabel("Телефон або Telegram для людей").fill("@prytulok_test");
   }
