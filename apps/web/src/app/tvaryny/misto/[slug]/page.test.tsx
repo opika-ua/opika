@@ -3,6 +3,7 @@ import { animalRepo, cityRepo, galleryRepo, shelterRepo } from "@opika/db/repos"
 import { citySlugAliases } from "@opika/db/schema";
 import { makeAnimal, makeCity, makeShelter } from "@opika/db/test";
 import type { CityId, ShelterVerification } from "@opika/domain";
+import { placeName } from "@opika/i18n";
 import { render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { anonymousRouterClient } from "../../../../api/server-client";
@@ -333,35 +334,37 @@ describe("a page past the last one (owner, 2026-11-27)", () => {
 });
 
 describe("/tvaryny/misto/{slug}: the page body", () => {
-  it("shows the heading, the approved intro and the city's gallery, its links staying on the city page", async () => {
+  /** Brovary: a shelter's cat and an initiative's dog, plus the shelter's dog fostered in Kyiv. */
+  async function brovaryTwoOrganisations() {
     const brovary = await seedCity("brovary", "Бровари");
     const kyiv = await seedCity("kyiv", "Київ");
-    const shelter = await seedShelter(brovary);
+    const shelter = await seedShelter(brovary, { displayName: "Притулок Бровари" });
+    const initiative = await seedShelter(brovary, { displayName: "Ініціатива Лапи" });
     await animalRepo(h.db).insertMany([
       {
         animal: makeAnimal({ shelterId: shelter, name: "Мурчик", species: "cat" }),
         cityId: brovary,
       },
+      { animal: makeAnimal({ shelterId: initiative, name: "Сірко" }), cityId: brovary },
       { animal: makeAnimal({ shelterId: shelter, name: "Бровко" }), cityId: kyiv },
     ]);
     const result = await load("brovary");
     if (result.kind !== "city") throw new Error(`expected the city, got ${result.kind}`);
+    return { city: result.city, shelter, initiative };
+  }
 
+  it("shows the heading and the city's gallery, its links staying on the city page", async () => {
+    const { city } = await brovaryTwoOrganisations();
     const element = await renderGallery(
       anonymousRouterClient(h.db),
       // A city page ignores a place param in its own query: the city comes from the path.
       { misto: "kyiv", vyd: "cat" },
       false,
-      { city: result.city },
+      { city },
     );
     render(<WithMockRouter>{element}</WithMockRouter>);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Шукають дім: Бровари");
-    expect(
-      screen.getByText(
-        "Тварини з притулків і від волонтерів із міста Бровари. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
-      ),
-    ).toBeTruthy();
     const grid = within(screen.getByTestId("gallery-grid"));
     expect(grid.getAllByRole("link").map((link) => link.textContent)).toEqual([
       expect.stringContaining("Мурчик"),
@@ -371,6 +374,76 @@ describe("/tvaryny/misto/{slug}: the page body", () => {
     const any = screen.getAllByTestId("species-any")[0];
     expect(dogs?.getAttribute("href")).toBe("/tvaryny/misto/brovary?vyd=dog");
     expect(any?.getAttribute("href")).toBe("/tvaryny/misto/brovary");
+  });
+
+  it("the intro counts the city's animals and links each organisation to its page", async () => {
+    const { city, shelter, initiative } = await brovaryTwoOrganisations();
+    render(
+      <WithMockRouter>
+        {await renderGallery(anonymousRouterClient(h.db), {}, false, { city })}
+      </WithMockRouter>,
+    );
+
+    const named = screen.getByRole("link", { name: "Ініціатива Лапи" });
+    expect(named.getAttribute("href")).toBe(`/prytulky/${initiative}`);
+    expect(screen.getByRole("link", { name: "Притулок Бровари" }).getAttribute("href")).toBe(
+      `/prytulky/${shelter}`,
+    );
+    expect(named.parentElement?.textContent).toBe(
+      "Бровари: на Opika 2 тварини від 2 організацій – Ініціатива Лапи, Притулок Бровари. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    );
+  });
+});
+
+describe("/tvaryny/misto/{slug}: the intro shows only while the visitor has no filter (owner, 2026-12-21)", () => {
+  /** Vyshneve, a name the card qualifies with its oblast, and 25 dogs: a second page exists. */
+  async function renderVyshneve(params: Record<string, string>) {
+    const vyshneve = await seedCity("vyshneve", "Вишневе", { nameScope: "unique_in_region" });
+    const shelter = await seedShelter(vyshneve, { displayName: "Притулок Вишневе" });
+    await animalRepo(h.db).insertMany(
+      Array.from({ length: 25 }, (_, i) => ({
+        animal: makeAnimal({ shelterId: shelter, name: `Пес ${i + 1}`, species: "dog" }),
+        cityId: vyshneve,
+      })),
+    );
+    const result = await load("vyshneve");
+    if (result.kind !== "city") throw new Error(`expected the city, got ${result.kind}`);
+    render(
+      <WithMockRouter>
+        {
+          await renderGallery(anonymousRouterClient(h.db), params, false, {
+            city: result.city,
+            speciesPages: result.speciesPages,
+          })
+        }
+      </WithMockRouter>,
+    );
+    return result.city;
+  }
+  const introLink = () => screen.queryByRole("link", { name: "Притулок Вишневе" });
+
+  it.each([
+    ["no params", {}],
+    ["only a sort", { sort: "longest_waiting" }],
+    ["only a page number", { stor: "2" }],
+  ])("is there with %s, the bare name first", async (_what, params) => {
+    const city = await renderVyshneve(params);
+    // The heading's name carries the oblast; the intro's does not.
+    expect(placeName(city)).toBe("Вишневе, Київська обл.");
+    expect(introLink()?.parentElement?.textContent).toBe(
+      "Вишневе: на Opika 25 тварин від 1 організації – Притулок Вишневе. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    );
+  });
+
+  it.each([
+    ["a species on the city page", { vyd: "cat" }],
+    ["an age", { vik: "adult" }],
+    ["a size", { rozmir: "small" }],
+  ])("is gone under %s", async (_what, params) => {
+    await renderVyshneve(params);
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(introLink()).toBeNull();
+    expect(screen.queryByText(/^Вишневе: на Opika/u)).toBeNull();
   });
 });
 

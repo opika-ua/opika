@@ -49,6 +49,7 @@ import { router } from "./router";
  *
  * `gallery.facetCounts` (the filter selectors' counts) is the same shape of
  * safe as `relaxationCounts`: filters-only input, read-only, no cookie.
+ * `gallery.organisationCounts` (a city page's intro) too: the same input, shelter names and counts out.
  * `cities.withPages` (which cities have a landing page) too: city ids in, nothing written.
  * `shelters.listed` (the `/prytulky` list) too: no input, public projections, nothing written.
  * `showcase.list` (the «Уже вдома» page) too: a page number in, the month never the date out.
@@ -64,6 +65,7 @@ const serverComponentRouter = {
     list: router.gallery.list,
     relaxationCounts: router.gallery.relaxationCounts,
     facetCounts: router.gallery.facetCounts,
+    organisationCounts: router.gallery.organisationCounts,
   },
   animals: { byId: router.animals.byId, neighbours: router.animals.neighbours },
   shelters: { byId: router.shelters.byId, listed: router.shelters.listed },

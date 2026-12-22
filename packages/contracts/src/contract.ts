@@ -12,6 +12,7 @@ import {
 import {
   galleryFacetCountsContract,
   galleryListContract,
+  galleryOrganisationCountsContract,
   galleryRelaxationCountsContract,
 } from "./procedures/gallery";
 import { regionsListContract } from "./procedures/regions";
@@ -44,6 +45,7 @@ export const contract = {
     list: galleryListContract,
     relaxationCounts: galleryRelaxationCountsContract,
     facetCounts: galleryFacetCountsContract,
+    organisationCounts: galleryOrganisationCountsContract,
   },
   animals: {
     byId: animalsByIdContract,

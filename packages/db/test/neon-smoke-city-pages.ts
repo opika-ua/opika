@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import {
+  type AnimalSpecies,
   type CityId,
+  EVERYONE_SCOPE,
+  type FeedFilters,
   type ModeratorId,
   NO_FILTERS,
   type ShelterId,
@@ -23,7 +26,8 @@ const EVIDENCE = { items: [], submittedAt: daysBefore(30) };
 
 /**
  * City landing pages (SEO B3) on Neon's driver: `galleryRepo.cityPages` (verified-only basis,
- * effective city, `max()` date, per-species counts, `cityIds`) and the facet grouping's `hasPage`.
+ * effective city, `max()` date, per-species counts, `cityIds`), the facet grouping's `hasPage` and
+ * the intro's `organisationCounts` (grouped over `list`'s predicate).
  * Fresh cities and shelters only; rows stay on the child branch, which is thrown away.
  */
 export async function runCityPagesSmoke(db: Database): Promise<Outcome[]> {
@@ -157,6 +161,50 @@ export async function runCityPagesSmoke(db: Database): Promise<Outcome[]> {
     "city pages: cityIds narrows to the asked cities that have a page",
     narrowed.length === 2 && narrowed.every((row) => row.cityId === foster || row.cityId === mixed),
     `${narrowed.length} pages`,
+  );
+
+  // The intro's organisations: `list`'s predicate grouped by shelter, so an early-listed shelter
+  // counts as the list shows it, and its counts add up to the list's own totals.
+  const inCity = (cityId: CityId, species?: AnimalSpecies): FeedFilters => ({
+    ...NO_FILTERS,
+    cities: { kind: "oneOf", values: [cityId] },
+    ...(species ? { species: { kind: "oneOf", values: [species] } } : {}),
+  });
+  const organisationsOf = (cityId: CityId, species?: AnimalSpecies) =>
+    gallery.organisationCounts({
+      filters: inCity(cityId, species),
+      sort: "freshest",
+      scope: EVERYONE_SCOPE,
+      now: NOW,
+    });
+  const mixedOrganisations = await organisationsOf(mixed);
+  const mixedList = await gallery.list({
+    filters: inCity(mixed),
+    sort: "freshest",
+    scope: EVERYONE_SCOPE,
+    page: 1,
+    pageSize: 50,
+    now: NOW,
+  });
+  check(
+    "organisation counts: the verified shelter's 2 first, the early-listed one's 1, summing to the list's totals",
+    mixedOrganisations.map((row) => `${row.shelterId}:${row.count}`).join() ===
+      `${verified}:2,${early}:1` &&
+      mixedOrganisations.reduce((sum, row) => sum + row.count, 0) === mixedList.totalMatching &&
+      mixedOrganisations.length === mixedList.totalShelters &&
+      mixedOrganisations.every(
+        (row) => typeof row.displayName === "string" && row.displayName !== "",
+      ),
+    `${JSON.stringify(mixedOrganisations.map((row) => row.count))}, list ${mixedList.totalMatching}/${mixedList.totalShelters}`,
+  );
+  const mixedDogs = await organisationsOf(mixed, "dog");
+  const pausedOrganisations = await organisationsOf(pausedCity);
+  check(
+    "organisation counts: a species filter narrows them (1 dog each), and a paused shelter's city has none",
+    mixedDogs.length === 2 &&
+      mixedDogs.every((row) => row.count === 1) &&
+      pausedOrganisations.length === 0,
+    `dogs ${JSON.stringify(mixedDogs.map((row) => row.count))}, paused ${pausedOrganisations.length}`,
   );
 
   let statements = 0;

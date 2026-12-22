@@ -2281,7 +2281,9 @@ export const en = {
   cityPage: {
     heading: "Looking for a home: {city}",
     intro:
-      "Animals from shelters and volunteers in {city}. Choose an animal and write directly – the contacts are on every card.",
+      "{city}: {site} lists {count} {animalWord} from {organisationCount} {organisationWord} – {organisations}. Choose an animal and write directly – the contacts are on every card.",
+    organisationWord: { one: "organisation", few: "organisations", many: "organisations" },
+    more: "and {count} more",
     speciesHeading: "{species} looking for a home: {city}",
     empty: {
       line: "There are no animals looking for a home here right now.",

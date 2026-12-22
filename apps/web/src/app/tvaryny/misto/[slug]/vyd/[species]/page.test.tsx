@@ -69,10 +69,11 @@ async function seedAnimals(
 /** Kyiv: a verified shelter's 5 cats and 4 dogs, plus an early-listed shelter's dog (not indexable). */
 async function kyivFiveCatsFourDogs() {
   const kyiv = await seedCity("kyiv", "Київ");
-  const shelter = await seedShelter(kyiv);
+  const shelter = await seedShelter(kyiv, { displayName: "Притулок Київ" });
   await seedAnimals(shelter, kyiv, "cat", 5);
   await seedAnimals(shelter, kyiv, "dog", 4);
   const early = await seedShelter(kyiv, {
+    displayName: "Ініціатива Рання",
     verification: {
       status: "pending",
       submittedAt: daysAgo(3),
@@ -147,6 +148,11 @@ describe("the city × species page's body", () => {
     render(<WithMockRouter>{element}</WithMockRouter>);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Коти шукають дім: Київ");
+    // The intro counts the cats the grid lists, not the city's 10 animals from 2 organisations.
+    expect(screen.getByRole("link", { name: "Притулок Київ" }).parentElement?.textContent).toBe(
+      "Київ: на Opika 5 тварин від 1 організації – Притулок Київ. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    );
+    expect(screen.queryByRole("link", { name: "Ініціатива Рання" })).toBeNull();
     const cards = within(screen.getByTestId("gallery-grid")).getAllByRole("link");
     expect(cards).toHaveLength(5);
     expect(cards.every((card) => card.textContent?.includes("Кицька"))).toBe(true);
@@ -160,6 +166,25 @@ describe("the city × species page's body", () => {
     expect(screen.getAllByTestId("species-dog")[0]?.getAttribute("href")).toBe(
       "/tvaryny/misto/kyiv?vyd=dog",
     );
+  });
+
+  it("hides the intro under a filter of the visitor's beyond the path's species", async () => {
+    await kyivFiveCatsFourDogs();
+    const result = await load("kyiv", "koty");
+    if (result.kind !== "page") throw new Error(`expected the page, got ${result.kind}`);
+    render(
+      <WithMockRouter>
+        {
+          await renderGallery(anonymousRouterClient(h.db), { rozmir: "small" }, false, {
+            city: result.city,
+            species: result.species,
+            speciesPages: result.speciesPages,
+          })
+        }
+      </WithMockRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Коти шукають дім: Київ");
+    expect(screen.queryByRole("link", { name: "Притулок Київ" })).toBeNull();
   });
 
   it("a page past the last one redirects on the combo page itself", async () => {
