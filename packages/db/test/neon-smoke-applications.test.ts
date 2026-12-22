@@ -21,10 +21,10 @@ describe("runApplicationsSmoke against the local database", () => {
     return Array.from(rows)[0]?.n;
   };
 
-  it("passes every check, and there are 8", async () => {
+  it("passes every check, and there are 11", async () => {
     const outcomes = await runApplicationsSmoke(db);
     expect(outcomes.filter((o) => !o.ok)).toEqual([]);
-    expect(outcomes).toHaveLength(8);
+    expect(outcomes).toHaveLength(11);
     expect(await keylessPhotos()).toBe(0);
   });
 

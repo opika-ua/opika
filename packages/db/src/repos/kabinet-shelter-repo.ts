@@ -11,6 +11,7 @@ import {
   type Shelter,
   type ShelterContact,
   type ShelterHistoryEntry,
+  ShelterHistoryEntrySchema,
   type ShelterId,
   type ShelterLegalEntity,
   type ShelterLogo,
@@ -75,6 +76,11 @@ export type AuditedShelterChange =
   | { kind: "freshness_reminder"; offAt: Date | null };
 
 export type AuditedWriteResult = { kind: "ok" } | { kind: "conflict" };
+
+/** A history line read by id: its entry, or `unreadable` when the stored entry fails the schema. */
+export type HistoryLineRead =
+  | { kind: "line"; shelterId: ShelterId; entry: ShelterHistoryEntry }
+  | { kind: "unreadable"; shelterId: ShelterId };
 
 type WriteCte = Parameters<Database["with"]>[number];
 
@@ -192,6 +198,8 @@ export function kabinetShelterRepo(db: Database) {
       changes: readonly AuditedShelterChange[];
       entries: readonly { id: string; entry: ShelterHistoryEntry }[];
       now: Date;
+      /** Defense in depth beside the version, as the queue's own decisions keep: `application`. */
+      whileStatus?: ShelterVerification["status"];
     }): Promise<AuditedWriteResult> {
       if (input.entries.length === 0) throw new Error("An audited write needs at least one entry");
       const columns = Object.assign({}, ...input.changes.map(columnsOf));
@@ -203,7 +211,15 @@ export function kabinetShelterRepo(db: Database) {
             version: sql`${shelters.version} + 1`,
             lastUpdatedAt: input.now,
           })
-          .where(and(eq(shelters.id, input.shelterId), eq(shelters.version, input.expectedVersion)))
+          .where(
+            and(
+              eq(shelters.id, input.shelterId),
+              eq(shelters.version, input.expectedVersion),
+              input.whileStatus === undefined
+                ? undefined
+                : eq(shelters.verificationStatus, input.whileStatus),
+            ),
+          )
           .returning({ id: shelters.id }),
       );
       // An address move and a city move both carry the animals that follow the shelter's city.
@@ -310,6 +326,25 @@ export function kabinetShelterRepo(db: Database) {
         at: historyEntryAt(input.entry),
         entry: input.entry,
       });
+    },
+
+    /**
+     * A history line by id with its shelter, or null if none has that id. A queue decision's
+     * idempotency key is the id of the line that records it, so a key here means it landed. The
+     * entry is parsed (after the column's legacy fix-up): one that fails the schema is
+     * `unreadable`, never a line a caller could take for a landed decision.
+     */
+    async historyLine(id: string): Promise<HistoryLineRead | null> {
+      const [row] = await db
+        .select({ shelterId: shelterHistory.shelterId, entry: shelterHistory.entry })
+        .from(shelterHistory)
+        .where(eq(shelterHistory.id, id))
+        .limit(1);
+      if (row === undefined) return null;
+      const parsed = ShelterHistoryEntrySchema.safeParse(row.entry);
+      return parsed.success
+        ? { kind: "line", shelterId: row.shelterId, entry: parsed.data }
+        : { kind: "unreadable", shelterId: row.shelterId };
     },
 
     /** How many periods the operator has allowed so far, for the two-period limit. */

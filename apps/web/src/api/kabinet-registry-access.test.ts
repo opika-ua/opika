@@ -159,7 +159,21 @@ const REGISTRY_CALLS = (shelter: Shelter): [string, unknown][] => {
     ["registry.support.enter", ref],
     // Self-registration's queue (2026-11-18): the operator's alone, like every registry call.
     ["registry.applications.list", {}],
-    ["registry.applications.accept", { ...ref, expectedVersion: 0 }],
+    [
+      "registry.applications.accept",
+      { ...ref, expectedVersion: 0, idempotencyKey: "44444444-4444-4444-8444-444444444444" },
+    ],
+    [
+      "registry.applications.acceptAndVerify",
+      {
+        ...ref,
+        expectedVersion: 0,
+        idempotencyKey: "44444444-4444-4444-8444-444444444444",
+        legalEntity: { kind: "sole_proprietor", legalName: "ФОП Тест", edrpou: "12345678" },
+        street: "вул. Тестова, 1",
+        openSourcesChecked: true,
+      },
+    ],
     [
       "registry.applications.reject",
       { ...ref, expectedVersion: 0, reason: { code: "not_animal_welfare", note: null } },
@@ -184,8 +198,8 @@ const NOT_OPERATORS: [string, KabinetPrincipal, number][] = [
 ];
 
 describe("registry.* refuses everyone but a super_admin", () => {
-  it("covers all twenty-nine registry procedures (not vacuous)", () => {
-    expect(REGISTRY_CALLS(makeShelter())).toHaveLength(29);
+  it("covers all thirty registry procedures (not vacuous)", () => {
+    expect(REGISTRY_CALLS(makeShelter())).toHaveLength(30);
   });
 
   for (const [who, principal, status] of NOT_OPERATORS) {

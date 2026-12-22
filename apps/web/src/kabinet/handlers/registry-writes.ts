@@ -58,7 +58,7 @@ const moderatorActor = (moderatorId: ModeratorId): ShelterActor => ({
 });
 
 /** Structural equality for the snapshot values history records (no Dates inside these). */
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 type Planned = {
   changes: AuditedShelterChange[];
@@ -70,9 +70,14 @@ export async function writePlanned(
   deps: RegistryDeps,
   shelter: Shelter,
   plan: Planned,
+  /** A decision's idempotency key, stored as its recording line's id (`DecisionKeySchema`). */
+  firstLineId?: string,
 ): Promise<"ok" | "conflict" | "no_change"> {
   if (plan.entries.length === 0) return "no_change";
-  const lines = plan.entries.map((entry) => ({ id: deps.newId(), entry }));
+  const lines = plan.entries.map((entry, index) => ({
+    id: index === 0 && firstLineId !== undefined ? firstLineId : deps.newId(),
+    entry,
+  }));
   const result = await kabinetShelterRepo(deps.db).applyAuditedMany({
     shelterId: shelter.id,
     expectedVersion: shelter.version,
@@ -100,11 +105,71 @@ async function editFromForm(
   expectedVersion: number,
   plan: (shelter: Shelter) => Planned,
   errors: E<"CONFLICT">,
+  idempotency?: { key: string; decision: QueueDecision },
 ): Promise<RegistryShelterView> {
+  const view = async () =>
+    registryShelterView(deps, await loadShelterOr404(deps, shelterId, errors));
+  // Every write bumps the version, so a decision that landed earlier under this key (the timer,
+  // then the tab-close beacon, or the two racing) shows as a stale form or a lost write: checked
+  // there, before either is answered CONFLICT.
+  const conflictUnlessLanded = async () => {
+    if (
+      idempotency !== undefined &&
+      (await keyLanded(deps, shelterId, idempotency.key, idempotency.decision, errors))
+    ) {
+      return view();
+    }
+    throw errors.CONFLICT();
+  };
   const shelter = await loadShelterOr404(deps, shelterId, errors);
-  if (shelter.version !== expectedVersion) throw errors.CONFLICT();
-  if ((await writePlanned(deps, shelter, plan(shelter))) === "conflict") throw errors.CONFLICT();
-  return registryShelterView(deps, await loadShelterOr404(deps, shelterId, errors));
+  if (shelter.version !== expectedVersion) return conflictUnlessLanded();
+  const written = await writePlanned(deps, shelter, plan(shelter), idempotency?.key);
+  if (written === "conflict") return conflictUnlessLanded();
+  return view();
+}
+
+/** The queue decisions that take an idempotency key, each stored as the id of its own line. */
+export type QueueDecision = "accept" | "accept_and_verify" | "donation_approve";
+
+/** The line that records each decision, the one whose id is the decision's key. */
+export function recordsDecision(decision: QueueDecision, entry: ShelterHistoryEntry): boolean {
+  switch (decision) {
+    case "accept":
+      return entry.kind === "verification" && entry.event.type === "accept_application";
+    case "accept_and_verify":
+      return entry.kind === "verification" && entry.event.type === "approve";
+    case "donation_approve":
+      return entry.kind === "donation_decided" && entry.decision === "approved";
+    /* v8 ignore next 4 -- exists so the compiler rejects an unhandled decision; unreachable at runtime */
+    default: {
+      const unreachable: never = decision;
+      return unreachable;
+    }
+  }
+}
+
+/**
+ * Whether this decision already landed under its key: the key is the id of this shelter's line
+ * recording this decision. A key on another shelter's line, on a line recording another
+ * decision, or on a line whose entry can't be read, is never a landing: answered CONFLICT.
+ */
+export async function keyLanded(
+  deps: Pick<RegistryDeps, "db">,
+  shelterId: ShelterId,
+  key: string,
+  decision: QueueDecision,
+  errors: E<"CONFLICT">,
+): Promise<boolean> {
+  const line = await kabinetShelterRepo(deps.db).historyLine(key);
+  if (line === null) return false;
+  if (
+    line.kind === "unreadable" ||
+    line.shelterId !== shelterId ||
+    !recordsDecision(decision, line.entry)
+  ) {
+    throw errors.CONFLICT();
+  }
+  return true;
 }
 
 const MAX_ATTEMPTS = 3;
@@ -431,26 +496,31 @@ export const registryApprove = (
     input.shelterId,
     () => ({ type: "approve", at: deps.now, moderatorId }),
     errors,
-    (shelter) => {
-      const gaps = approvalGaps(
-        shelter,
-        shelter.verification.evidence,
-        DEFAULT_VERIFICATION_POLICY,
-      );
-      const [missing, ...moreMissing] = gaps.flatMap((gap) =>
-        gap.on === "verified_data" ? [gap.field] : [],
-      );
-      if (missing !== undefined)
-        throw errors.VERIFIED_DATA_MISSING({ data: { missing: [missing, ...moreMissing] } });
-      const [first, ...rest] = gaps.flatMap((gap): EvidenceGap[] => {
-        if (gap.on !== "evidence") return [];
-        const { on: _on, ...evidenceGap } = gap;
-        return [evidenceGap];
-      });
-      if (first !== undefined)
-        throw errors.EVIDENCE_INSUFFICIENT({ data: { gaps: [first, ...rest] } });
-    },
+    (shelter) => refuseApprovalGaps(shelter, shelter.verification.evidence, errors),
   );
+
+/**
+ * Approval's one gate, shared with the queue's «Схвалити й підтвердити»: the verified data first
+ * (VERIFIED_DATA_MISSING), then the evidence against the legal form's policy (EVIDENCE_INSUFFICIENT).
+ */
+export function refuseApprovalGaps(
+  shelter: Pick<Shelter, "legalEntity" | "premises">,
+  evidence: VerificationEvidence,
+  errors: E<"VERIFIED_DATA_MISSING" | "EVIDENCE_INSUFFICIENT">,
+): void {
+  const gaps = approvalGaps(shelter, evidence, DEFAULT_VERIFICATION_POLICY);
+  const [missing, ...moreMissing] = gaps.flatMap((gap) =>
+    gap.on === "verified_data" ? [gap.field] : [],
+  );
+  if (missing !== undefined)
+    throw errors.VERIFIED_DATA_MISSING({ data: { missing: [missing, ...moreMissing] } });
+  const [first, ...rest] = gaps.flatMap((gap): EvidenceGap[] => {
+    if (gap.on !== "evidence") return [];
+    const { on: _on, ...evidenceGap } = gap;
+    return [evidenceGap];
+  });
+  if (first !== undefined) throw errors.EVIDENCE_INSUFFICIENT({ data: { gaps: [first, ...rest] } });
+}
 
 export const registryReinstate = (
   deps: RegistryDeps,
@@ -750,7 +820,7 @@ type DonationDecisionInput = { shelterId: ShelterId; expectedVersion: number };
 export const registryDonationApprove = (
   deps: RegistryDeps,
   moderatorId: ModeratorId,
-  input: DonationDecisionInput,
+  input: DonationDecisionInput & { idempotencyKey?: string | undefined },
   errors: E<"CONFLICT" | "DONATION_LINK_REFUSED">,
 ) =>
   editFromForm(
@@ -765,6 +835,9 @@ export const registryDonationApprove = (
       return donationDecisionPlan(moderatorId, "approved", deps.now)(shelter);
     },
     errors,
+    input.idempotencyKey === undefined
+      ? undefined
+      : { key: input.idempotencyKey, decision: "donation_approve" },
   );
 
 export const registryDonationReject = (

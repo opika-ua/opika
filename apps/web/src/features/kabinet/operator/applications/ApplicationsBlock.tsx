@@ -5,13 +5,14 @@ import type {
   ListedUnverifiedItemView,
   PendingDonationItemView,
 } from "@opika/contracts";
-import { pluralizeUk } from "@opika/domain";
+import { kyivCalendarDateOf, pluralizeUk } from "@opika/domain";
 import { fillTemplate, uk } from "@opika/i18n";
 import { Card } from "../../../../ui/Card";
 import { Heading } from "../../../../ui/Heading";
 import { InlineList } from "../../../../ui/InlineList";
 import { Text } from "../../../../ui/Text";
 import { TextLink } from "../../../../ui/TextLink";
+import { ToastProvider } from "../../../../ui/Toast";
 import { operatorOrganisationKindLine } from "../../organisation-kind-label";
 import { channelValue, formatDate } from "../../ProfileParts";
 import { shelterPath } from "../list-params";
@@ -112,8 +113,8 @@ function ApplicationCard({
         </Text>
         <Text>
           {fillTemplate(t.drafts, {
-            animals: countOf(item.drafts.animals, t.draftsAnimals),
-            photos: countOf(item.drafts.photos, t.draftsPhotos),
+            count: String(item.drafts.animals),
+            photos: String(item.drafts.photos),
           })}
         </Text>
       </div>
@@ -139,6 +140,10 @@ function ApplicationCard({
         version={item.version}
         name={item.name}
         emailStatus={item.emailStatus}
+        organisationKind={item.organisationKind}
+        link={item.link}
+        cityName={cityName}
+        today={kyivCalendarDateOf(now)}
       />
     </Card>
   );
@@ -275,33 +280,38 @@ export function ApplicationsBlock({
   now: Date;
 }) {
   return (
-    <section aria-labelledby="queue-title" className="flex flex-col gap-4">
-      <Heading level={2} look="section" id="queue-title">
-        {fillTemplate(t.title, {
-          count: String(view.applications.length + view.unreadable.length),
-        })}
-      </Heading>
-      {view.applications.length + view.unreadable.length > 0 ? (
-        <ul className="flex flex-col gap-3">
-          {queueOrderOf(view).map((entry) =>
-            entry.kind === "card" ? (
-              <ApplicationCard
-                key={entry.item.shelterId}
-                item={entry.item}
-                cityName={cityNames[entry.item.cityId] ?? null}
-                now={now}
-              />
-            ) : (
-              <UnreadableCard key={entry.row.shelterId} row={entry.row} now={now} />
-            ),
-          )}
-        </ul>
-      ) : null}
-      {view.listedUnverified.length > 0 ? (
-        <ListedUnverified items={view.listedUnverified} cityNames={cityNames} />
-      ) : null}
-      {view.pendingDonations.length > 0 ? <PendingDonations items={view.pendingDonations} /> : null}
-      <FunnelTable funnel={view.funnel} />
-    </section>
+    // The deferred decisions' «Скасувати» toasts (owner, 2026-12-22).
+    <ToastProvider dismissLabel={uk.kabinet.profileEdit.pause.close}>
+      <section aria-labelledby="queue-title" className="flex flex-col gap-4">
+        <Heading level={2} look="section" id="queue-title">
+          {fillTemplate(t.title, {
+            count: String(view.applications.length + view.unreadable.length),
+          })}
+        </Heading>
+        {view.applications.length + view.unreadable.length > 0 ? (
+          <ul className="flex flex-col gap-3">
+            {queueOrderOf(view).map((entry) =>
+              entry.kind === "card" ? (
+                <ApplicationCard
+                  key={entry.item.shelterId}
+                  item={entry.item}
+                  cityName={cityNames[entry.item.cityId] ?? null}
+                  now={now}
+                />
+              ) : (
+                <UnreadableCard key={entry.row.shelterId} row={entry.row} now={now} />
+              ),
+            )}
+          </ul>
+        ) : null}
+        {view.listedUnverified.length > 0 ? (
+          <ListedUnverified items={view.listedUnverified} cityNames={cityNames} />
+        ) : null}
+        {view.pendingDonations.length > 0 ? (
+          <PendingDonations items={view.pendingDonations} />
+        ) : null}
+        <FunnelTable funnel={view.funnel} />
+      </section>
+    </ToastProvider>
   );
 }

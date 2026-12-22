@@ -17,6 +17,9 @@ import {
   DeclaredAgeRangeSchema,
   DonationProposalUrlSchema,
   DonationRemovalCodeSchema,
+  EdrpouSchema,
+  EVIDENCE_ADDRESS_MAX_LENGTH,
+  EVIDENCE_NAME_MAX_LENGTH,
   EvidenceItemInputSchema,
   ExactAddressSchema,
   LISTING_KINDS,
@@ -216,6 +219,12 @@ const empty = z.strictObject({});
 /** Outputs stay non-strict: stripping undeclared fields is what keeps a view a view. */
 const emptyOutput = z.object({});
 const expectedVersion = z.int().nonnegative();
+/**
+ * One per decision, made by the browser before its deferred send (owner, 2026-12-22): the timer,
+ * the tab-close beacon and a repeat carry the same key. The server stores it as the id of the
+ * history line that records the decision, so a key it has seen is answered without a second write.
+ */
+export const DecisionKeySchema = z.uuid();
 const animalRef = z.strictObject({ animalId: AnimalIdSchema });
 /** A person's name (an admin's): trimmed, then required. A shelter's name has its own rule, with a cap. */
 const humanName = z.string().trim().min(1);
@@ -1007,11 +1016,14 @@ export const registryEarlyListingContract = {
 const donationDecision = z.strictObject({ shelterId: ShelterIdSchema, expectedVersion });
 
 export const registryDonationContract = {
-  approve: registryShelter.input(donationDecision).errors({
-    ...registryErrors,
-    CONFLICT: apiErrors.CONFLICT,
-    DONATION_LINK_REFUSED: apiErrors.DONATION_LINK_REFUSED,
-  }),
+  /** The queue's deferred send carries a key (`DecisionKeySchema`); S4's direct click needs none. */
+  approve: registryShelter
+    .input(donationDecision.extend({ idempotencyKey: DecisionKeySchema.optional() }))
+    .errors({
+      ...registryErrors,
+      CONFLICT: apiErrors.CONFLICT,
+      DONATION_LINK_REFUSED: apiErrors.DONATION_LINK_REFUSED,
+    }),
   reject: registryShelter
     .input(donationDecision)
     .errors({ ...registryErrors, CONFLICT: apiErrors.CONFLICT }),
@@ -1200,6 +1212,25 @@ export const shelterCitiesContract = {
 const applicationDecision = { shelterId: ShelterIdSchema, expectedVersion };
 
 /**
+ * «Схвалити й підтвердити» (owner, 2026-12-22): a registered form only, so an initiative, which
+ * needs a reference or an ongoing-work record (§6 a′), has no input here. The legal name is also
+ * the ЄДР entry's name; the registration date is a calendar day, as evidence dates are.
+ */
+const QueueLegalEntityInputSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("registered_ngo"),
+    legalName: z.string().trim().min(1).max(EVIDENCE_NAME_MAX_LENGTH),
+    edrpou: EdrpouSchema,
+    registeredOn: CalendarDateSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("sole_proprietor"),
+    legalName: z.string().trim().min(1).max(EVIDENCE_NAME_MAX_LENGTH),
+    edrpou: EdrpouSchema,
+  }),
+]);
+
+/**
  * The operator's queue (§3). Decisions are conditional on the status read (`WHERE status =
  * 'application'`), so a second tab or a double click answers `already_decided`; the version
  * travels with the decision like every S4 form, so an applicant's edit since is CONFLICT.
@@ -1213,9 +1244,33 @@ export const registryApplicationsContract = {
   /** «Схвалити»: to `pending` with the first early-listing period (P0-1 (A)). */
   accept: kabinet
     .$meta(registry)
-    .input(z.strictObject(applicationDecision))
+    .input(z.strictObject({ ...applicationDecision, idempotencyKey: DecisionKeySchema }))
     .output(ApplicationDecisionResultSchema)
     .errors({ ...registryErrors, CONFLICT: apiErrors.CONFLICT }),
+  /**
+   * Accept, start the review, record the legal data, the premises and two evidence items, and
+   * approve, as one compare-and-set write with the history lines the separate steps write. The
+   * only mail is the «verified» one. The evidence must meet `approvalGaps`: `openSourcesChecked`
+   * false (or an application with no link) leaves the open-sources item out, so it is refused.
+   */
+  acceptAndVerify: kabinet
+    .$meta(registry)
+    .input(
+      z.strictObject({
+        ...applicationDecision,
+        idempotencyKey: DecisionKeySchema,
+        legalEntity: QueueLegalEntityInputSchema,
+        street: z.string().trim().min(1).max(EVIDENCE_ADDRESS_MAX_LENGTH),
+        openSourcesChecked: z.boolean(),
+      }),
+    )
+    .output(ApplicationDecisionResultSchema)
+    .errors({
+      ...registryErrors,
+      CONFLICT: apiErrors.CONFLICT,
+      VERIFIED_DATA_MISSING: apiErrors.VERIFIED_DATA_MISSING,
+      EVIDENCE_INSUFFICIENT: apiErrors.EVIDENCE_INSUFFICIENT,
+    }),
   /** «Відхилити» with a preset reason (A5); «Інше» needs its text. */
   reject: kabinet
     .$meta(registry)
