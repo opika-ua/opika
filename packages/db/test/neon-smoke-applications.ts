@@ -175,7 +175,7 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
   );
 
   // «Схвалити й підтвердити» (2026-12-22): application to verified as one audited write, guarded
-  // by the version and the status, its first line's id the decision's idempotency key.
+  // by the version and the status, its approve line's id the decision's idempotency key.
   const verifying = await application();
   const before = await shelterRepo(db).findById(verifying);
   if (before === null) throw new Error("no shelter");
@@ -189,9 +189,9 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
     if (result.kind !== "ok") throw new Error(result.kind);
     verified = result.next;
   }
-  const verifyLines = (first: string) => [
+  const verifyLines = (keyed: string) => [
     {
-      id: first,
+      id: randomUUID(),
       entry: {
         kind: "verification",
         event: acceptEvent,
@@ -200,7 +200,7 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
       } as ShelterHistoryEntry,
     },
     {
-      id: randomUUID(),
+      id: keyed,
       entry: {
         kind: "verification",
         event: approveEvent,
@@ -209,7 +209,7 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
       } as ShelterHistoryEntry,
     },
   ];
-  const verifyWrite = (expectedVersion: number, first: string) =>
+  const verifyWrite = (expectedVersion: number, keyed: string) =>
     kabinetShelterRepo(db).applyAuditedMany({
       shelterId: verifying,
       expectedVersion,
@@ -239,7 +239,7 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
           publicLocation: at,
         },
       ],
-      entries: verifyLines(first),
+      entries: verifyLines(keyed),
       now: NOW,
       whileStatus: "application",
     });
@@ -254,12 +254,15 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
       afterVerify.premises === "address",
     `${verifiedWrite.kind}, ${afterVerify?.verificationStatus}`,
   );
+  const keyedLine = await kabinetShelterRepo(db).historyLine(key);
   check(
-    "decision key: the first line's id finds its shelter, an unknown id finds none",
-    (await kabinetShelterRepo(db).historyLine(key))?.shelterId === verifying &&
-      (await kabinetShelterRepo(db).historyLine(key))?.entry.kind === "verification" &&
+    "decision key: the approve line's id reads back parsed, with its shelter; an unknown id finds none",
+    keyedLine?.kind === "line" &&
+      keyedLine.shelterId === verifying &&
+      keyedLine.entry.kind === "verification" &&
+      keyedLine.entry.event.type === "approve" &&
       (await kabinetShelterRepo(db).historyLine(randomUUID())) === null,
-    "historyLine",
+    keyedLine === null ? "none" : keyedLine.kind,
   );
   const guarded = await verifyWrite(afterVerify?.version ?? -1, randomUUID());
   check(

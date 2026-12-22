@@ -150,8 +150,8 @@ export function recordsDecision(decision: QueueDecision, entry: ShelterHistoryEn
 
 /**
  * Whether this decision already landed under its key: the key is the id of this shelter's line
- * recording this decision. A key on another shelter's line, or on a line recording another
- * decision, is a client fault (keys are per decision), answered CONFLICT.
+ * recording this decision. A key on another shelter's line, on a line recording another
+ * decision, or on a line whose entry can't be read, is never a landing: answered CONFLICT.
  */
 export async function keyLanded(
   deps: Pick<RegistryDeps, "db">,
@@ -162,7 +162,11 @@ export async function keyLanded(
 ): Promise<boolean> {
   const line = await kabinetShelterRepo(deps.db).historyLine(key);
   if (line === null) return false;
-  if (line.shelterId !== shelterId || !recordsDecision(decision, line.entry)) {
+  if (
+    line.kind === "unreadable" ||
+    line.shelterId !== shelterId ||
+    !recordsDecision(decision, line.entry)
+  ) {
     throw errors.CONFLICT();
   }
   return true;

@@ -355,6 +355,20 @@ describe("registry.applications.acceptAndVerify", () => {
     expect(handed).toEqual([]);
   });
 
+  it("a key on a stored line that fails the schema is refused, never taken as landed", async () => {
+    const app = await application();
+    const input = verifyInput(app);
+    // Shaped like the approve line `recordsDecision` looks for, but missing its at, from and to.
+    const malformed = JSON.stringify({ kind: "verification", event: { type: "approve" } });
+    await raw`INSERT INTO shelter_history (id, shelter_id, kind, at, entry)
+      VALUES (${input.idempotencyKey}, ${app.id}, 'verification', ${NOW.toISOString()}::timestamptz, ${malformed}::text::jsonb)`;
+    await expect(
+      applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect((await shelterRepo(db).findById(app.id))?.verification.status).toBe("application");
+    expect(handed).toEqual([]);
+  });
+
   it("a key already used on another shelter is CONFLICT, and nothing is written", async () => {
     const one = await application();
     const input = verifyInput(one);
