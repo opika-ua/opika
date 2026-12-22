@@ -148,9 +148,10 @@ describe("the city × species page's body", () => {
     render(<WithMockRouter>{element}</WithMockRouter>);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Коти шукають дім: Київ");
-    // The intro counts the cats the grid lists, not the city's 10 animals from 2 organisations.
-    expect(screen.getByRole("link", { name: "Притулок Київ" }).parentElement?.textContent).toBe(
-      "Київ: на Opika 5 тварин від 1 організації – Притулок Київ. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    // The block under the grid counts the cats the grid lists, not the city's 10 animals from 2 organisations.
+    const block = within(screen.getByRole("region", { name: "Організації в цьому місті" }));
+    expect(block.getByRole("link", { name: "Притулок Київ" }).parentElement?.textContent).toBe(
+      "Київ: на Opika 5 тварин від 1 організації – Притулок Київ.",
     );
     expect(screen.queryByRole("link", { name: "Ініціатива Рання" })).toBeNull();
     const cards = within(screen.getByTestId("gallery-grid")).getAllByRole("link");
@@ -168,7 +169,7 @@ describe("the city × species page's body", () => {
     );
   });
 
-  it("hides the intro under a filter of the visitor's beyond the path's species", async () => {
+  it("hides the organisations block under a filter of the visitor's beyond the path's species", async () => {
     await kyivFiveCatsFourDogs();
     const result = await load("kyiv", "koty");
     if (result.kind !== "page") throw new Error(`expected the page, got ${result.kind}`);
@@ -185,6 +186,7 @@ describe("the city × species page's body", () => {
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Коти шукають дім: Київ");
     expect(screen.queryByRole("link", { name: "Притулок Київ" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Організації в цьому місті" })).toBeNull();
   });
 
   it("a page past the last one redirects on the combo page itself", async () => {

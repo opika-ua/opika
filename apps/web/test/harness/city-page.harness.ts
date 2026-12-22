@@ -18,7 +18,7 @@ const CITY_PAGE = "/tvaryny/misto/brovary";
 const CARD = "[data-testid='animal-card']";
 const CANONICAL = "link[rel='canonical']";
 
-test("the city page answers with its heading, the intro from its animals, the city's cards and B2's title", async ({
+test("the city page answers with its heading, the city's cards, its organisations below them and B2's title", async ({
   page,
 }) => {
   const response = await page.goto(CITY_PAGE);
@@ -27,11 +27,15 @@ test("the city page answers with its heading, the intro from its animals, the ci
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Шукають дім: Бровари");
   // The seeded corpus sets the numbers and names; the sentence's shape and its links are the flow.
-  const intro = page.getByText(
-    /^Бровари: на Opika \d+ (тварина|тварини|тварин) від \d+ (організації|організацій) – .+\. Оберіть тварину й напишіть напряму – контакти на кожній картці\.$/u,
+  const block = page.getByRole("region", { name: "Організації в цьому місті" });
+  const sentence = block.getByText(
+    /^Бровари: на Opika \d+ (тварина|тварини|тварин) від \d+ (організації|організацій) – .+\.$/u,
   );
-  await expect(intro).toBeVisible();
-  await expect(intro.getByRole("link").first()).toHaveAttribute("href", /^\/prytulky\/[0-9a-f-]+$/);
+  await expect(sentence).toBeVisible();
+  await expect(sentence.getByRole("link").first()).toHaveAttribute(
+    "href",
+    /^\/prytulky\/[0-9a-f-]+$/,
+  );
   const title = await page.title();
   expect(title).toMatch(/^Взяти (собаку|кота|собаку чи кота) з притулку – Бровари( – Opika)?$/u);
   await expect(page.locator(CANONICAL)).toHaveAttribute("href", /\/tvaryny\/misto\/brovary$/);

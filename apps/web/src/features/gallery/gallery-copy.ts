@@ -10,38 +10,35 @@ import { ukPublic as uk } from "@opika/i18n/public";
  * count, sort"), not the same one reused at two widths.
  */
 
-/** Both sentences open with the impersonal "Знайдено …", which governs the accusative - see `uk.ts`'s note on `resultCountRail`. Agrees for 1, 2, 5, 11, 21 and 22 (`gallery-copy.test.ts`). */
+/** Both sentences open with «Знайдено», which governs the accusative. Agrees for 1, 2, 5, 11, 21 and 22 (`gallery-copy.test.ts`). */
 const animalWordAccusative = (count: number) => pluralizeUk(count, uk.filters.animalWordAccusative);
-const shelterWordLocative = (count: number) => pluralizeUk(count, uk.filters.shelterWordLocative);
+const organisationWordLocative = (count: number) =>
+  pluralizeUk(count, uk.filters.organisationWordLocative);
 
 /**
- * "Знайдено {count} тварин. Притулків у цьому місті: {shelterCount}." when
- * a city is selected - design's own screen 03 sentence, written for exactly
- * that case. With no city constrained (`cityConstrained: false` - "Усі
- * міста", the sheet's own default), `shelterCount` spans every
- * city shown and "у цьому місті" would name a city that isn't selected; falls
- * back to the rail's locative shelter phrasing instead.
+ * «Знайдено {count} тварин. Організацій у цьому місті: {n}.» with a city selected. With none
+ * («Усі міста», the sheet's default) the count spans every city, so the rail's wording instead.
  */
 export function sheetResultCount(
   count: number,
-  shelterCount: number,
+  organisationCount: number,
   cityConstrained: boolean,
 ): string {
   const template = cityConstrained ? uk.filters.resultCount : uk.filters.resultCountAnyCity;
   return template
     .replace("{count}", String(count))
     .replace("{animalWord}", animalWordAccusative(count))
-    .replace("{shelterCount}", String(shelterCount))
-    .replace("{shelterWord}", shelterWordLocative(shelterCount));
+    .replace("{organisationCount}", String(organisationCount))
+    .replace("{organisationWord}", organisationWordLocative(organisationCount));
 }
 
-/** "Знайдено {count} тварин у {shelterCount} притулках" */
-export function railResultCount(count: number, shelterCount: number): string {
+/** «Знайдено {count} тварин у {n} організаціях» */
+export function railResultCount(count: number, organisationCount: number): string {
   return uk.filters.resultCountRail
     .replace("{count}", String(count))
     .replace("{animalWord}", animalWordAccusative(count))
-    .replace("{shelterCount}", String(shelterCount))
-    .replace("{shelterWord}", shelterWordLocative(shelterCount));
+    .replace("{organisationCount}", String(organisationCount))
+    .replace("{organisationWord}", organisationWordLocative(organisationCount));
 }
 
 /** "Показати {count}" */

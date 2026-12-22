@@ -2604,17 +2604,17 @@ export const uk = {
   /** The city landing page `/tvaryny/misto/{slug}` (SEO handoff B3; approved by the owner 2026-11-18, verbatim). */
   cityPage: {
     heading: "Шукають дім: {city}",
+    /** The block under the grid that names the city's organisations (owner, 2026-12-22, verbatim). */
+    organisationsHeading: "Організації в цьому місті",
     /**
-     * The intro, built from the page's own animals (owner, 2026-12-21, verbatim structure). `{city}`:
-     * the nominative name; `{site}`: the brand; `{animalWord}`: `filters.animalWord`;
-     * `{organisationWord}`: below; `{organisations}`: the linked names, the first five, then `more`.
+     * That block's sentence, from the page's own animals (owner, 2026-12-21; trimmed 2026-12-22).
+     * `{city}`: the nominative name; `{site}`: the brand; `{animalWord}`: `filters.animalWord`;
+     * `{organisationWord}`: below; `{organisations}`: every organisation's name, linked.
      */
-    intro:
-      "{city}: на {site} {count} {animalWord} від {organisationCount} {organisationWord} – {organisations}. Оберіть тварину й напишіть напряму – контакти на кожній картці.",
+    organisations:
+      "{city}: на {site} {count} {animalWord} від {organisationCount} {organisationWord} – {organisations}.",
     /** Genitive after «від»: «від 1 організації», «від 2 організацій», «від 21 організації». */
     organisationWord: { one: "організації", few: "організацій", many: "організацій" },
-    /** After the fifth name: the rest, no noun (owner, 2026-12-21, verbatim). */
-    more: "та ще {count}",
     /**
      * A city × species page, `/tvaryny/misto/{city}/vyd/{species}` (owner, 2026-12-21, verbatim).
      * `{species}` is the capitalised nominative phrase: «Коти шукають дім: Київ».

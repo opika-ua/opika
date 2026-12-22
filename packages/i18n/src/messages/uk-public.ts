@@ -195,50 +195,25 @@ export const ukPublic = {
     sexFemale: "Дівчинка",
     sexUnknown: "Не записано",
     /**
-     * Template: "Знайдено {count} {animalWord}. Притулків у цьому місті:
-     * {shelterCount}." `{animalWord}` is pre-pluralized by the caller
-     * (`pluralizeUk(count, uk.filters.animalWordAccusative)`) - the template
-     * cannot pick the right Ukrainian noun form itself, only compose around
-     * it. The impersonal «Знайдено» governs the accusative, so it agrees for
-     * every count (1, 2, 5, 11, 21, 22: «1 тварину», «2 тварини», «5 тварин»);
-     * the earlier «Підходить {count}» did not, for 2-4 (audit 2026-10-22, #29).
-     * "Притулків" is a fixed label form here (a count-value pair, "Тварин: 12"
-     * in sentence form), not an embedded count-noun phrase, so it never
-     * varies with `shelterCount`.
+     * The sheet's sentence with a city selected. `{animalWord}` is the accusative, pre-pluralized by
+     * the caller: «Знайдено» governs it, so it agrees for every count (#29). «Організацій» is a fixed
+     * label form (a count-value pair), never varied with `{organisationCount}` (owner, 2026-12-22).
      */
-    resultCount: "Знайдено {count} {animalWord}. Притулків у цьому місті: {shelterCount}.",
-    /**
-     * The sheet's `resultCount` above names "цьому місті", which only means
-     * something when a city is selected. With no city selected - "Усі
-     * міста" is the sheet's own default - `shelterCount` spans every
-     * city shown, and the sentence would claim a specific city that isn't
-     * selected. This is that case: the same sentence as the rail's
-     * `resultCountRail` below (one wording for it, `gallery-copy.ts` fills
-     * both the same way), closed with a full stop for the sheet.
-     */
-    resultCountAnyCity: "Знайдено {count} {animalWord} у {shelterCount} {shelterWord}.",
+    resultCount: "Знайдено {count} {animalWord}. Організацій у цьому місті: {organisationCount}.",
+    /** The sheet's sentence with no city selected: «у цьому місті» would name none; the rail's wording. */
+    resultCountAnyCity: "Знайдено {count} {animalWord} у {organisationCount} {organisationWord}.",
     reset: "Скинути",
     /** Template: "Показати {count}" */
     showCount: "Показати {count}",
     /**
-     * docs/design/README.md, "Rail, count, sort": "Знайдено 34 тварини у 7
-     * притулках" - a different sentence from `resultCount` above, not the
-     * same one reused, matching the design's own distinct copy for the
-     * rail (≥1024) versus the sheet (<1024). `{shelterWord}` varies only
-     * between "притулку" (1) and "притулках" (2+) - Ukrainian locative
-     * plural doesn't distinguish few/many the way the nominative animal
-     * count does.
-     *
-     * `{animalWord}` here is `animalWordAccusative`: the impersonal
-     * "Знайдено" governs the accusative, so one result reads "Знайдено 1
-     * тварину". Since the audit of 2026-10-22 (#29) the sheet's sentences
-     * open with the same «Знайдено» and use the same list, so the nominative
-     * `animalWord` below is no longer used by either.
+     * The rail's count line (owner, 2026-12-22: «організаціях», not «притулках»). `{animalWord}` is
+     * `animalWordAccusative`, as in the sheet's sentences; `{organisationWord}` the locative below.
      */
-    resultCountRail: "Знайдено {count} {animalWord} у {shelterCount} {shelterWord}",
+    resultCountRail: "Знайдено {count} {animalWord} у {organisationCount} {organisationWord}",
     animalWord: { one: "тварина", few: "тварини", many: "тварин" },
     animalWordAccusative: { one: "тварину", few: "тварини", many: "тварин" },
-    shelterWordLocative: { one: "притулку", few: "притулках", many: "притулках" },
+    /** Locative after «у»: «у 1 організації», «у 2 організаціях», «у 21 організації». */
+    organisationWordLocative: { one: "організації", few: "організаціях", many: "організаціях" },
     sortLabel: "Сортування",
     sortFreshest: "Спочатку найсвіжіші картки",
     sortLongestWaiting: "Найдовше чекають",
