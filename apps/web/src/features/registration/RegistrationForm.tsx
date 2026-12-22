@@ -1,7 +1,7 @@
 "use client";
 
 import type { RegistrationField } from "@opika/contracts";
-import { ORGANISATION_KINDS } from "@opika/domain";
+import { ORGANISATION_KINDS } from "@opika/domain/core";
 import { fillTemplate } from "@opika/i18n/public";
 import {
   type ReactNode,

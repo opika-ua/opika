@@ -16,6 +16,20 @@ export * from "./primitives/plural";
 export * from "./shelters/contact-links";
 export * from "./shelters/link-host";
 
+/**
+ * What kind of organisation the shelter says it is (owner, 2026-12-22). The shelter's own word,
+ * not a verified fact: deliberately not cross-checked against `legalEntity`. Here, not beside its
+ * schema, because the public registration form lists it (no zod on a public route).
+ */
+export const ORGANISATION_KINDS = [
+  "shelter",
+  "charity_fund",
+  "public_organisation",
+  "volunteer_initiative",
+  "individual_volunteer",
+] as const;
+export type OrganisationKind = (typeof ORGANISATION_KINDS)[number];
+
 export const ANIMAL_SPECIES = ["dog", "cat"] as const;
 export type AnimalSpecies = (typeof ANIMAL_SPECIES)[number];
 
