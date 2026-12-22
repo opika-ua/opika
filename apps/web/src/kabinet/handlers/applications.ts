@@ -35,6 +35,7 @@ import {
   type ShelterId,
   type ShelterLegalEntity,
   type ShelterVerification,
+  type VerificationEvent,
 } from "@opika/domain";
 import type { ORPCErrorConstructorMap } from "@orpc/server";
 import type { KabinetContext } from "../context";
@@ -237,12 +238,12 @@ type DecisionSpec = {
   mail: { kind: "approved" } | { kind: "rejected"; reason: ApplicationRejectionReason };
 };
 
-const verificationLine = (shelter: Shelter, decided: Decided): ShelterHistoryEntry => ({
-  kind: "verification",
-  event: decided.event,
-  from: shelter.verification.status,
-  to: decided.next.status,
-});
+/** A verification move's line: the event, and the statuses it moved between. */
+export const verificationLine = (
+  from: ShelterVerification,
+  event: VerificationEvent,
+  next: ShelterVerification,
+): ShelterHistoryEntry => ({ kind: "verification", event, from: from.status, to: next.status });
 
 /**
  * Both decisions: plan on the row read, refuse a stale form (CONFLICT), write once, and on a lost
@@ -256,7 +257,7 @@ async function decide(
   spec: DecisionSpec,
 ): Promise<ApplicationDecisionResult> {
   const key = input.idempotencyKey;
-  if (key !== undefined && (await keyLanded(deps, input.shelterId, key, errors))) {
+  if (key !== undefined && (await keyLanded(deps, input.shelterId, key, "accept", errors))) {
     return landedResult(deps, input.shelterId, errors);
   }
   const shelter = await shelterRepo(deps.db).findById(input.shelterId);
@@ -295,7 +296,7 @@ async function decide(
     now: deps.now,
   });
   if (result === "lost") {
-    if (key !== undefined && (await keyLanded(deps, shelter.id, key, errors))) {
+    if (key !== undefined && (await keyLanded(deps, shelter.id, key, "accept", errors))) {
       return landedResult(deps, shelter.id, errors);
     }
     const current = await shelterRepo(deps.db).findById(shelter.id);
@@ -360,7 +361,7 @@ export function applicationsAccept(
         earlyListingSince: decided.earlyListingSince ?? deps.now,
       },
       entries: [
-        verificationLine(shelter, decided),
+        verificationLine(shelter.verification, decided.event, decided.next),
         // An application has never been listed, so this is always its first period (P0-1).
         { kind: "early_listing_allowed", at: deps.now, moderatorId, period: 1, note: null },
       ],
@@ -385,7 +386,7 @@ export function applicationsReject(
       }),
     write: (shelter, decided) => ({
       decision: { kind: "reject", verification: decided.next, rejectedAt: deps.now },
-      entries: [verificationLine(shelter, decided)],
+      entries: [verificationLine(shelter.verification, decided.event, decided.next)],
     }),
     mail: { kind: "rejected", reason: input.reason },
   });

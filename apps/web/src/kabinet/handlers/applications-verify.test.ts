@@ -337,6 +337,24 @@ describe("registry.applications.acceptAndVerify", () => {
     expect(handed).toHaveLength(1);
   });
 
+  it("a key that landed as another decision (a plain accept) is CONFLICT, not a replay", async () => {
+    const app = await application();
+    const input = verifyInput(app);
+    const accepted = await applicationsAccept(
+      { db, now: NOW, newId: () => randomUUID(), transactionalMail: null },
+      OPERATOR,
+      { shelterId: app.id, expectedVersion: app.version, idempotencyKey: input.idempotencyKey },
+      errors,
+    );
+    expect(accepted).toEqual({ kind: "decided", status: "pending" });
+    await expect(
+      applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect((await shelterRepo(db).findById(app.id))?.verification.status).toBe("pending");
+    expect(await historyOf(app.id)).toHaveLength(2);
+    expect(handed).toEqual([]);
+  });
+
   it("a key already used on another shelter is CONFLICT, and nothing is written", async () => {
     const one = await application();
     const input = verifyInput(one);
@@ -512,7 +530,7 @@ describe("through the served route", () => {
     expect(await historyOf(app.id)).toEqual([]);
   });
 
-  it("donation approve with a key: the same key twice is one decision and one hand-over", async () => {
+  const proposing = async () => {
     const shelter = makeShelter({
       publicLocation: { ...makeShelter().publicLocation, cityId },
       verification: {
@@ -528,6 +546,11 @@ describe("through the served route", () => {
       },
     } as never);
     await shelterRepo(db).insert(shelter);
+    return shelter;
+  };
+
+  it("donation approve with a key: the same key twice is one decision and one hand-over", async () => {
+    const shelter = await proposing();
     const input = {
       shelterId: shelter.id,
       expectedVersion: shelter.version,
@@ -541,5 +564,21 @@ describe("through the served route", () => {
     expect((await shelterRepo(db).findById(shelter.id))?.donation?.url).toBe(
       "https://send.monobank.ua/jar/abc",
     );
+  });
+
+  it("donation approve: the same key racing itself (timer and beacon) is one decision, both 200", async () => {
+    const shelter = await proposing();
+    const input = {
+      shelterId: shelter.id,
+      expectedVersion: shelter.version,
+      idempotencyKey: randomUUID(),
+    };
+    const [one, two] = await Promise.all([
+      json("registry/donation/approve", input),
+      beacon("registry/donation/approve", input),
+    ]);
+    expect([one.status, two.status]).toEqual([200, 200]);
+    expect((await historyOf(shelter.id)).map((entry) => entry.kind)).toEqual(["donation_decided"]);
+    expect(handed).toHaveLength(1);
   });
 });

@@ -256,9 +256,10 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
   );
   check(
     "decision key: the first line's id finds its shelter, an unknown id finds none",
-    (await kabinetShelterRepo(db).historyLineShelter(key)) === verifying &&
-      (await kabinetShelterRepo(db).historyLineShelter(randomUUID())) === null,
-    "historyLineShelter",
+    (await kabinetShelterRepo(db).historyLine(key))?.shelterId === verifying &&
+      (await kabinetShelterRepo(db).historyLine(key))?.entry.kind === "verification" &&
+      (await kabinetShelterRepo(db).historyLine(randomUUID())) === null,
+    "historyLine",
   );
   const guarded = await verifyWrite(afterVerify?.version ?? -1, randomUUID());
   check(

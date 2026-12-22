@@ -377,6 +377,43 @@ describe("ApplicationDecision: «Схвалити» waits for «Скасуват
     expect(fns.accept).not.toHaveBeenCalled();
   });
 
+  const setVisibility = (state: "hidden" | "visible") => {
+    Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+
+  it("a tab hidden and shown again inside the window sends nothing, and «Скасувати» still works", async () => {
+    const { client, fns } = fakeClient();
+    decision(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    setVisibility("hidden");
+    await wait(UNDO_WINDOW_MS / 2);
+    setVisibility("visible");
+    expect(beacon).not.toHaveBeenCalled();
+    expect(fns.accept).not.toHaveBeenCalled();
+    await press(toastUndo());
+    await wait(UNDO_WINDOW_MS * 2);
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    expect(fns.accept).not.toHaveBeenCalled();
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it("a tab hidden past the window sends once through the ordinary call, and its answer shows", async () => {
+    const { client, fns } = fakeClient();
+    fns.accept.mockResolvedValue({ kind: "already_decided", status: "pending" });
+    decision(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    setVisibility("hidden");
+    await wait(UNDO_WINDOW_MS);
+    await settle();
+    setVisibility("visible");
+    expect(beacon).not.toHaveBeenCalled();
+    expect(fns.accept).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("З поточного статусу так не можна. Сторінку оновлено.")).toBeTruthy();
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
   it("a refusal after the window is said in the row, not in a toast", async () => {
     const { client, fns } = fakeClient();
     fns.accept.mockResolvedValue({ kind: "email_unconfirmed" });

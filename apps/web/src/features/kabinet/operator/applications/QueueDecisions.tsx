@@ -107,9 +107,9 @@ function useReread(): () => void {
 }
 
 /**
- * The request a deferred decision makes, once. A tab that closes or hides sends it with
- * `navigator.sendBeacon` (the same body, so the same idempotency key); a refused beacon falls back
- * to a keepalive fetch of the same envelope.
+ * The request a deferred decision makes when the page goes away inside its window: a
+ * `navigator.sendBeacon` with the same body, so the same idempotency key. A refused beacon falls
+ * back to a keepalive fetch of the same envelope.
  */
 function sendByBeacon(procedure: KabinetBeaconProcedure, input: Record<string, unknown>): void {
   const url = `${window.location.origin}${kabinetBeaconPath(procedure)}`;
@@ -136,9 +136,10 @@ type Deferred = {
 
 /**
  * Owner, 2026-12-22: a queue decision sends nothing for 10 s, while its toast offers «Скасувати».
- * The toast leaving on its own (or by its ✕) sends; «Скасувати» sends nothing, ever. A tab that
- * hides or closes in the window, or this row leaving the page, sends by beacon instead. Each
- * decision is sent at most once, by whichever comes first.
+ * The toast leaving on its own (or by its ✕) sends through the ordinary call, whose answer the row
+ * shows; «Скасувати» sends nothing, ever. A tab that is merely hidden (the operator checking the
+ * open sources elsewhere) keeps its window and its undo. Only the page going away (`pagehide`) or
+ * this row leaving it sends by beacon instead. Each decision is sent at most once.
  */
 function useDeferredSend(): (deferred: Deferred) => void {
   const { show } = useToast();
@@ -150,14 +151,9 @@ function useDeferredSend(): (deferred: Deferred) => void {
     const leave = () => {
       for (const commit of [...pending.values()]) commit("beacon");
     };
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") leave();
-    };
     window.addEventListener("pagehide", leave);
-    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("pagehide", leave);
-      document.removeEventListener("visibilitychange", onVisibility);
       leave();
     };
   }, []);

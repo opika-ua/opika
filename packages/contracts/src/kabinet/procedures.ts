@@ -222,7 +222,7 @@ const expectedVersion = z.int().nonnegative();
 /**
  * One per decision, made by the browser before its deferred send (owner, 2026-12-22): the timer,
  * the tab-close beacon and a repeat carry the same key. The server stores it as the id of the
- * decision's first history line, so a key it has seen is answered without a second write.
+ * history line that records the decision, so a key it has seen is answered without a second write.
  */
 export const DecisionKeySchema = z.uuid();
 const animalRef = z.strictObject({ animalId: AnimalIdSchema });

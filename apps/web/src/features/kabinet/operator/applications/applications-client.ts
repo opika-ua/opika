@@ -23,8 +23,13 @@ export const applicationsBrowserContract = {
 
 export type ApplicationsClient = ContractRouterClient<typeof applicationsBrowserContract>;
 
+/**
+ * Keepalive, so a decision sent when its 10 s window ends still lands if the tab closes right
+ * after (each body is a few hundred bytes, far under keepalive's 64 KB).
+ */
 const link = new RPCLink<Record<never, never>>({
   url: () => `${window.location.origin}/api/kabinet`,
+  fetch: (request, init) => fetch(request, { ...init, keepalive: true }),
 });
 
 export const applicationsBrowserClient: ApplicationsClient = createORPCClient(link);

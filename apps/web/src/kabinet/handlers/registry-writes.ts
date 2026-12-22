@@ -58,7 +58,7 @@ const moderatorActor = (moderatorId: ModeratorId): ShelterActor => ({
 });
 
 /** Structural equality for the snapshot values history records (no Dates inside these). */
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 type Planned = {
   changes: AuditedShelterChange[];
@@ -70,7 +70,7 @@ export async function writePlanned(
   deps: RegistryDeps,
   shelter: Shelter,
   plan: Planned,
-  /** A decision's idempotency key, stored as its first line's id (`DecisionKeySchema`). */
+  /** A decision's idempotency key, stored as its recording line's id (`DecisionKeySchema`). */
   firstLineId?: string,
 ): Promise<"ok" | "conflict" | "no_change"> {
   if (plan.entries.length === 0) return "no_change";
@@ -105,34 +105,66 @@ async function editFromForm(
   expectedVersion: number,
   plan: (shelter: Shelter) => Planned,
   errors: E<"CONFLICT">,
-  idempotencyKey?: string,
+  idempotency?: { key: string; decision: QueueDecision },
 ): Promise<RegistryShelterView> {
   const view = async () =>
     registryShelterView(deps, await loadShelterOr404(deps, shelterId, errors));
-  // A key already on file is this decision landing earlier (the timer, then the tab-close beacon).
-  const landed = async () =>
-    idempotencyKey !== undefined && (await keyLanded(deps, shelterId, idempotencyKey, errors));
-  if (await landed()) return view();
+  // Every write bumps the version, so a decision that landed earlier under this key (the timer,
+  // then the tab-close beacon, or the two racing) shows as a stale form or a lost write: checked
+  // there, before either is answered CONFLICT.
+  const conflictUnlessLanded = async () => {
+    if (
+      idempotency !== undefined &&
+      (await keyLanded(deps, shelterId, idempotency.key, idempotency.decision, errors))
+    ) {
+      return view();
+    }
+    throw errors.CONFLICT();
+  };
   const shelter = await loadShelterOr404(deps, shelterId, errors);
-  if (shelter.version !== expectedVersion) throw errors.CONFLICT();
-  const written = await writePlanned(deps, shelter, plan(shelter), idempotencyKey);
-  if (written === "conflict" && !(await landed())) throw errors.CONFLICT();
+  if (shelter.version !== expectedVersion) return conflictUnlessLanded();
+  const written = await writePlanned(deps, shelter, plan(shelter), idempotency?.key);
+  if (written === "conflict") return conflictUnlessLanded();
   return view();
 }
 
+/** The queue decisions that take an idempotency key, each stored as the id of its own line. */
+export type QueueDecision = "accept" | "accept_and_verify" | "donation_approve";
+
+/** The line that records each decision, the one whose id is the decision's key. */
+export function recordsDecision(decision: QueueDecision, entry: ShelterHistoryEntry): boolean {
+  switch (decision) {
+    case "accept":
+      return entry.kind === "verification" && entry.event.type === "accept_application";
+    case "accept_and_verify":
+      return entry.kind === "verification" && entry.event.type === "approve";
+    case "donation_approve":
+      return entry.kind === "donation_decided" && entry.decision === "approved";
+    /* v8 ignore next 4 -- exists so the compiler rejects an unhandled decision; unreachable at runtime */
+    default: {
+      const unreachable: never = decision;
+      return unreachable;
+    }
+  }
+}
+
 /**
- * Whether a decision's key is already the id of one of this shelter's history lines. A key on
- * another shelter's line is a client fault (keys are per decision), answered CONFLICT.
+ * Whether this decision already landed under its key: the key is the id of this shelter's line
+ * recording this decision. A key on another shelter's line, or on a line recording another
+ * decision, is a client fault (keys are per decision), answered CONFLICT.
  */
 export async function keyLanded(
   deps: Pick<RegistryDeps, "db">,
   shelterId: ShelterId,
   key: string,
+  decision: QueueDecision,
   errors: E<"CONFLICT">,
 ): Promise<boolean> {
-  const owner = await kabinetShelterRepo(deps.db).historyLineShelter(key);
-  if (owner === null) return false;
-  if (owner !== shelterId) throw errors.CONFLICT();
+  const line = await kabinetShelterRepo(deps.db).historyLine(key);
+  if (line === null) return false;
+  if (line.shelterId !== shelterId || !recordsDecision(decision, line.entry)) {
+    throw errors.CONFLICT();
+  }
   return true;
 }
 
@@ -799,7 +831,9 @@ export const registryDonationApprove = (
       return donationDecisionPlan(moderatorId, "approved", deps.now)(shelter);
     },
     errors,
-    input.idempotencyKey,
+    input.idempotencyKey === undefined
+      ? undefined
+      : { key: input.idempotencyKey, decision: "donation_approve" },
   );
 
 export const registryDonationReject = (

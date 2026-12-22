@@ -323,16 +323,18 @@ export function kabinetShelterRepo(db: Database) {
     },
 
     /**
-     * Which shelter a history line belongs to, or null if no line has that id. A queue decision's
-     * idempotency key is its first line's id, so a key already here means the decision landed.
+     * A history line by id with its shelter, or null if none has that id. A queue decision's
+     * idempotency key is the id of the line that records it, so a key here means it landed.
      */
-    async historyLineShelter(id: string): Promise<ShelterId | null> {
+    async historyLine(
+      id: string,
+    ): Promise<{ shelterId: ShelterId; entry: ShelterHistoryEntry } | null> {
       const [row] = await db
-        .select({ shelterId: shelterHistory.shelterId })
+        .select({ shelterId: shelterHistory.shelterId, entry: shelterHistory.entry })
         .from(shelterHistory)
         .where(eq(shelterHistory.id, id))
         .limit(1);
-      return row?.shelterId ?? null;
+      return row ?? null;
     },
 
     /** How many periods the operator has allowed so far, for the two-period limit. */

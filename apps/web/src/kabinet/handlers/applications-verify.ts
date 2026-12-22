@@ -30,8 +30,8 @@ import { uk } from "@opika/i18n";
 import type { ORPCErrorConstructorMap } from "@orpc/server";
 import type { KabinetContext } from "../context";
 import { handOver } from "../notify/hand-over";
-import { landedResult } from "./applications";
-import { acceptEvidence, keyLanded, refuseApprovalGaps } from "./registry-writes";
+import { landedResult, verificationLine } from "./applications";
+import { acceptEvidence, keyLanded, refuseApprovalGaps, same } from "./registry-writes";
 import { changesShowcaseGate } from "./showcase-gate";
 
 export type AcceptAndVerifyDeps = Pick<
@@ -58,8 +58,6 @@ export type AcceptAndVerifyInput = {
 };
 
 type Planned = { changes: AuditedShelterChange[]; entries: ShelterHistoryEntry[] };
-
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 const legalEntityOf = (input: AcceptAndVerifyInput["legalEntity"]): ShelterLegalEntity =>
   input.kind === "registered_ngo"
@@ -102,12 +100,6 @@ function evidenceInputsOf(
   });
   return openSources.success ? [registration, openSources.data] : [registration];
 }
-
-const verificationLine = (
-  from: ShelterVerification,
-  event: VerificationEvent,
-  next: ShelterVerification,
-): ShelterHistoryEntry => ({ kind: "verification", event, from: from.status, to: next.status });
 
 /** `transition` on a move the steps above made legal; anything else is a fault in this file. */
 function moved(state: ShelterVerification, event: VerificationEvent): ShelterVerification {
@@ -240,7 +232,7 @@ export async function applicationsAcceptAndVerify(
   errors: AcceptAndVerifyErrors,
 ): Promise<ApplicationDecisionResult> {
   const key = input.idempotencyKey;
-  if (await keyLanded(deps, input.shelterId, key, errors)) {
+  if (await keyLanded(deps, input.shelterId, key, "accept_and_verify", errors)) {
     return landedResult(deps, input.shelterId, errors);
   }
   const shelter = await shelterRepo(deps.db).findById(input.shelterId);
@@ -268,8 +260,10 @@ export async function applicationsAcceptAndVerify(
     }
   }
   const plan = planAcceptAndVerify(shelter, accepted, input, moderatorId, policy, deps.now, errors);
+  // The key is the approve line's id: the line that records this decision (`recordsDecision`).
+  const last = plan.entries.length - 1;
   const lines = plan.entries.map((entry, index) => ({
-    id: index === 0 ? key : deps.newId(),
+    id: index === last ? key : deps.newId(),
     entry,
   }));
   const result = await kabinetShelterRepo(deps.db).applyAuditedMany({
@@ -281,7 +275,7 @@ export async function applicationsAcceptAndVerify(
     whileStatus: "application",
   });
   if (result.kind === "conflict") {
-    if (await keyLanded(deps, shelter.id, key, errors)) {
+    if (await keyLanded(deps, shelter.id, key, "accept_and_verify", errors)) {
       return landedResult(deps, shelter.id, errors);
     }
     const current = await shelterRepo(deps.db).findById(shelter.id);
