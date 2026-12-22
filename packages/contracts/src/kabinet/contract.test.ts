@@ -140,6 +140,7 @@ const EXPECTED_ACCESS: Record<string, KabinetAccess> = {
   "registry.support.enter": REGISTRY,
   "registry.applications.list": REGISTRY,
   "registry.applications.accept": REGISTRY,
+  "registry.applications.acceptAndVerify": REGISTRY,
   "registry.applications.reject": REGISTRY,
   "session.exitSupport": { surface: "support_exit" },
 };

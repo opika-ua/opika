@@ -12,6 +12,7 @@ import {
 import type { AccessDecision } from "./access";
 import type { KabinetContext } from "./context";
 import { applicationsAccept, applicationsList, applicationsReject } from "./handlers/applications";
+import { applicationsAcceptAndVerify } from "./handlers/applications-verify";
 import { registryCitiesSearch } from "./handlers/registry-cities";
 import { registryDeleteShelter, registryDeletionCounts } from "./handlers/registry-delete";
 import { registryAdminsBlockedAddresses } from "./handlers/registry-email-status";
@@ -239,6 +240,16 @@ export const registryRouter = guarded.router({
       ),
       accept: guarded.registry.applications.accept.handler(({ context, input, errors }) =>
         applicationsAccept(context, operator(context.access), input, errors),
+      ),
+      acceptAndVerify: guarded.registry.applications.acceptAndVerify.handler(
+        ({ context, input, errors }) =>
+          applicationsAcceptAndVerify(
+            context,
+            operator(context.access),
+            locationPolicyOf(context),
+            input,
+            errors,
+          ),
       ),
       reject: guarded.registry.applications.reject.handler(({ context, input, errors }) =>
         applicationsReject(context, operator(context.access), input, errors),

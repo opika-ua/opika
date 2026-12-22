@@ -11,6 +11,7 @@ import type { ShelterWritePolicy } from "./access";
 import type { KabinetPrincipal } from "./actor";
 import { kabinetCookieName } from "./auth";
 import type { KabinetAuthAvailability } from "./auth-route";
+import { KABINET_BEACON_PROCEDURES, kabinetBeaconPath } from "./beacon-paths";
 import { isSameOriginPost } from "./confirm-route";
 import { invitationRouter } from "./invitation-router";
 import { INVITE_PASSWORDS_OFF, type InvitePasswords } from "./invite-password";
@@ -96,6 +97,24 @@ function anonymousPathsOf(node: unknown, path: readonly string[] = []): string[]
 export const KABINET_ANONYMOUS_PATHS: ReadonlySet<string> = new Set(
   anonymousPathsOf(kabinetRouter),
 );
+
+const KABINET_BEACON_PATHS: ReadonlySet<string> = new Set(
+  KABINET_BEACON_PROCEDURES.map(kabinetBeaconPath),
+);
+
+/**
+ * A beacon's `text/plain` body read as the JSON it is (`beacon-paths.ts`), on the beacon paths
+ * only; every other request, and any other content type on those paths, is passed on unchanged.
+ */
+function asJsonIfBeacon(request: Request, path: string): Request {
+  const type = request.headers.get("content-type") ?? "";
+  if (!KABINET_BEACON_PATHS.has(path) || !type.toLowerCase().startsWith("text/plain")) {
+    return request;
+  }
+  const headers = new Headers(request.headers);
+  headers.set("content-type", "application/json");
+  return new Request(request, { headers });
+}
 
 const SESSION_COOKIE_NAMES: ReadonlySet<string> = new Set([
   kabinetCookieName("session_token", true),
@@ -235,7 +254,7 @@ export async function handleKabinetRpc(
     }
   }
   const setCookies: string[] = [];
-  const result = await kabinetRpcHandler.handle(bounded, {
+  const result = await kabinetRpcHandler.handle(asJsonIfBeacon(bounded, path), {
     prefix: KABINET_RPC_PREFIX,
     context: {
       db,

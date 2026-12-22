@@ -174,6 +174,99 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
     `${rejectResult}, ${afterReject?.applicationRejectedAt?.toISOString()}`,
   );
 
+  // «Схвалити й підтвердити» (2026-12-22): application to verified as one audited write, guarded
+  // by the version and the status, its first line's id the decision's idempotency key.
+  const verifying = await application();
+  const before = await shelterRepo(db).findById(verifying);
+  if (before === null) throw new Error("no shelter");
+  const key = randomUUID();
+  const acceptEvent = { type: "accept_application", at: NOW, moderatorId: MOD } as const;
+  const reviewEvent = { type: "start_review", at: NOW, reviewerId: MOD } as const;
+  const approveEvent = { type: "approve", at: NOW, moderatorId: MOD } as const;
+  let verified = before.verification;
+  for (const event of [acceptEvent, reviewEvent, approveEvent]) {
+    const result = transition(verified, event);
+    if (result.kind !== "ok") throw new Error(result.kind);
+    verified = result.next;
+  }
+  const verifyLines = (first: string) => [
+    {
+      id: first,
+      entry: {
+        kind: "verification",
+        event: acceptEvent,
+        from: "application",
+        to: "pending",
+      } as ShelterHistoryEntry,
+    },
+    {
+      id: randomUUID(),
+      entry: {
+        kind: "verification",
+        event: approveEvent,
+        from: "under_review",
+        to: "verified",
+      } as ShelterHistoryEntry,
+    },
+  ];
+  const verifyWrite = (expectedVersion: number, first: string) =>
+    kabinetShelterRepo(db).applyAuditedMany({
+      shelterId: verifying,
+      expectedVersion,
+      changes: [
+        { kind: "verification", verification: verified },
+        {
+          kind: "legal_entity",
+          legalEntity: {
+            kind: "sole_proprietor",
+            legalName: "ФОП Смоук",
+            edrpou: "12345678" as never,
+          },
+        },
+        {
+          kind: "premises",
+          premises: {
+            kind: "address",
+            address: {
+              line1: "вул. Смоук, 1",
+              line2: null,
+              postalCode: null,
+              cityId: city.id,
+              district: null,
+              coordinates: null,
+            },
+          },
+          publicLocation: at,
+        },
+      ],
+      entries: verifyLines(first),
+      now: NOW,
+      whileStatus: "application",
+    });
+  const verifiedWrite = await verifyWrite(before.version, key);
+  const [afterVerify] = await db.select().from(shelters).where(eq(shelters.id, verifying));
+  check(
+    "one-step verify: an application is verified in one statement, its early listing cleared",
+    verifiedWrite.kind === "ok" &&
+      afterVerify?.verificationStatus === "verified" &&
+      afterVerify.earlyListingSince === null &&
+      afterVerify.legalEntity?.kind === "sole_proprietor" &&
+      afterVerify.premises === "address",
+    `${verifiedWrite.kind}, ${afterVerify?.verificationStatus}`,
+  );
+  check(
+    "decision key: the first line's id finds its shelter, an unknown id finds none",
+    (await kabinetShelterRepo(db).historyLineShelter(key)) === verifying &&
+      (await kabinetShelterRepo(db).historyLineShelter(randomUUID())) === null,
+    "historyLineShelter",
+  );
+  const guarded = await verifyWrite(afterVerify?.version ?? -1, randomUUID());
+  check(
+    "the status guard: the current version on a shelter no longer an application writes nothing",
+    guarded.kind === "conflict" && (await kabinetShelterRepo(db).historyOf(verifying)).length === 2,
+    guarded.kind,
+  );
+
   check(
     "accepted applications still shown early are listed",
     (await repo.earlyListed()).some((row) => row.shelterId === accepted),

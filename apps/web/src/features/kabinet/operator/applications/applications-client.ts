@@ -12,7 +12,11 @@ const { applications, donation } = registryContract.registry;
  */
 export const applicationsBrowserContract = {
   registry: {
-    applications: { accept: applications.accept, reject: applications.reject },
+    applications: {
+      accept: applications.accept,
+      acceptAndVerify: applications.acceptAndVerify,
+      reject: applications.reject,
+    },
     donation: { approve: donation.approve, reject: donation.reject },
   },
 } as const;

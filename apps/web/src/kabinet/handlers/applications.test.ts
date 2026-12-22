@@ -151,7 +151,7 @@ describe("registry.applications.accept", () => {
     const result = await applicationsAccept(
       deps(),
       OPERATOR,
-      { shelterId: app.id, expectedVersion: app.version },
+      { shelterId: app.id, expectedVersion: app.version, idempotencyKey: randomUUID() },
       errors,
     );
     expect(result).toEqual({ kind: "email_unconfirmed" });
@@ -166,7 +166,7 @@ describe("registry.applications.accept", () => {
     const result = await applicationsAccept(
       deps(),
       OPERATOR,
-      { shelterId: app.id, expectedVersion: app.version },
+      { shelterId: app.id, expectedVersion: app.version, idempotencyKey: randomUUID() },
       errors,
     );
     expect(result).toEqual({ kind: "decided", status: "pending" });
@@ -191,8 +191,13 @@ describe("registry.applications.accept", () => {
   it("a second click answers already_decided and mails nobody again", async () => {
     const app = await application();
     const input = { shelterId: app.id, expectedVersion: app.version };
-    await applicationsAccept(deps(), OPERATOR, input, errors);
-    const second = await applicationsAccept(deps(), OPERATOR, input, errors);
+    await applicationsAccept(deps(), OPERATOR, { ...input, idempotencyKey: randomUUID() }, errors);
+    const second = await applicationsAccept(
+      deps(),
+      OPERATOR,
+      { ...input, idempotencyKey: randomUUID() },
+      errors,
+    );
     expect(second).toEqual({ kind: "already_decided", status: "pending" });
     expect(await historyOf(app.id)).toHaveLength(2);
     await settled();
@@ -203,8 +208,8 @@ describe("registry.applications.accept", () => {
     const app = await application();
     const input = { shelterId: app.id, expectedVersion: app.version };
     const results = await Promise.all([
-      applicationsAccept(deps(), OPERATOR, input, errors),
-      applicationsAccept(deps(), OPERATOR, input, errors),
+      applicationsAccept(deps(), OPERATOR, { ...input, idempotencyKey: randomUUID() }, errors),
+      applicationsAccept(deps(), OPERATOR, { ...input, idempotencyKey: randomUUID() }, errors),
     ]);
     expect(results.map((result) => result.kind).sort()).toEqual(["already_decided", "decided"]);
     expect(await historyOf(app.id)).toHaveLength(2);
@@ -218,7 +223,7 @@ describe("registry.applications.accept", () => {
     await applicationsAccept(
       deps(),
       OPERATOR,
-      { shelterId: app.id, expectedVersion: app.version },
+      { shelterId: app.id, expectedVersion: app.version, idempotencyKey: randomUUID() },
       errors,
     );
     await sendApplicationDecision(transactional().mail, {
@@ -238,7 +243,7 @@ describe("registry.applications.accept", () => {
       applicationsAccept(
         deps(),
         OPERATOR,
-        { shelterId: app.id, expectedVersion: app.version + 1 },
+        { shelterId: app.id, expectedVersion: app.version + 1, idempotencyKey: randomUUID() },
         errors,
       ),
     ).rejects.toMatchObject({ code: "CONFLICT" });
@@ -250,7 +255,7 @@ describe("registry.applications.accept", () => {
     const error = await applicationsAccept(
       deps(),
       OPERATOR,
-      { shelterId: randomUUID() as ShelterId, expectedVersion: 0 },
+      { shelterId: randomUUID() as ShelterId, expectedVersion: 0, idempotencyKey: randomUUID() },
       errors,
     ).catch((caught: unknown) => caught);
     expect(error instanceof ORPCError && error.code).toBe("NOT_FOUND");
@@ -268,7 +273,7 @@ describe("registry.applications.accept", () => {
     const result = await applicationsAccept(
       deps(),
       OPERATOR,
-      { shelterId: shelter.id, expectedVersion: shelter.version },
+      { shelterId: shelter.id, expectedVersion: shelter.version, idempotencyKey: randomUUID() },
       errors,
     );
     expect(result).toEqual({ kind: "already_decided", status: "pending" });
@@ -365,7 +370,7 @@ describe("registry.applications.list", () => {
     await applicationsAccept(
       deps(),
       OPERATOR,
-      { shelterId: app.id, expectedVersion: app.version },
+      { shelterId: app.id, expectedVersion: app.version, idempotencyKey: randomUUID() },
       errors,
     );
     const view = await applicationsList(deps(new Date(NOW.getTime() + 24 * HOUR)), OPERATOR);
@@ -540,7 +545,7 @@ describe("through the served route", () => {
       shelterAdminId: randomUUID() as ShelterAdminId,
       shelterId: app.id,
     };
-    const input = { shelterId: app.id, expectedVersion: app.version };
+    const input = { shelterId: app.id, expectedVersion: app.version, idempotencyKey: randomUUID() };
     expect((await call("registry.applications.accept", input, admin)).status).toBe(403);
     expect(await statusOf(app.id)).toBe("application");
     const accepted = await call("registry.applications.accept", input, asOperator);
@@ -553,7 +558,7 @@ describe("through the served route", () => {
     const app = await application();
     const accepted = await call(
       "registry.applications.accept",
-      { shelterId: app.id, expectedVersion: app.version },
+      { shelterId: app.id, expectedVersion: app.version, idempotencyKey: randomUUID() },
       asOperator,
       { transactionalMail: () => transactional() },
     );

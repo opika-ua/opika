@@ -56,6 +56,7 @@ describe("the «Заявки» browser client", () => {
   it("reaches exactly the queue decisions and the donation decisions, no read", () => {
     expect(picked.map((leaf) => leaf.path).sort()).toEqual([
       "registry.applications.accept",
+      "registry.applications.acceptAndVerify",
       "registry.applications.reject",
       "registry.donation.approve",
       "registry.donation.reject",

@@ -287,7 +287,7 @@ const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
 
   location: 4,
 
-  applications: 25,
+  applications: 29,
 };
 
 /**

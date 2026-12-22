@@ -1,12 +1,15 @@
 import type { ApplicationQueueItemView, ApplicationsQueueView } from "@opika/contracts";
 import type { CityId, ShelterId } from "@opika/domain";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, type ComponentProps } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "../../../../ui/Toast";
 import { apiError } from "../actions/test-fixtures";
 import { ApplicationsBlock } from "./ApplicationsBlock";
 import type { ApplicationsClient } from "./applications-client";
 import { ApplicationDecision, DonationQueueDecision, reasonOf } from "./QueueDecisions";
+import { legalKindOfOrganisation, UNDO_WINDOW_MS } from "./queue-verify";
 
 /** The «Заявки» block as the operator meets it: what each card says, and what each button sends. */
 
@@ -57,13 +60,14 @@ const view = (overrides: Partial<ApplicationsQueueView> = {}): ApplicationsQueue
 function fakeClient() {
   const fns = {
     accept: vi.fn(),
+    verify: vi.fn(),
     reject: vi.fn(),
     approve: vi.fn(),
     rejectDonation: vi.fn(),
   };
   const client = {
     registry: {
-      applications: { accept: fns.accept, reject: fns.reject },
+      applications: { accept: fns.accept, acceptAndVerify: fns.verify, reject: fns.reject },
       donation: { approve: fns.approve, reject: fns.rejectDonation },
     },
   } as unknown as ApplicationsClient;
@@ -83,7 +87,7 @@ describe("ApplicationsBlock", () => {
     expect(screen.getByText("Бровари")).toBeTruthy();
     expect(screen.getByText("@lapa_help")).toBeTruthy();
     expect(screen.getByText("Email підтверджено")).toBeTruthy();
-    expect(screen.getByText("3 чернетки, 7 фото")).toBeTruthy();
+    expect(screen.getByText("Чернетки: 3")).toBeTruthy();
     expect(screen.queryByText("Чекає понад 36 годин")).toBeNull();
   });
 
@@ -267,95 +271,326 @@ describe("ApplicationsBlock", () => {
   });
 });
 
-describe("ApplicationDecision", () => {
-  it("«Схвалити» sends the card's version, says so and re-reads the page", async () => {
+/** The row's decisions wait 10 s for «Скасувати» (owner, 2026-12-22): fake timers drive the window. */
+const beaconUrl = (procedure: string) => `${window.location.origin}/api/kabinet/${procedure}`;
+
+function decision(
+  client: ApplicationsClient,
+  props: Partial<ComponentProps<typeof ApplicationDecision>> = {},
+) {
+  return render(
+    <ToastProvider dismissLabel="Закрити">
+      <ApplicationDecision
+        shelterId={SHELTER}
+        version={3}
+        name="Лапа"
+        emailStatus="confirmed"
+        organisationKind="charity_fund"
+        link={LINK}
+        cityName="Бровари"
+        today="2026-11-20"
+        client={client}
+        {...props}
+      />
+    </ToastProvider>,
+  );
+}
+
+const press = (element: HTMLElement) => act(() => element.click());
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+/** Lets the send's promise settle and React render what it set. */
+const settle = () => act(async () => {});
+const toastUndo = () => screen.getByRole("button", { name: "Скасувати" });
+
+let beacon: ReturnType<typeof vi.fn>;
+
+/** Fake timers and a recording `sendBeacon`, for the describes that drive the 10 s window. */
+function withWindow() {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    beacon = vi.fn(() => true);
+    Object.defineProperty(navigator, "sendBeacon", { value: beacon, configurable: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
+
+const beaconInput = (call: number): Record<string, unknown> =>
+  (JSON.parse(String(beacon.mock.calls[call]?.[1])) as { json: Record<string, unknown> }).json;
+
+const KEY = expect.stringMatching(/^[0-9a-f-]{36}$/);
+
+describe("ApplicationDecision: «Схвалити» waits for «Скасувати»", () => {
+  withWindow();
+  it("sends nothing for 10 s, then once, with the card's version and a key; says so and re-reads", async () => {
     const { client, fns } = fakeClient();
     fns.accept.mockResolvedValue({ kind: "decided", status: "pending" });
-    render(
-      <ApplicationDecision
-        shelterId={SHELTER}
-        version={3}
-        name="Лапа"
-        emailStatus="confirmed"
-        client={client}
-      />,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Схвалити" }));
-    expect(fns.accept).toHaveBeenCalledWith({ shelterId: SHELTER, expectedVersion: 3 });
-    expect(await screen.findByText("Заявку схвалено")).toBeTruthy();
-    expect(router.refresh).toHaveBeenCalled();
-  });
-
-  it("a double tap sends one decision", async () => {
-    const { client, fns } = fakeClient();
-    let answer: (value: unknown) => void = () => {};
-    fns.accept.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-    render(
-      <ApplicationDecision
-        shelterId={SHELTER}
-        version={3}
-        name="Лапа"
-        emailStatus="confirmed"
-        client={client}
-      />,
-    );
-    const button = screen.getByRole("button", { name: "Схвалити" });
-    button.click();
-    button.click();
-    answer({ kind: "decided", status: "pending" });
-    await screen.findByText("Заявку схвалено");
+    decision(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    expect(screen.getByText("Схвалено")).toBeTruthy();
+    await wait(UNDO_WINDOW_MS - 1);
+    expect(fns.accept).not.toHaveBeenCalled();
+    await wait(1);
+    await settle();
     expect(fns.accept).toHaveBeenCalledTimes(1);
+    expect(fns.accept).toHaveBeenCalledWith({
+      shelterId: SHELTER,
+      expectedVersion: 3,
+      idempotencyKey: KEY,
+    });
+    expect(screen.getByText("Заявку схвалено")).toBeTruthy();
+    expect(router.refresh).toHaveBeenCalled();
+    // Sent is sent: a later hide sends nothing more.
+    window.dispatchEvent(new Event("pagehide"));
+    expect(beacon).not.toHaveBeenCalled();
   });
 
-  it("«Схвалити» does nothing while the email is unconfirmed", async () => {
+  it("«Скасувати» sends nothing, ever: not after the window, not when the tab closes", async () => {
     const { client, fns } = fakeClient();
-    render(
-      <ApplicationDecision
-        shelterId={SHELTER}
-        version={3}
-        name="Лапа"
-        emailStatus="unconfirmed"
-        client={client}
-      />,
-    );
-    const button = screen.getByRole("button", { name: "Схвалити" });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-    await userEvent.click(button);
+    decision(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    await press(toastUndo());
+    await wait(UNDO_WINDOW_MS * 3);
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    expect(fns.accept).not.toHaveBeenCalled();
+    expect(beacon).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Схвалити" }).getAttribute("aria-disabled"),
+    ).toBeNull();
+  });
+
+  it("a tab closing inside the window sends one beacon, and the timer sends nothing after it", async () => {
+    const { client, fns } = fakeClient();
+    decision(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    window.dispatchEvent(new Event("pagehide"));
+    window.dispatchEvent(new Event("pagehide"));
+    await wait(UNDO_WINDOW_MS * 2);
+    await settle();
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect(beacon.mock.calls[0]?.[0]).toBe(beaconUrl("registry/applications/accept"));
+    expect(beaconInput(0)).toEqual({ shelterId: SHELTER, expectedVersion: 3, idempotencyKey: KEY });
     expect(fns.accept).not.toHaveBeenCalled();
   });
 
-  it("a decision someone else made meanwhile is said and the page re-read", async () => {
+  it("a refusal after the window is said in the row, not in a toast", async () => {
     const { client, fns } = fakeClient();
-    fns.accept.mockResolvedValue({ kind: "already_decided", status: "pending" });
-    render(
-      <ApplicationDecision
-        shelterId={SHELTER}
-        version={3}
-        name="Лапа"
-        emailStatus="confirmed"
-        client={client}
-      />,
+    fns.accept.mockResolvedValue({ kind: "email_unconfirmed" });
+    decision(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    await wait(UNDO_WINDOW_MS);
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Не вдалося схвалити: Email не підтверджено. Спробуйте ще раз.",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Схвалити" }));
-    expect(
-      await screen.findByText("З поточного статусу так не можна. Сторінку оновлено."),
-    ).toBeTruthy();
-    expect(router.refresh).toHaveBeenCalled();
+    expect(screen.queryByText("Схвалено")).toBeNull();
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it("«Відхилити»: a preset, sent with no note; a refusal keeps the dialog open", async () => {
+  it("a failed send is said in the row and the buttons work again", async () => {
+    const { client, fns } = fakeClient();
+    fns.accept.mockRejectedValue(apiError("INTERNAL_SERVER_ERROR"));
+    decision(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    await wait(UNDO_WINDOW_MS);
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe("Не вдалося. Спробуйте ще раз.");
+    expect(
+      screen.getByRole("button", { name: "Схвалити" }).getAttribute("aria-disabled"),
+    ).toBeNull();
+  });
+
+  it("a second tap while the toast is up starts nothing more", async () => {
+    const { client, fns } = fakeClient();
+    fns.accept.mockResolvedValue({ kind: "decided", status: "pending" });
+    decision(client);
+    const button = screen.getByRole("button", { name: "Схвалити" });
+    await press(button);
+    await press(button);
+    expect(screen.getAllByText("Схвалено")).toHaveLength(1);
+    await wait(UNDO_WINDOW_MS);
+    await settle();
+    expect(fns.accept).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ApplicationDecision: the email gate (D1)", () => {
+  withWindow();
+  it("neither approval does anything while the email is unconfirmed", async () => {
+    const { client, fns } = fakeClient();
+    decision(client, { emailStatus: "unconfirmed" });
+    const accept = screen.getByRole("button", { name: "Схвалити" });
+    const verify = screen.getByRole("button", { name: "Схвалити й підтвердити" });
+    expect(accept.getAttribute("aria-disabled")).toBe("true");
+    expect(verify.getAttribute("aria-disabled")).toBe("true");
+    await press(accept);
+    await press(verify);
+    await wait(UNDO_WINDOW_MS);
+    expect(screen.queryByRole("textbox", { name: "Код ЄДРПОУ" })).toBeNull();
+    expect(screen.queryByText("Схвалено")).toBeNull();
+    expect(fns.accept).not.toHaveBeenCalled();
+    expect(fns.verify).not.toHaveBeenCalled();
+  });
+});
+
+describe("ApplicationDecision: «Схвалити й підтвердити»", () => {
+  withWindow();
+  const openForm = () => press(screen.getByRole("button", { name: "Схвалити й підтвердити" }));
+  const submitButton = () => {
+    const buttons = screen.getAllByRole("button", { name: "Схвалити й підтвердити" });
+    return buttons[buttons.length - 1] as HTMLElement;
+  };
+
+  it("opens below the row, prefilled from «Хто ви» and the name, the ЄДРПОУ empty, submit last", async () => {
+    const { client } = fakeClient();
+    decision(client, { organisationKind: "public_organisation", name: "Лапа допомоги" });
+    await openForm();
+    expect(
+      (screen.getByRole("radio", { name: "Громадська організація чи фонд" }) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("textbox", { name: "Юридична особа" }) as HTMLInputElement).value,
+    ).toBe("Лапа допомоги");
+    expect((screen.getByRole("textbox", { name: "Код ЄДРПОУ" }) as HTMLInputElement).value).toBe(
+      "",
+    );
+    expect(screen.getByText("Код ЄДРПОУ – 8 цифр.")).toBeTruthy();
+    expect(screen.getByText("Бровари")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Дата реєстрації" })).toBeTruthy();
+    // The submit is the form's last control, so on a phone nothing needs scrolling back up to.
+    const form = submitButton().closest("form") as HTMLFormElement;
+    const controls = form.querySelectorAll("input, button, a");
+    expect(controls.item(controls.length - 1)).toBe(submitButton());
+  });
+
+  it.each([
+    ["shelter", null],
+    [null, null],
+    ["volunteer_initiative", "unregistered_initiative"],
+    ["individual_volunteer", "unregistered_initiative"],
+    ["charity_fund", "registered_ngo"],
+    ["public_organisation", "registered_ngo"],
+  ] as const)("«Хто ви» %s starts the legal form at %s", async (kind, expected) => {
+    expect(legalKindOfOrganisation(kind)).toBe(expected);
+    const { client } = fakeClient();
+    decision(client, { organisationKind: kind });
+    await openForm();
+    const checked = screen
+      .getAllByRole("radio")
+      .filter((radio) => (radio as HTMLInputElement).checked)
+      .map((radio) => radio.getAttribute("value"));
+    expect(checked).toEqual(expected === null ? [] : [expected]);
+  });
+
+  it("an initiative gets the note and the card link, and no form to send", async () => {
+    const { client } = fakeClient();
+    decision(client, { organisationKind: "volunteer_initiative" });
+    await openForm();
+    expect(
+      screen.getByText(
+        "Ініціативі потрібна рекомендація або документи постійної роботи – перевірте в картці.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Відкрити картку" }).getAttribute("href")).toContain(
+      SHELTER,
+    );
+    expect(screen.queryByRole("textbox", { name: "Код ЄДРПОУ" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Схвалити й підтвердити" })).toHaveLength(1);
+  });
+
+  it("the submit stays inert until the open sources are ticked; then it waits, and sends once", async () => {
+    const { client, fns } = fakeClient();
+    fns.verify.mockResolvedValue({ kind: "decided", status: "verified" });
+    decision(client, { organisationKind: null });
+    await openForm();
+    await press(screen.getByRole("radio", { name: "ФОП" }));
+    expect(screen.queryByRole("group", { name: "Дата реєстрації" })).toBeNull();
+    type("Юридична особа", "ФОП Коваль О. І.");
+    type("Код ЄДРПОУ", "12345678");
+    type("Вулиця, будинок", "вул. Липова, 3");
+    expect(submitButton().getAttribute("aria-disabled")).toBe("true");
+    await press(submitButton());
+    expect(screen.queryByText("Схвалено й підтверджено")).toBeNull();
+    expect(screen.getByRole("link", { name: LINK })).toBeTruthy();
+    await press(screen.getByRole("checkbox", { name: "Відкриті джерела перевірено" }));
+    expect(submitButton().getAttribute("aria-disabled")).toBeNull();
+    await press(submitButton());
+    expect(screen.getByText("Схвалено й підтверджено")).toBeTruthy();
+    expect(fns.verify).not.toHaveBeenCalled();
+    await wait(UNDO_WINDOW_MS);
+    await settle();
+    expect(fns.verify).toHaveBeenCalledTimes(1);
+    expect(fns.verify).toHaveBeenCalledWith({
+      shelterId: SHELTER,
+      expectedVersion: 3,
+      idempotencyKey: KEY,
+      legalEntity: { kind: "sole_proprietor", legalName: "ФОП Коваль О. І.", edrpou: "12345678" },
+      street: "вул. Липова, 3",
+      openSourcesChecked: true,
+    });
+    expect(screen.getByText("Заявку схвалено")).toBeTruthy();
+  });
+
+  it("a missing street or ЄДРПОУ is said on its field, and nothing starts", async () => {
+    const { client, fns } = fakeClient();
+    decision(client, { organisationKind: null });
+    await openForm();
+    await press(screen.getByRole("radio", { name: "ФОП" }));
+    await press(screen.getByRole("checkbox", { name: "Відкриті джерела перевірено" }));
+    await press(submitButton());
+    expect(screen.getAllByText("Це поле потрібне.")).toHaveLength(2);
+    expect(screen.queryByText("Схвалено й підтверджено")).toBeNull();
+    await wait(UNDO_WINDOW_MS);
+    expect(fns.verify).not.toHaveBeenCalled();
+  });
+
+  it("an application with no link can't be ticked, so the submit stays inert", async () => {
+    const { client } = fakeClient();
+    decision(client, { link: null });
+    await openForm();
+    const tick = screen.getByRole("checkbox", { name: "Відкриті джерела перевірено" });
+    expect((tick as HTMLInputElement).disabled).toBe(true);
+    expect(submitButton().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("a tab closing in the window sends the whole form by beacon, once", async () => {
+    const { client, fns } = fakeClient();
+    decision(client, { organisationKind: null });
+    await openForm();
+    await press(screen.getByRole("radio", { name: "ФОП" }));
+    type("Код ЄДРПОУ", "12345678");
+    type("Вулиця, будинок", "вул. Липова, 3");
+    await press(screen.getByRole("checkbox", { name: "Відкриті джерела перевірено" }));
+    await press(submitButton());
+    window.dispatchEvent(new Event("pagehide"));
+    window.dispatchEvent(new Event("pagehide"));
+    await wait(UNDO_WINDOW_MS);
+    await settle();
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect(beacon.mock.calls[0]?.[0]).toBe(beaconUrl("registry/applications/acceptAndVerify"));
+    expect(beaconInput(0)).toEqual({
+      shelterId: SHELTER,
+      expectedVersion: 3,
+      idempotencyKey: KEY,
+      legalEntity: { kind: "sole_proprietor", legalName: "Лапа", edrpou: "12345678" },
+      street: "вул. Липова, 3",
+      openSourcesChecked: true,
+    });
+    expect(fns.verify).not.toHaveBeenCalled();
+  });
+});
+
+describe("ApplicationDecision: «Відхилити»", () => {
+  it("a preset, sent at once with no note; a refusal keeps the dialog open", async () => {
     const { client, fns } = fakeClient();
     fns.reject.mockRejectedValueOnce(apiError("INTERNAL_SERVER_ERROR"));
     fns.reject.mockResolvedValueOnce({ kind: "decided", status: "rejected" });
-    render(
-      <ApplicationDecision
-        shelterId={SHELTER}
-        version={3}
-        name="Лапа"
-        emailStatus="unconfirmed"
-        client={client}
-      />,
-    );
+    decision(client, { emailStatus: "unconfirmed" });
     await userEvent.click(screen.getByRole("button", { name: "Відхилити" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Відхилити «Лапа»?" }));
     const confirm = dialog.getByRole("button", { name: "Відхилити" });
@@ -395,34 +630,62 @@ describe("reasonOf", () => {
   });
 });
 
-describe("DonationQueueDecision", () => {
-  it("approves the proposal at the version read", async () => {
-    const { client, fns } = fakeClient();
-    fns.approve.mockResolvedValue({});
-    render(
+function donation(client: ApplicationsClient) {
+  return render(
+    <ToastProvider dismissLabel="Закрити">
       <DonationQueueDecision
         shelterId={SHELTER}
         version={4}
         proposedUrl="https://send.monobank.ua/jar/abc"
         client={client}
-      />,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Схвалити" }));
-    expect(fns.approve).toHaveBeenCalledWith({ shelterId: SHELTER, expectedVersion: 4 });
-    expect(await screen.findByText("Посилання схвалено.")).toBeTruthy();
+      />
+    </ToastProvider>,
+  );
+}
+
+describe("DonationQueueDecision", () => {
+  withWindow();
+  it("«Схвалити» waits 10 s, then approves the proposal at the version read, with a key", async () => {
+    const { client, fns } = fakeClient();
+    fns.approve.mockResolvedValue({});
+    donation(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    expect(screen.getByText("Посилання схвалено")).toBeTruthy();
+    await wait(UNDO_WINDOW_MS - 1);
+    expect(fns.approve).not.toHaveBeenCalled();
+    await wait(1);
+    await settle();
+    expect(fns.approve).toHaveBeenCalledTimes(1);
+    expect(fns.approve).toHaveBeenCalledWith({
+      shelterId: SHELTER,
+      expectedVersion: 4,
+      idempotencyKey: KEY,
+    });
+    expect(screen.getByText("Посилання схвалено.")).toBeTruthy();
+  });
+
+  it("«Скасувати» sends nothing; a tab closing in a new window sends one beacon", async () => {
+    const { client, fns } = fakeClient();
+    donation(client);
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    await press(toastUndo());
+    await wait(UNDO_WINDOW_MS);
+    expect(fns.approve).not.toHaveBeenCalled();
+    expect(beacon).not.toHaveBeenCalled();
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    window.dispatchEvent(new Event("pagehide"));
+    await wait(UNDO_WINDOW_MS);
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect(beacon.mock.calls[0]?.[0]).toBe(beaconUrl("registry/donation/approve"));
+    expect(beaconInput(0)).toEqual({ shelterId: SHELTER, expectedVersion: 4, idempotencyKey: KEY });
+    expect(fns.approve).not.toHaveBeenCalled();
   });
 
   it("a proposal changed meanwhile is CONFLICT: said, and the page re-read", async () => {
+    vi.useRealTimers();
     const { client, fns } = fakeClient();
     fns.rejectDonation.mockRejectedValue(apiError("CONFLICT"));
-    render(
-      <DonationQueueDecision
-        shelterId={SHELTER}
-        version={4}
-        proposedUrl="https://send.monobank.ua/jar/abc"
-        client={client}
-      />,
-    );
+    donation(client);
     await userEvent.click(screen.getByRole("button", { name: "Відхилити" }));
     expect(
       await screen.findByText("Пропозиція змінилася, поки сторінка була відкрита. Тут – поточна."),

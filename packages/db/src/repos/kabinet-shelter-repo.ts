@@ -192,6 +192,8 @@ export function kabinetShelterRepo(db: Database) {
       changes: readonly AuditedShelterChange[];
       entries: readonly { id: string; entry: ShelterHistoryEntry }[];
       now: Date;
+      /** Defense in depth beside the version, as the queue's own decisions keep: `application`. */
+      whileStatus?: ShelterVerification["status"];
     }): Promise<AuditedWriteResult> {
       if (input.entries.length === 0) throw new Error("An audited write needs at least one entry");
       const columns = Object.assign({}, ...input.changes.map(columnsOf));
@@ -203,7 +205,15 @@ export function kabinetShelterRepo(db: Database) {
             version: sql`${shelters.version} + 1`,
             lastUpdatedAt: input.now,
           })
-          .where(and(eq(shelters.id, input.shelterId), eq(shelters.version, input.expectedVersion)))
+          .where(
+            and(
+              eq(shelters.id, input.shelterId),
+              eq(shelters.version, input.expectedVersion),
+              input.whileStatus === undefined
+                ? undefined
+                : eq(shelters.verificationStatus, input.whileStatus),
+            ),
+          )
           .returning({ id: shelters.id }),
       );
       // An address move and a city move both carry the animals that follow the shelter's city.
@@ -310,6 +320,19 @@ export function kabinetShelterRepo(db: Database) {
         at: historyEntryAt(input.entry),
         entry: input.entry,
       });
+    },
+
+    /**
+     * Which shelter a history line belongs to, or null if no line has that id. A queue decision's
+     * idempotency key is its first line's id, so a key already here means the decision landed.
+     */
+    async historyLineShelter(id: string): Promise<ShelterId | null> {
+      const [row] = await db
+        .select({ shelterId: shelterHistory.shelterId })
+        .from(shelterHistory)
+        .where(eq(shelterHistory.id, id))
+        .limit(1);
+      return row?.shelterId ?? null;
     },
 
     /** How many periods the operator has allowed so far, for the two-period limit. */

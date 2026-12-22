@@ -442,15 +442,34 @@ export const uk = {
         same_email: "той самий email",
         same_link: "те саме посилання",
       },
-      drafts: "{animals}, {photos}",
-      draftsAnimals: { one: "{count} чернетка", few: "{count} чернетки", many: "{count} чернеток" },
-      draftsPhotos: { one: "{count} фото", few: "{count} фото", many: "{count} фото" },
+      /** Owner-approved 2026-12-22 (the queue's one-step verify): the draft cards' count. */
+      drafts: "Чернетки: {count}",
       waitingLong: "Чекає понад 36 годин",
       /** Owner, 2026-11-18: a card the queue couldn't read; the shelter id follows in small text. */
       cardUnreadable:
         "Цю заявку не вдалося показати. Відкрийте притулок у списку, щоб переглянути її.",
       accept: "Схвалити",
       reject: "Відхилити",
+      /**
+       * «Схвалити й підтвердити» in the queue row, owner-approved 2026-12-22, verbatim. The form
+       * reuses S2's labels; an initiative gets the note and the card link instead of the form.
+       */
+      verify: {
+        open: "Схвалити й підтвердити",
+        submit: "Схвалити й підтвердити",
+        openSourcesChecked: "Відкриті джерела перевірено",
+        initiativeNote:
+          "Ініціативі потрібна рекомендація або документи постійної роботи – перевірте в картці.",
+        openCard: "Відкрити картку",
+      },
+      /** The deferred send's toasts and its inline failure (owner, 2026-12-22, verbatim). */
+      sent: {
+        verified: "Схвалено й підтверджено",
+        accepted: "Схвалено",
+        donationApproved: "Посилання схвалено",
+        undo: "Скасувати",
+        failed: "Не вдалося схвалити: {reason}. Спробуйте ще раз.",
+      },
       funnel: {
         title: "Реєстрації за 30 днів",
         registered: "Зареєструвалися",

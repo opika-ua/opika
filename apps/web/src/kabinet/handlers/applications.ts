@@ -39,6 +39,7 @@ import {
 import type { ORPCErrorConstructorMap } from "@orpc/server";
 import type { KabinetContext } from "../context";
 import { sendApplicationDecision } from "./applications-mail";
+import { keyLanded } from "./registry-writes";
 
 /**
  * The operator's «Заявки» block (§3). Decisions follow `acceptApplication` / `rejectApplication`
@@ -47,7 +48,7 @@ import { sendApplicationDecision } from "./applications-mail";
  */
 export type ApplicationsDeps = Pick<KabinetContext, "db" | "now" | "newId" | "transactionalMail">;
 
-type DecisionErrors = ORPCErrorConstructorMap<{
+export type DecisionErrors = ORPCErrorConstructorMap<{
   CONFLICT: typeof apiErrors.CONFLICT;
   NOT_FOUND: typeof apiErrors.NOT_FOUND;
 }>;
@@ -250,10 +251,14 @@ const verificationLine = (shelter: Shelter, decided: Decided): ShelterHistoryEnt
  */
 async function decide(
   deps: ApplicationsDeps,
-  input: { shelterId: ShelterId; expectedVersion: number },
+  input: { shelterId: ShelterId; expectedVersion: number; idempotencyKey?: string | undefined },
   errors: DecisionErrors,
   spec: DecisionSpec,
 ): Promise<ApplicationDecisionResult> {
+  const key = input.idempotencyKey;
+  if (key !== undefined && (await keyLanded(deps, input.shelterId, key, errors))) {
+    return landedResult(deps, input.shelterId, errors);
+  }
   const shelter = await shelterRepo(deps.db).findById(input.shelterId);
   if (shelter === null) throw errors.NOT_FOUND();
   const facts = await registrationFactsRepo(deps.db).of(shelter.id);
@@ -283,10 +288,16 @@ async function decide(
     shelterId: shelter.id,
     expectedVersion: input.expectedVersion,
     decision,
-    entries: entries.map((entry) => ({ id: deps.newId(), entry })),
+    entries: entries.map((entry, index) => ({
+      id: index === 0 && key !== undefined ? key : deps.newId(),
+      entry,
+    })),
     now: deps.now,
   });
   if (result === "lost") {
+    if (key !== undefined && (await keyLanded(deps, shelter.id, key, errors))) {
+      return landedResult(deps, shelter.id, errors);
+    }
     const current = await shelterRepo(deps.db).findById(shelter.id);
     if (current === null) throw errors.NOT_FOUND();
     if (current.verification.status !== "application") {
@@ -322,10 +333,21 @@ async function decide(
   return { kind: "decided", status: planned.next.status };
 }
 
+/** A decision whose key is already on file landed earlier: the same answer, nothing written. */
+export async function landedResult(
+  deps: Pick<ApplicationsDeps, "db">,
+  shelterId: ShelterId,
+  errors: DecisionErrors,
+): Promise<ApplicationDecisionResult> {
+  const current = await shelterRepo(deps.db).findById(shelterId);
+  if (current === null) throw errors.NOT_FOUND();
+  return { kind: "decided", status: current.verification.status };
+}
+
 export function applicationsAccept(
   deps: ApplicationsDeps,
   moderatorId: ModeratorId,
-  input: { shelterId: ShelterId; expectedVersion: number },
+  input: { shelterId: ShelterId; expectedVersion: number; idempotencyKey: string },
   errors: DecisionErrors,
 ): Promise<ApplicationDecisionResult> {
   return decide(deps, input, errors, {

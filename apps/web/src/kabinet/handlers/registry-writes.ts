@@ -70,9 +70,14 @@ export async function writePlanned(
   deps: RegistryDeps,
   shelter: Shelter,
   plan: Planned,
+  /** A decision's idempotency key, stored as its first line's id (`DecisionKeySchema`). */
+  firstLineId?: string,
 ): Promise<"ok" | "conflict" | "no_change"> {
   if (plan.entries.length === 0) return "no_change";
-  const lines = plan.entries.map((entry) => ({ id: deps.newId(), entry }));
+  const lines = plan.entries.map((entry, index) => ({
+    id: index === 0 && firstLineId !== undefined ? firstLineId : deps.newId(),
+    entry,
+  }));
   const result = await kabinetShelterRepo(deps.db).applyAuditedMany({
     shelterId: shelter.id,
     expectedVersion: shelter.version,
@@ -100,11 +105,35 @@ async function editFromForm(
   expectedVersion: number,
   plan: (shelter: Shelter) => Planned,
   errors: E<"CONFLICT">,
+  idempotencyKey?: string,
 ): Promise<RegistryShelterView> {
+  const view = async () =>
+    registryShelterView(deps, await loadShelterOr404(deps, shelterId, errors));
+  // A key already on file is this decision landing earlier (the timer, then the tab-close beacon).
+  const landed = async () =>
+    idempotencyKey !== undefined && (await keyLanded(deps, shelterId, idempotencyKey, errors));
+  if (await landed()) return view();
   const shelter = await loadShelterOr404(deps, shelterId, errors);
   if (shelter.version !== expectedVersion) throw errors.CONFLICT();
-  if ((await writePlanned(deps, shelter, plan(shelter))) === "conflict") throw errors.CONFLICT();
-  return registryShelterView(deps, await loadShelterOr404(deps, shelterId, errors));
+  const written = await writePlanned(deps, shelter, plan(shelter), idempotencyKey);
+  if (written === "conflict" && !(await landed())) throw errors.CONFLICT();
+  return view();
+}
+
+/**
+ * Whether a decision's key is already the id of one of this shelter's history lines. A key on
+ * another shelter's line is a client fault (keys are per decision), answered CONFLICT.
+ */
+export async function keyLanded(
+  deps: Pick<RegistryDeps, "db">,
+  shelterId: ShelterId,
+  key: string,
+  errors: E<"CONFLICT">,
+): Promise<boolean> {
+  const owner = await kabinetShelterRepo(deps.db).historyLineShelter(key);
+  if (owner === null) return false;
+  if (owner !== shelterId) throw errors.CONFLICT();
+  return true;
 }
 
 const MAX_ATTEMPTS = 3;
@@ -431,26 +460,31 @@ export const registryApprove = (
     input.shelterId,
     () => ({ type: "approve", at: deps.now, moderatorId }),
     errors,
-    (shelter) => {
-      const gaps = approvalGaps(
-        shelter,
-        shelter.verification.evidence,
-        DEFAULT_VERIFICATION_POLICY,
-      );
-      const [missing, ...moreMissing] = gaps.flatMap((gap) =>
-        gap.on === "verified_data" ? [gap.field] : [],
-      );
-      if (missing !== undefined)
-        throw errors.VERIFIED_DATA_MISSING({ data: { missing: [missing, ...moreMissing] } });
-      const [first, ...rest] = gaps.flatMap((gap): EvidenceGap[] => {
-        if (gap.on !== "evidence") return [];
-        const { on: _on, ...evidenceGap } = gap;
-        return [evidenceGap];
-      });
-      if (first !== undefined)
-        throw errors.EVIDENCE_INSUFFICIENT({ data: { gaps: [first, ...rest] } });
-    },
+    (shelter) => refuseApprovalGaps(shelter, shelter.verification.evidence, errors),
   );
+
+/**
+ * Approval's one gate, shared with the queue's «Схвалити й підтвердити»: the verified data first
+ * (VERIFIED_DATA_MISSING), then the evidence against the legal form's policy (EVIDENCE_INSUFFICIENT).
+ */
+export function refuseApprovalGaps(
+  shelter: Pick<Shelter, "legalEntity" | "premises">,
+  evidence: VerificationEvidence,
+  errors: E<"VERIFIED_DATA_MISSING" | "EVIDENCE_INSUFFICIENT">,
+): void {
+  const gaps = approvalGaps(shelter, evidence, DEFAULT_VERIFICATION_POLICY);
+  const [missing, ...moreMissing] = gaps.flatMap((gap) =>
+    gap.on === "verified_data" ? [gap.field] : [],
+  );
+  if (missing !== undefined)
+    throw errors.VERIFIED_DATA_MISSING({ data: { missing: [missing, ...moreMissing] } });
+  const [first, ...rest] = gaps.flatMap((gap): EvidenceGap[] => {
+    if (gap.on !== "evidence") return [];
+    const { on: _on, ...evidenceGap } = gap;
+    return [evidenceGap];
+  });
+  if (first !== undefined) throw errors.EVIDENCE_INSUFFICIENT({ data: { gaps: [first, ...rest] } });
+}
 
 export const registryReinstate = (
   deps: RegistryDeps,
@@ -750,7 +784,7 @@ type DonationDecisionInput = { shelterId: ShelterId; expectedVersion: number };
 export const registryDonationApprove = (
   deps: RegistryDeps,
   moderatorId: ModeratorId,
-  input: DonationDecisionInput,
+  input: DonationDecisionInput & { idempotencyKey?: string | undefined },
   errors: E<"CONFLICT" | "DONATION_LINK_REFUSED">,
 ) =>
   editFromForm(
@@ -765,6 +799,7 @@ export const registryDonationApprove = (
       return donationDecisionPlan(moderatorId, "approved", deps.now)(shelter);
     },
     errors,
+    input.idempotencyKey,
   );
 
 export const registryDonationReject = (
