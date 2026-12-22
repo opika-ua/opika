@@ -98,6 +98,8 @@ describe("0033 shelter premises: the migration", () => {
     // Three rows as 0032 left them: verified with an address, pending with none, pending with
     // an address but no legal entity.
     await client.unsafe("ALTER TABLE shelters ADD COLUMN IF NOT EXISTS premises text");
+    // And 0035's organisation_kind, which the current fixture writes too.
+    await client.unsafe("ALTER TABLE shelters ADD COLUMN IF NOT EXISTS organisation_kind text");
     const withAddress = makeShelter({
       publicLocation: { ...makeShelter().publicLocation, cityId: city.id },
       verification: PENDING,

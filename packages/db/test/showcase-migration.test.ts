@@ -86,6 +86,8 @@ describe("0034 showcase_since", () => {
     const shelter = makeShelter({
       publicLocation: { ...makeShelter().publicLocation, cityId: city.id },
     });
+    // 0035's organisation_kind, which the current fixture writes too.
+    await client.unsafe("ALTER TABLE shelters ADD COLUMN IF NOT EXISTS organisation_kind text");
     await shelterRepo(db).insert(shelter);
     place = { shelterId: shelter.id, cityId: city.id };
   });

@@ -85,6 +85,8 @@ describe("0026 shelter description nullable: the migration", () => {
     );
     // And 0033's premises.
     await client.unsafe("ALTER TABLE shelters ADD COLUMN IF NOT EXISTS premises text");
+    // And 0035's organisation_kind.
+    await client.unsafe("ALTER TABLE shelters ADD COLUMN IF NOT EXISTS organisation_kind text");
     const shelter = await seedShelter();
     await applyMigration(TAG);
 
