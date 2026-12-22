@@ -1,6 +1,7 @@
 "use client";
 
 import type { RegistrationField } from "@opika/contracts";
+import { ORGANISATION_KINDS } from "@opika/domain";
 import { fillTemplate } from "@opika/i18n/public";
 import {
   type ReactNode,
@@ -371,9 +372,10 @@ export function RegistrationForm({
           }}
         >
           <option value="">{copy.organisationKind.empty}</option>
-          {Object.entries(copy.organisationKind.options).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
+          {/* The domain's order, as the kabinet's select: one list, never the catalogue's key order. */}
+          {ORGANISATION_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {copy.organisationKind.options[kind]}
             </option>
           ))}
         </Select>

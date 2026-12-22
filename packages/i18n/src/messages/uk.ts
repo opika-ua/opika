@@ -1906,7 +1906,7 @@ export const uk = {
      * `profile.edrpou`, `profile.contactPerson`, `profileEdit.state.retry`.
      */
     operator: {
-      /** The kind's read-only label on the application card and S4 (pending the owner's confirmation). */
+      /** The kind's read-only label on the application card and S4 (owner, 2026-12-22). */
       organisationKind: "Тип організації",
       shell: {
         role: "адміністратор сайту",
