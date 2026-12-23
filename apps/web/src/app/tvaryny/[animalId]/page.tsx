@@ -13,8 +13,9 @@ import {
 import { HomeFoundScreen, homeFoundTitle } from "../../../features/animal-detail/HomeFoundScreen";
 import { kabinetSessionCookiePresent } from "../../../features/chrome/kabinet-signed-in";
 import { RateLimitedScreen } from "../../../features/chrome/RateLimitedScreen";
+import { animalImageUrls } from "../../../seo/animal-image-urls";
 import { JsonLd } from "../../../seo/json-ld";
-import { animalBreadcrumbs } from "../../../seo/json-ld-builders";
+import { animalBreadcrumbs, animalPageJsonLd } from "../../../seo/json-ld-builders";
 import { seoMetadata, withSite } from "../../../seo/page-metadata";
 import { REGISTRY_HAS_NO_REAL_SHELTERS, SITE_IS_PUBLICLY_DISCOVERABLE } from "../../../seo-flags";
 import {
@@ -72,21 +73,29 @@ export function renderAnimalPage(load: AnimalPageLoad, kabinetSignedIn: boolean)
       return <RateLimitedScreen />;
     case "home_found":
       return <HomeFoundScreen view={load.view} kabinetSignedIn={kabinetSignedIn} />;
-    case "animal":
+    case "animal": {
+      const { animal } = load.view;
+      // The first photo only: a seed key there means no node, never the second photo instead.
+      const [photoUrl] = animalImageUrls(
+        animal.photos.slice(0, 1),
+        process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL,
+      );
       return (
         <>
           <JsonLd
             data={animalBreadcrumbs(
               uk.feed.galleryTitle,
-              load.view.animal,
+              animal,
               load.view.cityName && load.view.cityPagePath
                 ? { name: load.view.cityName, path: load.view.cityPagePath }
                 : null,
             )}
           />
+          {photoUrl !== undefined && <JsonLd data={animalPageJsonLd(animal.id, photoUrl)} />}
           <AnimalDetailScreen {...load.view} kabinetSignedIn={kabinetSignedIn} />
         </>
       );
+    }
   }
 }
 

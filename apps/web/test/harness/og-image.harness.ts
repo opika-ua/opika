@@ -71,6 +71,8 @@ test("every public page type previews with a 1200x630 PNG in og:image and twitte
     expect(ogImage, route).toContain("/opengraph-image");
     expect(await meta("meta[name='twitter:image']"), route).toBe(ogImage);
     expect(await meta("meta[name='twitter:card']"), route).toBe("summary_large_image");
+    // A page that sets its own `robots` drops the root's, the large thumbnail with it.
+    expect(await meta("meta[name='robots']"), route).toBe("index, follow, max-image-preview:large");
 
     const url = new URL(ogImage as string);
     const path = url.pathname + url.search;
