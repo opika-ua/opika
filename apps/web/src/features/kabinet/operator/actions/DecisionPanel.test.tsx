@@ -191,7 +191,7 @@ describe("pending → «Взяти на розгляд» → «Схвалити�
         .getAllByRole("listitem")
         .map((li) => li.textContent),
     ).toEqual([
-      "Реєстрація · ЄДРПОУ або Відкриті джерела – 0 з 1",
+      "Відкриті джерела або Реєстрація · ЄДРПОУ – 0 з 1",
       "Відеодзвінок або Відкриті джерела – 0 з 1",
     ]);
     await userEvent.click(approve);
@@ -224,7 +224,7 @@ describe("pending → «Взяти на розгляд» → «Схвалити�
   });
 });
 
-describe("approve while the form or its premises are missing (owner, 2026-11-24)", () => {
+describe("approve while the form is missing (owner, 2026-11-24; premises optional since 2026-12-23)", () => {
   const missingData = {
     ...readyForApproval,
     legalEntity: null,
@@ -247,21 +247,22 @@ describe("approve while the form or its premises are missing (owner, 2026-11-24)
     expect(fns.verification.approve).not.toHaveBeenCalled();
   });
 
-  it("an initiative with premises not recorded: the list names «Приміщення або перетримки»", () => {
+  it("an initiative with premises not recorded: no premises line, only what the evidence lacks", () => {
     renderWithActions(<DecisionPanel />, {
       view: {
         ...missingData,
         legalEntity: { kind: "unregistered_initiative", contactPersonName: "Олена Коваль" },
       },
     });
-    expect(blockedList()[0]).toBe("Приміщення або перетримки");
+    expect(blockedList()).not.toContain("Приміщення або перетримки");
   });
 
-  it("an organisation in foster homes is still missing its address", () => {
+  it("an organisation with no premises on file: approve is offered", () => {
     renderWithActions(<DecisionPanel />, {
-      view: { ...readyForApproval, premises: { kind: "foster_homes" } },
+      view: { ...readyForApproval, premises: { kind: "not_recorded" } },
     });
-    expect(blockedList()).toEqual(["Адреса приміщення"]);
+    const approve = panel().getByRole("button", { name: "Схвалити → «Перевірено»" });
+    expect(approve.getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("VERIFIED_DATA_MISSING (the data changed meanwhile): re-reads, and the panel shows what is missing", async () => {
@@ -270,20 +271,20 @@ describe("approve while the form or its premises are missing (owner, 2026-11-24)
       client: {
         verification: {
           approve: vi.fn(async () => {
-            throw apiError("VERIFIED_DATA_MISSING", { missing: ["exact_address"] });
+            throw apiError("VERIFIED_DATA_MISSING", { missing: ["legal_form"] });
           }),
         },
       },
-      reread: async () => ({ ...readyForApproval, premises: { kind: "not_recorded" } }),
+      reread: async () => ({ ...readyForApproval, legalEntity: null }),
     });
     await userEvent.click(panel().getByRole("button", { name: "Схвалити → «Перевірено»" }));
     expect(reread).toHaveBeenCalledOnce();
     expect(panel().getByText("Схвалити поки не можна – бракує:")).toBeTruthy();
-    expect(panel().getByText("Адреса приміщення")).toBeTruthy();
+    expect(panel().getByText("Форма: організація чи ініціатива")).toBeTruthy();
   });
 });
 
-describe("an initiative's reference or ongoing work (owner, 2026-11-24)", () => {
+describe("an initiative's evidence (owner, 2026-11-24; open sources alone since 2026-12-23)", () => {
   const openSources = {
     kind: "open_sources_review" as const,
     registry: null,
@@ -314,8 +315,14 @@ describe("an initiative's reference or ongoing work (owner, 2026-11-24)", () => 
     premises: { kind: "foster_homes" as const },
   });
 
-  it("open sources alone: the list names the reference-or-documents line", () => {
+  it("open sources alone: approve is offered", () => {
     renderWithActions(<DecisionPanel />, { view: initiative([openSources]) });
+    const approve = panel().getByRole("button", { name: "Схвалити → «Перевірено»" });
+    expect(approve.getAttribute("aria-disabled")).not.toBe("true");
+  });
+
+  it("an ongoing-work record alone: the list names the call-or-open-sources line", () => {
+    renderWithActions(<DecisionPanel />, { view: initiative([ongoingWork]) });
     const approve = panel().getByRole("button", { name: "Схвалити → «Перевірено»" });
     expect(approve.getAttribute("aria-disabled")).toBe("true");
     const blocked = document.getElementById(approve.getAttribute("aria-describedby") ?? "");
@@ -323,7 +330,7 @@ describe("an initiative's reference or ongoing work (owner, 2026-11-24)", () => 
       within(blocked as HTMLElement)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
-    ).toEqual(["Рекомендація або документи постійної роботи за два різні місяці – 0 з 1"]);
+    ).toEqual(["Відеодзвінок або Відкриті джерела – 0 з 1"]);
   });
 
   it("open sources and an ongoing-work record: approve is offered", async () => {

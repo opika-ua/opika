@@ -146,6 +146,14 @@ Must establish: a person checks, and here is what checking is.
   2026-11-24, owner-approved row 9: §6b adds, after «…не рекомендація.», «Замість рекомендації
   підійдуть документи вашої постійної роботи – наприклад, чеки ветклініки щонайменше за два різні
   місяці. На сайті я їх не зберігаю.»; the claim test pins it to the policy.)
+- (Replaced 2026-12-23, owner decision: every form, an initiative included, is verified on the
+  operator's open-sources check, one click in the queue; a reference or a call only when that falls
+  short. §6b is his text: «Незареєстровані ініціативи я теж перевіряю вручну і дистанційно: дивлюся
+  ваші сторінки, як давно й регулярно ви показуєте тварин і що про вас пишуть інші. Якщо цього
+  замало, я напишу вам і попрошу рекомендацію – від сусіднього притулку чи ветклініки, з якою ви
+  працюєте, – або коротку розмову.» The second-phone and ongoing-work sentences are gone.
+  `verification-claim.test.ts` fails if a call, a reference or documents read as required of any
+  form, or if §6b drops the open-sources basis.)
 - A reference has to be someone other than the shelter itself - a neighbouring
   shelter, a vet clinic they work with. Not their own second phone number.
 

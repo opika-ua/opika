@@ -501,7 +501,7 @@ export const registryApprove = (
   );
 
 /**
- * Approval's one gate, shared with the queue's «Схвалити й підтвердити»: the verified data first
+ * Approval's one gate, shared with the queue's one-click verify: the verified data first
  * (VERIFIED_DATA_MISSING), then the evidence against the legal form's policy (EVIDENCE_INSUFFICIENT).
  */
 export function refuseApprovalGaps(

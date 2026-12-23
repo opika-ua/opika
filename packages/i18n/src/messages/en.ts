@@ -581,12 +581,10 @@ export const en = {
     money: `${COPY_PENDING} 5. Money – never touched.`,
     verification: `${COPY_PENDING} 6. What "verified" means.`,
     verificationOpenToVolunteers:
-      "I verify unregistered initiatives remotely too. I look at open sources and ask for one reference " +
-      "from someone other than you – a neighbouring shelter, a vet clinic you work with, anyone who can confirm that you " +
-      "exist and do what you say. Your second phone number is not a reference. " +
-      "Instead of a reference, documents of your ongoing work will do – for example, vet clinic receipts from at least " +
-      "two different months. I don't keep them on the site. " +
-      "If open sources aren't enough, we'll arrange a short conversation.",
+      "I verify unregistered initiatives by hand and remotely too: I look at your pages, how long and how " +
+      "regularly you have been showing animals, and what others write about you. If that is not enough, I " +
+      "will write to you and ask for a reference – from a neighbouring shelter or a vet clinic you work " +
+      "with – or a short conversation.",
     whatToPrepare: `${COPY_PENDING} 7. What to prepare.`,
     whyHowOften: `${COPY_PENDING} 8. Why say how often you update your cards.`,
     whenAnimalFindsHome: `${COPY_PENDING} 9. When an animal finds a home.`,

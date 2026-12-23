@@ -138,8 +138,12 @@ script - `buildShelter` checks against it and refuses to produce a
 
 | Legal shape | Needs |
 |---|---|
-| `unregistered_initiative` (most volunteer groups) | 1× `site_visit` (a video call) **or** 1× `open_sources_review`, and 1× `reference_contact` **or** 1× `ongoing_work_record` |
-| `registered_ngo` / `sole_proprietor` | a registry entry (1× `edrpou_registration`, or an `open_sources_review` with its `registry` filled), and 1× `site_visit` **or** 1× `open_sources_review` |
+| `unregistered_initiative` (most volunteer groups) | 1× `open_sources_review`, **or** 1× `site_visit` (a video call) and 1× `reference_contact` **or** 1× `ongoing_work_record` |
+| `registered_ngo` / `sole_proprietor` | 1× `open_sources_review` (its `registry` filled or not), **or** 1× `edrpou_registration` and 1× `site_visit` |
+
+(Changed 2026-12-23, owner decision: one operator's open-sources check verifies every form, the
+queue's one click included; the older pairs stay valid. Approval needs only the legal form, no
+address or premises. This script still takes the full legal entity and an address.)
 
 (Changed 2026-11-19, owner decision: open sources are every form's alternative to the video call.
 For a registered form one open-sources check with its `registry` filled clears both lines; for an

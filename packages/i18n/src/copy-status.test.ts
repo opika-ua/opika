@@ -1068,6 +1068,11 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
     "operator.history.organisation_kind_set": "Вказано тип: {kind}",
     "operator.history.organisation_kind_changed": "Змінено тип: {from} → {to}",
   };
+  /** The one-click verify (owner-approved, 2026-12-23, verbatim): a donation link waits for a name. */
+  const ONE_CLICK_VERIFY_OPERATOR_COPY: Record<string, string> = {
+    "operator.donation.legalNameMissing": "Спершу запишіть юридичну назву в картці притулку.",
+    "operator.donation.contactPersonMissing": "Спершу запишіть контактну особу в картці притулку.",
+  };
   const MINIMAL_CREATE_COPY: Record<string, string> = {
     "operator.shelter.add": "Додати",
     "operator.verification.approveBlocked": "Схвалити поки не можна – бракує:",
@@ -1252,6 +1257,7 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
         ...Object.keys(INITIATIVE_GATE_COPY).filter((path) => path.startsWith("operator.")),
         ...Object.keys(ONGOING_WORK_OPERATOR_COPY),
         ...Object.keys(ORGANISATION_KIND_OPERATOR_COPY),
+        ...Object.keys(ONE_CLICK_VERIFY_OPERATOR_COPY),
       ].sort(),
     );
   });
@@ -1344,6 +1350,20 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
       expect(valueAt(path)).toBe(text);
     },
   );
+
+  it.each(Object.entries(ONE_CLICK_VERIFY_OPERATOR_COPY))(
+    "%s is the owner-approved text",
+    (path, text) => {
+      expect(valueAt(path)).toBe(text);
+    },
+  );
+
+  it("the queue's one-click verify labels are the owner's, verbatim (2026-12-23)", () => {
+    expect(uk.kabinet.applications.verify.confirm).toBe("Перевірено – підтвердити");
+    expect(uk.kabinet.applications.verify.asNgo).toBe("Перевірено – ГО чи фонд");
+    expect(uk.kabinet.applications.verify.asFop).toBe("Перевірено – ФОП");
+    expect(uk.kabinet.applications.verify).not.toHaveProperty("initiativeNote");
+  });
 
   it.each(Object.entries(ONGOING_WORK_OPERATOR_COPY))(
     "%s is the owner-approved text",
@@ -3279,9 +3299,10 @@ describe("the copy audit of 2026-10-22", () => {
         "Я дивлюся відкриті джерела: сайт і сторінки притулку, реєстр організацій, відгуки. Якщо їх не вистачає, я напишу вам і попрошу щось додати – наприклад, рекомендацію або коротку розмову.\n\n" +
         "Поки перевірка триває, я можу дозволити показ карток до 60 днів – з позначкою «на перевірці». Позначку «перевірений» притулок отримує лише після повної перевірки.",
     );
-    // §6b with his 2026-11-24 row 9 (the ongoing-work alternative), approved as written.
+    // §6b, the owner's text verbatim (2026-12-23): initiatives on open sources, a reference or a
+    // call only if that falls short; the second-phone and ongoing-work sentences are gone.
     expect(uk.forShelters.verificationOpenToVolunteers).toBe(
-      "Незареєстровані ініціативи я теж перевіряю дистанційно. Я дивлюся відкриті джерела і прошу одну рекомендацію від когось іншого, ніж ви – сусідній притулок, ветклініка, з якою ви працюєте, будь-хто, хто може підтвердити, що ви існуєте і робите те, що кажете. Ваш другий номер телефону – не рекомендація. Замість рекомендації підійдуть документи вашої постійної роботи – наприклад, чеки ветклініки щонайменше за два різні місяці. На сайті я їх не зберігаю. Якщо відкритих джерел замало, домовимося про коротку розмову.",
+      "Незареєстровані ініціативи я теж перевіряю вручну і дистанційно: дивлюся ваші сторінки, як давно й регулярно ви показуєте тварин і що про вас пишуть інші. Якщо цього замало, я напишу вам і попрошу рекомендацію – від сусіднього притулку чи ветклініки, з якою ви працюєте, – або коротку розмову.",
     );
     expect(uk.kabinet.email.applicationApproved.pending).toBe(
       "Поки біля назви притулку стоїть позначка «На перевірці». Якщо для повної перевірки мені забракне інформації з відкритих джерел, я напишу вам.",

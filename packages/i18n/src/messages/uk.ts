@@ -118,17 +118,14 @@ export const uk = {
       "Поки перевірка триває, я можу дозволити показ карток до 60 днів – з позначкою «на перевірці». " +
       "Позначку «перевірений» притулок отримує лише після повної перевірки.",
     /**
-     * §6b - the owner's R5 text (2026-11-19), for unregistered initiatives only: the reference is (a′)'s,
-     * which registered forms don't need (`verification-claim.test.ts`); the call is the fallback.
-     * The ongoing-work sentences are his 2026-11-24 row 9: the reference's alternative.
+     * §6b - the owner's text, verbatim (2026-12-23): an initiative is verified on the operator's
+     * open-sources check like any form; a reference or a call only when that falls short, matching
+     * DEFAULT_VERIFICATION_POLICY (`verification-claim.test.ts`).
      */
     verificationOpenToVolunteers:
-      "Незареєстровані ініціативи я теж перевіряю дистанційно. Я дивлюся відкриті джерела і прошу одну рекомендацію " +
-      "від когось іншого, ніж ви – сусідній притулок, ветклініка, з якою ви працюєте, будь-хто, хто може підтвердити, що ви " +
-      "існуєте і робите те, що кажете. Ваш другий номер телефону – не рекомендація. " +
-      "Замість рекомендації підійдуть документи вашої постійної роботи – наприклад, чеки ветклініки щонайменше " +
-      "за два різні місяці. На сайті я їх не зберігаю. " +
-      "Якщо відкритих джерел замало, домовимося про коротку розмову.",
+      "Незареєстровані ініціативи я теж перевіряю вручну і дистанційно: дивлюся ваші сторінки, як давно й " +
+      "регулярно ви показуєте тварин і що про вас пишуть інші. Якщо цього замало, я напишу вам і попрошу " +
+      "рекомендацію – від сусіднього притулку чи ветклініки, з якою ви працюєте, – або коротку розмову.",
     /**
      * §7 - practical, answerable in ten seconds. Not a form. Commitment 6.
      * Owner-approved 2026-11-19 (R2): what registration needs, the donation

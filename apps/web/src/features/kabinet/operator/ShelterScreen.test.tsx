@@ -139,11 +139,11 @@ describe("S4 evidence", () => {
     renderScreen();
     const evidence = section("Докази для перевірки");
     expect(within(evidence).getByText("Доказів поки немає.")).toBeTruthy();
-    // A registered NGO needs its registry entry and a video call or open sources
+    // A registered NGO needs open sources, or its registration and a video call
     // (DEFAULT_VERIFICATION_POLICY); an any-of line names its kinds joined by «або».
     expect(
       within(evidence).getByText(
-        "Для схвалення бракує: реєстрація · ЄДРПОУ або відкриті джерела – 0 з 1.",
+        "Для схвалення бракує: відкриті джерела або реєстрація · ЄДРПОУ – 0 з 1.",
       ),
     ).toBeTruthy();
     expect(
@@ -238,7 +238,7 @@ describe("S4 evidence", () => {
     expect(within(evidence).queryByText(/Рекомендація або документи постійної роботи/)).toBeNull();
   });
 
-  it("names the initiative's reference-or-record gap after the colon in lowercase, as every gap there", () => {
+  it("names the initiative's open-sources-or-reference gap after the colon in lowercase, as every gap there", () => {
     renderScreen({
       legalEntity: { kind: "unregistered_initiative", contactPersonName: "Олена Коваль" },
       premises: { kind: "foster_homes" },
@@ -261,7 +261,7 @@ describe("S4 evidence", () => {
     });
     expect(
       within(section("Докази для перевірки")).getByText(
-        "Для схвалення бракує: рекомендація або документи постійної роботи за два різні місяці – 0 з 1.",
+        "Для схвалення бракує: відкриті джерела, рекомендація або документи постійної роботи – 0 з 1.",
       ),
     ).toBeTruthy();
   });
@@ -313,21 +313,31 @@ describe("S4 evidence", () => {
     expect(within(evidence).queryByText(/Для схвалення бракує: /)).toBeNull();
   });
 
-  it("names an organisation's missing address, and an initiative's missing premises", () => {
+  it("asks no form for an address or premises (owner, 2026-12-23)", () => {
     const { unmount } = renderScreen({ premises: { kind: "not_recorded" } });
     expect(
-      within(section("Докази для перевірки")).getByText("Для схвалення бракує адреси приміщення."),
-    ).toBeTruthy();
+      within(section("Докази для перевірки")).queryByText(
+        "Для схвалення бракує адреси приміщення.",
+      ),
+    ).toBeNull();
     unmount();
     renderScreen({
       legalEntity: { kind: "unregistered_initiative", contactPersonName: "Ірина" },
       premises: { kind: "not_recorded" },
     });
     expect(
-      within(section("Докази для перевірки")).getByText(
+      within(section("Докази для перевірки")).queryByText(
         "Для схвалення вкажіть адресу приміщення або позначте, що тварини на перетримках.",
       ),
-    ).toBeTruthy();
+    ).toBeNull();
+  });
+
+  it("reads «Ще не заповнено» for the legal fields the one-click verify leaves null", () => {
+    renderScreen({
+      legalEntity: { kind: "registered_ngo", legalName: null, edrpou: null, registeredAt: null },
+    });
+    const legal = section("Юридичні дані");
+    expect(within(legal).getAllByText("Ще не заповнено")).toHaveLength(3);
   });
 
   it("names no gap once approval is not the next decision", () => {

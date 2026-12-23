@@ -11,10 +11,11 @@ import { uk } from "@opika/i18n";
 import { describe, expect, it } from "vitest";
 
 /**
- * The public verification copy (/prytulkam §6 and §6b) presents a call as always required only
- * while the policy requires one for some legal form. A call mentioned under a condition («якщо»,
- * «наприклад») is an option, not a requirement. A form requires a call when every other kind of
- * evidence together still falls short.
+ * The public verification copy (/prytulkam §6 and §6b) presents a call, a reference or documents of
+ * ongoing work as always required only while the policy requires one of some legal form. Since
+ * 2026-12-23 (owner) every form is verified on an operator's open-sources check, so none is, and
+ * each may appear only under a condition («якщо», «наприклад»): an option, not a requirement. A
+ * form requires a kind when every other kind of evidence together still falls short.
  */
 const AT = new Date("2026-01-01T00:00:00.000Z");
 const EDRPOU = EdrpouSchema.parse("12345678");
@@ -69,122 +70,99 @@ const FORMS: readonly ShelterLegalEntity[] = [
   { kind: "unregistered_initiative", contactPersonName: "Олена" },
 ];
 
-const callRequired = (entity: ShelterLegalEntity): boolean =>
-  !meetsEvidenceRequirements(
-    entity,
-    { items: Object.values(EVERY_KIND_BUT_THE_CALL), submittedAt: AT },
-    DEFAULT_VERIFICATION_POLICY,
-  );
-
 const MODERATOR = ModeratorIdSchema.parse("11111111-1111-4111-8111-111111111111");
-const { reference_contact: _reference, ...ALL_BUT_THE_REFERENCE } = EVERY_KIND_BUT_THE_CALL;
-const EVERY_KIND_BUT_THE_REFERENCE: EvidenceItem[] = [
-  ...Object.values(ALL_BUT_THE_REFERENCE),
-  { kind: "site_visit", visitedAt: AT, visitedBy: MODERATOR, notes: "Дзвінок" },
-];
+const CALL_ITEM: EvidenceItem = {
+  kind: "site_visit",
+  visitedAt: AT,
+  visitedBy: MODERATOR,
+  notes: "Дзвінок",
+};
+const EVERY_KIND: readonly EvidenceItem[] = [...Object.values(EVERY_KIND_BUT_THE_CALL), CALL_ITEM];
 
-const referenceRequired = (entity: ShelterLegalEntity): boolean =>
-  !meetsEvidenceRequirements(
-    entity,
-    { items: EVERY_KIND_BUT_THE_REFERENCE, submittedAt: AT },
-    DEFAULT_VERIFICATION_POLICY,
-  );
-
-/** A form that falls short with neither a reference nor an ongoing-work record, all else given. */
-const referenceOrRecordRequired = (entity: ShelterLegalEntity): boolean =>
-  !meetsEvidenceRequirements(
-    entity,
-    {
-      items: EVERY_KIND_BUT_THE_REFERENCE.filter((item) => item.kind !== "ongoing_work_record"),
-      submittedAt: AT,
-    },
-    DEFAULT_VERIFICATION_POLICY,
-  );
+/** A form falls short with every kind of evidence but `kinds`: those are what it requires. */
+const requires =
+  (...kinds: readonly EvidenceKind[]) =>
+  (entity: ShelterLegalEntity): boolean =>
+    !meetsEvidenceRequirements(
+      entity,
+      { items: EVERY_KIND.filter((item) => !kinds.includes(item.kind)), submittedAt: AT },
+      DEFAULT_VERIFICATION_POLICY,
+    );
 
 const CALL = /відеодзвін|дзвінок|дзвінк|розмов/i;
 const REFERENCE = /рекомендаці/i;
-/** A paragraph naming unregistered initiatives scopes every sentence in it to them. */
+const ONGOING_WORK = /документ|чек/i;
+/** What the open-sources check looks at, in §6's and §6b's own words. */
+const OPEN_SOURCES = /відкриті джерела|ваші сторінки/i;
 const INITIATIVES_ONLY = /незареєстрован/i;
 const CONDITION = /якщо|наприклад/i;
-/** §6b's alternative to the reference (owner, 2026-11-24, row 9). */
-const ONGOING_WORK_ALTERNATIVE = /Замість рекомендації підійдуть документи вашої постійної роботи/u;
 
-const callSentences = (text: string): string[] =>
-  text.split(/\n+|(?<=[.!?])\s+/).filter((sentence) => CALL.test(sentence));
+const sentencesOf = (text: string): string[] => text.split(/\n+|(?<=[.!?])\s+/);
 
-/** The sentences that name a call with no condition: read as "a call is always part of it". */
-const unconditionalCallSentences = (text: string): string[] =>
-  callSentences(text).filter((sentence) => !CONDITION.test(sentence));
-
-/** Reference sentences with no condition, outside a paragraph scoped to initiatives: "every form needs one". */
-const referenceForEveryForm = (text: string): string[] =>
-  text
-    .split(/\n+/)
-    .filter((paragraph) => !INITIATIVES_ONLY.test(paragraph))
-    .flatMap((paragraph) => paragraph.split(/(?<=[.!?])\s+/))
-    .filter((sentence) => REFERENCE.test(sentence) && !CONDITION.test(sentence));
+/** Sentences naming `what` with no condition: read as "that is always part of it". */
+const unconditional = (what: RegExp) => (text: string) =>
+  sentencesOf(text).filter((sentence) => what.test(sentence) && !CONDITION.test(sentence));
 
 const PUBLIC_VERIFICATION_COPY = [
   uk.forShelters.verification,
   uk.forShelters.verificationOpenToVolunteers,
 ];
 
-describe("/prytulkam §6 against DEFAULT_VERIFICATION_POLICY", () => {
-  it("presents a call as always required exactly when the policy requires one for some form", () => {
-    const anyFormRequiresACall = FORMS.some(callRequired);
-    const unconditional = PUBLIC_VERIFICATION_COPY.flatMap(unconditionalCallSentences);
-    if (anyFormRequiresACall) expect(unconditional).not.toEqual([]);
-    else expect(unconditional).toEqual([]);
-  });
+const CLAIMS = [
+  { name: "a call", words: CALL, required: requires("site_visit") },
+  { name: "a reference", words: REFERENCE, required: requires("reference_contact") },
+  {
+    name: "a reference or ongoing-work documents",
+    words: new RegExp(`${REFERENCE.source}|${ONGOING_WORK.source}`, "i"),
+    required: requires("reference_contact", "ongoing_work_record"),
+  },
+  {
+    name: "ongoing-work documents",
+    words: ONGOING_WORK,
+    required: requires("ongoing_work_record"),
+  },
+] as const;
 
-  it("today no legal form needs a call unconditionally (owner, 2026-11-19, (a′))", () => {
-    expect(FORMS.filter(callRequired)).toEqual([]);
-  });
+describe("/prytulkam §6 and §6b against DEFAULT_VERIFICATION_POLICY", () => {
+  it.each(CLAIMS)(
+    "presents $name as always required exactly when the policy requires it of some form",
+    ({ words, required }) => {
+      const stated = PUBLIC_VERIFICATION_COPY.flatMap(unconditional(words));
+      if (FORMS.some(required)) expect(stated).not.toEqual([]);
+      else expect(stated).toEqual([]);
+    },
+  );
 
-  /** The live R5 text (owner's, 2026-11-19) offers a call in both §6 and §6b, each under a condition. */
-  it("reads the live copy's conditional calls as options, and an unconditional one as a requirement", () => {
-    for (const text of PUBLIC_VERIFICATION_COPY) {
-      expect(callSentences(text)).not.toEqual([]);
-      expect(unconditionalCallSentences(text)).toEqual([]);
+  it("today no form needs a call, a reference or ongoing work: open sources verify every form (owner, 2026-12-23)", () => {
+    for (const { required } of CLAIMS) expect(FORMS.filter(required)).toEqual([]);
+    for (const entity of FORMS) {
+      expect(
+        meetsEvidenceRequirements(
+          entity,
+          { items: [EVERY_KIND_BUT_THE_CALL.open_sources_review], submittedAt: AT },
+          DEFAULT_VERIFICATION_POLICY,
+        ),
+      ).toBe(true);
     }
+  });
+
+  it("reads a conditional call or reference as an option, an unconditional one as a requirement", () => {
+    for (const text of PUBLIC_VERIFICATION_COPY) {
+      expect(sentencesOf(text).filter((sentence) => CALL.test(sentence))).not.toEqual([]);
+    }
+    expect(unconditional(CALL)("Незареєстрована ініціатива проходить відеодзвінок.")).toHaveLength(
+      1,
+    );
     expect(
-      unconditionalCallSentences("Незареєстрована ініціатива проходить відеодзвінок."),
+      unconditional(REFERENCE)("Я прошу одну рекомендацію від сусіднього притулку."),
     ).toHaveLength(1);
   });
 
-  it("presents a reference as needed by every form only when the policy requires one of every form", () => {
-    const unscoped = PUBLIC_VERIFICATION_COPY.flatMap(referenceForEveryForm);
-    if (FORMS.every(referenceRequired)) expect(unscoped).not.toEqual([]);
-    else expect(unscoped).toEqual([]);
-  });
-
-  it("today no form needs a reference unconditionally: an initiative may give documented ongoing work instead (owner, 2026-11-24)", () => {
-    expect(FORMS.filter(referenceRequired)).toEqual([]);
-    expect(FORMS.filter(referenceOrRecordRequired).map((form) => form.kind)).toEqual([
-      "unregistered_initiative",
-    ]);
-  });
-
-  it("§6b offers ongoing work in place of the reference exactly when the policy accepts it", () => {
-    const initiative = FORMS.find((form) => form.kind === "unregistered_initiative");
-    if (initiative === undefined) throw new Error("no initiative form");
-    const recordReplacesReference =
-      !referenceRequired(initiative) && referenceOrRecordRequired(initiative);
-    expect(ONGOING_WORK_ALTERNATIVE.test(uk.forShelters.verificationOpenToVolunteers)).toBe(
-      recordReplacesReference,
-    );
-    // Documents are never kept on the site: §6b says so beside the offer.
-    expect(uk.forShelters.verificationOpenToVolunteers).toContain("На сайті я їх не зберігаю.");
-  });
-
-  /** Owner, 2026-11-19: §6b asks for a reference, so it must say it is about initiatives. */
-  it("§6b names unregistered initiatives, so its reference is scoped to them", () => {
+  /** Owner, 2026-12-23: §6b must not drop the open-sources basis it now rests on. */
+  it("§6b names unregistered initiatives and what the check looks at, with no condition", () => {
     const text = uk.forShelters.verificationOpenToVolunteers;
     expect(text).toMatch(INITIATIVES_ONLY);
-    expect(text).toMatch(REFERENCE);
-    expect(referenceForEveryForm(text)).toEqual([]);
-    expect(
-      referenceForEveryForm(text.replace(/Незареєстровані ініціативи/u, "Притулки")),
-    ).not.toEqual([]);
+    expect(unconditional(OPEN_SOURCES)(text)).not.toEqual([]);
+    expect(unconditional(OPEN_SOURCES)(uk.forShelters.verification)).not.toEqual([]);
   });
 });

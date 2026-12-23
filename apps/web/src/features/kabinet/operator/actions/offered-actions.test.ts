@@ -305,7 +305,13 @@ describe("approve is gated by the domain's evidence policy", () => {
     expect(approveOf(underReview([reference("Ветклініка")]), NGO)).toEqual({
       kind: "blocked",
       gaps: [
-        { on: "evidence", rule: "registry_entry", minimum: 1, provided: 0 },
+        {
+          on: "evidence",
+          rule: "any_of",
+          kinds: ["open_sources_review", "edrpou_registration"],
+          minimum: 1,
+          provided: 0,
+        },
         {
           on: "evidence",
           rule: "any_of",
@@ -317,7 +323,7 @@ describe("approve is gated by the domain's evidence policy", () => {
     });
   });
 
-  it("an unregistered initiative: a video call alone is one reference short; with one, open", () => {
+  it("an unregistered initiative: a video call alone is one reference (or open sources) short; with one, open", () => {
     const initiative: ShelterLegalEntity = {
       kind: "unregistered_initiative",
       contactPersonName: "Олена Коваль",
@@ -334,7 +340,7 @@ describe("approve is gated by the domain's evidence policy", () => {
         {
           on: "evidence",
           rule: "any_of",
-          kinds: ["reference_contact", "ongoing_work_record"],
+          kinds: ["open_sources_review", "reference_contact", "ongoing_work_record"],
           minimum: 1,
           provided: 0,
         },
@@ -395,7 +401,7 @@ describe("approve is gated by the domain's evidence policy", () => {
     }
   });
 
-  it("an initiative: premises not recorded is blocked with premises; foster homes on (a′) open; no reference blocked", () => {
+  it("an initiative on open sources alone: open whatever its premises (owner, 2026-12-23)", () => {
     const initiative: ShelterLegalEntity = {
       kind: "unregistered_initiative",
       contactPersonName: "Олена Коваль",
@@ -409,51 +415,33 @@ describe("approve is gated by the domain's evidence policy", () => {
       checkedAt: STATE_AT,
       checkedBy: MODERATOR,
     };
-    expect(
-      approveOf(underReview([openSources, reference("Ветклініка")]), initiative, NOT_RECORDED),
-    ).toEqual({ kind: "blocked", gaps: [{ on: "verified_data", field: "premises" }] });
-    expect(
-      approveOf(underReview([openSources, reference("Ветклініка")]), initiative, FOSTER_HOMES),
-    ).toEqual({ kind: "open" });
-    expect(approveOf(underReview([openSources]), initiative, FOSTER_HOMES)).toEqual({
-      kind: "blocked",
-      gaps: [
-        {
-          on: "evidence",
-          rule: "any_of",
-          kinds: ["reference_contact", "ongoing_work_record"],
-          minimum: 1,
-          provided: 0,
-        },
-      ],
-    });
-  });
-
-  it("an organisation without an address is blocked with exact_address, foster homes or not", () => {
-    for (const premises of [NOT_RECORDED, FOSTER_HOMES]) {
-      const gate = approveOf(underReview([]), NGO, premises);
-      expect(gate.kind === "blocked" ? gate.gaps[0] : null).toEqual({
-        on: "verified_data",
-        field: "exact_address",
-      });
+    for (const premises of [NOT_RECORDED, FOSTER_HOMES, ADDRESS]) {
+      expect(approveOf(underReview([openSources]), initiative, premises)).toEqual({ kind: "open" });
     }
   });
 
-  it("a missing address comes before the evidence gaps of a known form", () => {
-    expect(approveOf(underReview([]), NGO, NOT_RECORDED)).toEqual({
-      kind: "blocked",
-      gaps: [
-        { on: "verified_data", field: "exact_address" },
-        { on: "evidence", rule: "registry_entry", minimum: 1, provided: 0 },
-        {
-          on: "evidence",
-          rule: "any_of",
-          kinds: ["site_visit", "open_sources_review"],
-          minimum: 1,
-          provided: 0,
-        },
-      ],
-    });
+  it("an organisation without an address goes straight to its evidence gaps (owner, 2026-12-23)", () => {
+    for (const premises of [NOT_RECORDED, FOSTER_HOMES]) {
+      expect(approveOf(underReview([]), NGO, premises)).toEqual({
+        kind: "blocked",
+        gaps: [
+          {
+            on: "evidence",
+            rule: "any_of",
+            kinds: ["open_sources_review", "edrpou_registration"],
+            minimum: 1,
+            provided: 0,
+          },
+          {
+            on: "evidence",
+            rule: "any_of",
+            kinds: ["site_visit", "open_sources_review"],
+            minimum: 1,
+            provided: 0,
+          },
+        ],
+      });
+    }
   });
 
   it("uses the policy it is given, so a tuned threshold moves the gate", () => {

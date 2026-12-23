@@ -59,10 +59,12 @@ export async function runPremisesSmoke(db: Database): Promise<Outcome[]> {
     names.join(", ") || "none",
   );
   const verified = constraints.find((row) => row.name === "shelters_verified_has_verified_data");
+  // 0033 asked for premises instead of the address; 0036 (owner, 2026-12-23) asks for neither.
   check(
-    "0033: shelters_verified_has_verified_data asks for premises, no longer the address",
+    "0036: shelters_verified_has_verified_data asks for the legal entity only, no premises or address",
     verified !== undefined &&
-      /premises IS NOT NULL/.test(verified.definition) &&
+      /legal_entity IS NOT NULL/.test(verified.definition) &&
+      !/premises/.test(verified.definition) &&
       !/exact_address/.test(verified.definition),
     verified?.definition ?? "missing",
   );

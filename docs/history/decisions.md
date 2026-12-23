@@ -91,6 +91,25 @@ Moved verbatim from CLAUDE.md in DS PR 5. Settled decisions (M1, M4, gallery con
    back is accepted), checked at write with `now` as a parameter (`ongoingWorkProblemOf`). Documents
    are never stored or uploaded. Early listing accepts a record too (D1). Registered forms are
    unchanged. No migration: evidence lives in the verification JSONB.
+   2026-12-23, owner decision («Ок на варіант A»; extended to initiatives the same day): since
+   2026-12-23 a registered organisation is verified either on open sources the operator has reviewed
+   (one click in the queue) or on its ЄДР entry together with a call. The form is recorded; the name,
+   ЄДРПОУ, date and address are optional and written in S4. An initiative, too, is verified on an
+   operator's open-sources check in one click; a reference (or an ongoing-work record) and a call only
+   when that falls short. Registered NGO or ФОП = any-of(`open_sources_review`, `edrpou_registration`) +
+   any-of(`site_visit`, `open_sources_review`); unregistered initiative = any-of(`site_visit`,
+   `open_sources_review`) + any-of(`open_sources_review`, `reference_contact`, `ongoing_work_record`).
+   One `open_sources_review`, `registry` null or not, satisfies every form; a registration alone or a
+   call alone does not. `registry_entry` stays in the rule union, unused, so stored gap data keeps its
+   shape. `approvalGaps` asks only for the form (`legal_form`); `exact_address` and `premises` stay in
+   the gap list, unused. Migration 0036 drops the premises clause from
+   `shelters_verified_has_verified_data` (a verified shelter needs only its legal entity). The stored
+   `ShelterLegalEntitySchema` takes `legalName`, `edrpou`, `registeredAt` and `contactPersonName` as
+   null; S2, the S4 editor and onboarding keep the full input (`ShelterLegalEntityInputSchema`). The
+   queue's `acceptAndVerify` takes only `legalForm` and records the form alone plus one open-sources
+   check on the application's `public_link`. A donation link is never approved without a holder name
+   on file (`holderNameOf`; `LEGAL_NAME_MISSING`, one code for both forms). The shelter's own city is
+   locked by status (verified, paused, suspended), and still by recorded premises before approval.
    2026-11-24, owner decision, verbatim: "#573 D3: (a), age counted when the record is made." A
    record's months are checked when it is recorded or edited, never again against a later `now`: on
    resubmit, a record sent back unchanged keeps its `checkedAt` (`withEvidenceOnFile`) and every record

@@ -14,6 +14,6 @@ describe("runVerifiedDataSmoke against the local database", () => {
   it("passes every check, and there are 4", async () => {
     const outcomes = await runVerifiedDataSmoke(db);
     expect(outcomes.filter((o) => !o.ok)).toEqual([]);
-    expect(outcomes).toHaveLength(4);
+    expect(outcomes).toHaveLength(6);
   });
 });
