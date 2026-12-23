@@ -58,7 +58,6 @@ const errors = createORPCErrorConstructorMap({
   NOT_FOUND: apiErrors.NOT_FOUND,
   VERIFIED_DATA_MISSING: apiErrors.VERIFIED_DATA_MISSING,
   EVIDENCE_INSUFFICIENT: apiErrors.EVIDENCE_INSUFFICIENT,
-  PREMISES_NEEDS_ADDRESS: apiErrors.PREMISES_NEEDS_ADDRESS,
 });
 
 let cityId: CityId;
@@ -240,14 +239,46 @@ describe("registry.applications.acceptAndVerify", () => {
     );
   });
 
-  it("refuses a registered form while the operator has put the application in foster homes", async () => {
+  it.each([
+    [
+      "a registered NGO on file, the initiative clicked",
+      { onFile: true },
+      "unregistered_initiative",
+    ],
+    ["a registered NGO on file, the ФОП clicked", { onFile: true }, "sole_proprietor"],
+  ] as const)(
+    "another form on file is CONFLICT, never replaced: %s",
+    async (_label, setup, legalForm) => {
+      const app = await application(setup);
+      const before = (await shelterRepo(db).findById(app.id)) as Shelter;
+      const input = verifyInput(app, { legalForm });
+      await expect(
+        applicationsAcceptAndVerify(deps(), OPERATOR, input, errors),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      const after = await shelterRepo(db).findById(app.id);
+      expect(after?.verification.status).toBe("application");
+      expect(after?.legalEntity).toEqual(before.legalEntity);
+      expect(after?.version).toBe(before.version);
+      expect(await historyOf(app.id)).toEqual([]);
+      expect(await keyedLine(input.idempotencyKey)).toEqual([]);
+      expect(handed).toEqual([]);
+    },
+  );
+
+  it("an initiative on file in foster homes, the initiative clicked: kept, verified", async () => {
     const app = await application();
-    await raw`UPDATE shelters SET legal_entity = ${JSON.stringify(FORM_ONLY.unregistered_initiative)}::jsonb, premises = 'foster_homes' WHERE id = ${app.id}`;
-    await expect(
-      applicationsAcceptAndVerify(deps(), OPERATOR, verifyInput(app), errors),
-    ).rejects.toMatchObject({ code: "PREMISES_NEEDS_ADDRESS" });
-    expect((await shelterRepo(db).findById(app.id))?.verification.status).toBe("application");
-    expect(await historyOf(app.id)).toEqual([]);
+    const initiative = { kind: "unregistered_initiative", contactPersonName: "Олена" };
+    await raw`UPDATE shelters SET legal_entity = ${JSON.stringify(initiative)}::jsonb, premises = 'foster_homes' WHERE id = ${app.id}`;
+    const result = await applicationsAcceptAndVerify(
+      deps(),
+      OPERATOR,
+      verifyInput(app, { legalForm: "unregistered_initiative" }),
+      errors,
+    );
+    expect(result).toEqual({ kind: "decided", status: "verified" });
+    const after = await shelterRepo(db).findById(app.id);
+    expect(after?.legalEntity).toEqual(initiative);
+    expect(after?.premises).toEqual({ kind: "foster_homes" });
   });
 
   it("allows no early listing: the column stays NULL and no allow line is written", async () => {
@@ -470,6 +501,27 @@ describe("through the served route", () => {
     });
 
   const wire = (app: { id: ShelterId; version: number }) => verifyInput(app);
+
+  /** Owner's review, 2026-12-23: the applicant's own link is a lead, never evidence on its own. */
+  it("S4's approve on a self-registered application holding only its public link is EVIDENCE_INSUFFICIENT", async () => {
+    // The fixture's full registered NGO on file, so the evidence is what is measured.
+    const app = await application({ onFile: true });
+    await applicationsAccept(
+      { db, now: NOW, newId: () => randomUUID(), transactionalMail: null },
+      OPERATOR,
+      { shelterId: app.id, expectedVersion: app.version, idempotencyKey: randomUUID() },
+      errors,
+    );
+    expect((await json("registry/verification/startReview", { shelterId: app.id })).status).toBe(
+      200,
+    );
+    const items = (await shelterRepo(db).findById(app.id))?.verification.evidence.items ?? [];
+    expect(items.map((item) => item.kind)).toEqual(["public_link"]);
+    const refused = await json("registry/verification/approve", { shelterId: app.id });
+    expect(refused.status).toBe(422);
+    expect(String(refused.body)).toContain("EVIDENCE_INSUFFICIENT");
+    expect((await shelterRepo(db).findById(app.id))?.verification.status).toBe("under_review");
+  });
 
   it("operator only: a shelter admin is refused and nothing moves", async () => {
     const app = await application();

@@ -12,7 +12,6 @@ import {
   type EvidenceItemInput,
   EvidenceItemInputSchema,
   kyivCalendarDateOf,
-  legalEntityEditRefusalOf,
   type ModeratorId,
   type Shelter,
   type ShelterHistoryEntry,
@@ -38,11 +37,7 @@ export type AcceptAndVerifyDeps = Pick<
 type AcceptAndVerifyErrors = ORPCErrorConstructorMap<
   Pick<
     typeof apiErrors,
-    | "CONFLICT"
-    | "NOT_FOUND"
-    | "VERIFIED_DATA_MISSING"
-    | "EVIDENCE_INSUFFICIENT"
-    | "PREMISES_NEEDS_ADDRESS"
+    "CONFLICT" | "NOT_FOUND" | "VERIFIED_DATA_MISSING" | "EVIDENCE_INSUFFICIENT"
   >
 >;
 
@@ -57,7 +52,8 @@ type Planned = { changes: AuditedShelterChange[]; entries: ShelterHistoryEntry[]
 
 /**
  * The form alone (owner, 2026-12-23): name, ЄДРПОУ, date or contact person are written in S4 when
- * known. A form already on file of the same kind is kept as it is, so nothing recorded is blanked.
+ * known. A form already on file of the same kind is kept as it is; one of another kind is the
+ * caller's CONFLICT, so nothing recorded is ever replaced by an empty form.
  */
 function legalEntityOf(
   form: AcceptAndVerifyInput["legalForm"],
@@ -137,11 +133,11 @@ function planAcceptAndVerify(
   const underReview = moved(accepted.next, startReview);
   entries.push(verificationLine(accepted.next, startReview, underReview));
 
-  const legalEntity = legalEntityOf(input.legalForm, shelter.legalEntity);
-  // Foster homes are an initiative's only (D5): a registered form waits for an address in S4.
-  if (legalEntityEditRefusalOf(shelter.premises, legalEntity) !== null) {
-    throw errors.PREMISES_NEEDS_ADDRESS();
+  // Another form already on file (an operator's S4 edit): the click is not the place to change it.
+  if (shelter.legalEntity !== null && shelter.legalEntity.kind !== input.legalForm) {
+    throw errors.CONFLICT();
   }
+  const legalEntity = legalEntityOf(input.legalForm, shelter.legalEntity);
   if (!same(shelter.legalEntity, legalEntity)) {
     changes.push({ kind: "legal_entity", legalEntity });
     entries.push({

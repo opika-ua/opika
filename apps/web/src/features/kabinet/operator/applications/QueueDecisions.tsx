@@ -211,6 +211,7 @@ export function ApplicationDecision({
   name,
   emailStatus,
   organisationKind,
+  hasLink,
   client = applicationsBrowserClient,
 }: {
   shelterId: ShelterId;
@@ -218,6 +219,8 @@ export function ApplicationDecision({
   name: string;
   emailStatus: EmailStatus;
   organisationKind: OrganisationKind | null;
+  /** Whether the application gave a link: the open-sources check the click records is made on it. */
+  hasLink: boolean;
   client?: ApplicationsClient;
 }) {
   const [busy, setBusy] = useState<Busy>("idle");
@@ -298,7 +301,7 @@ export function ApplicationDecision({
   };
 
   const verify = (legalForm: QueueLegalForm) => {
-    if (!confirmed || busy !== "idle") return;
+    if (!confirmed || !hasLink || busy !== "idle") return;
     // One key per form: «Скасувати» then the other button is a different decision.
     const input = {
       shelterId,
@@ -320,6 +323,11 @@ export function ApplicationDecision({
           { legalForm: "registered_ngo", label: t.verify.asNgo },
           { legalForm: "sole_proprietor", label: t.verify.asFop },
         ];
+  // Why the verify buttons are inert: the email (D1), and no link to check (review, 2026-12-23).
+  const verifyHints = [
+    ...(confirmed ? [] : [`${shelterId}-email`]),
+    ...(hasLink ? [] : [`${shelterId}-no-link`]),
+  ];
   const text = queueNoticeText(notice);
   const failedAfterWindow = notice.kind === "failed" || notice.kind === "email_unconfirmed";
   return (
@@ -337,9 +345,9 @@ export function ApplicationDecision({
           <Button
             key={option.legalForm}
             variant="secondary"
-            aria-disabled={!confirmed || !idle || undefined}
+            aria-disabled={!confirmed || !hasLink || !idle || undefined}
             aria-busy={busy === "verify" || undefined}
-            aria-describedby={confirmed ? undefined : `${shelterId}-email`}
+            aria-describedby={verifyHints.length === 0 ? undefined : verifyHints.join(" ")}
             onClick={() => verify(option.legalForm)}
           >
             {option.label}
@@ -357,6 +365,14 @@ export function ApplicationDecision({
           {t.reject}
         </Button>
       </div>
+      {hasLink ? null : (
+        <div className="flex flex-col gap-1">
+          <Text id={`${shelterId}-no-link`}>{t.verify.noLink}</Text>
+          <TextLink href={shelterPath(shelterId)} placement="standalone">
+            {t.verify.openCard}
+          </TextLink>
+        </div>
+      )}
       <p role="status" className={NOTICE}>
         {failedAfterWindow ? null : text}
       </p>

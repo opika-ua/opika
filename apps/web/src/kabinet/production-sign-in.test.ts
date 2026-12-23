@@ -289,7 +289,8 @@ const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
 
   location: 4,
 
-  applications: 29,
+  // +1: the verify buttons' no-link hint (2026-12-23).
+  applications: 30,
 };
 
 /**

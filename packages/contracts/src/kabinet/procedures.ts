@@ -19,6 +19,7 @@ import {
   DonationRemovalCodeSchema,
   EvidenceItemInputSchema,
   ExactAddressSchema,
+  LEGAL_ENTITY_KINDS,
   LISTING_KINDS,
   type LocalizedText,
   LocalizedTextSchema,
@@ -1232,7 +1233,8 @@ export const registryApplicationsContract = {
    * ЄДРПОУ, date or contact person null, written in S4 later), one open-sources check on the
    * application's own link, and approve, as one compare-and-set write with the history lines the
    * separate steps write. The only mail is the «verified» one. An application with no usable link
-   * gets no check, so `approvalGaps` refuses it.
+   * gets no check, so `approvalGaps` refuses it. A legal entity of another form already on file is
+   * CONFLICT: the click never replaces recorded data with an empty form.
    */
   acceptAndVerify: kabinet
     .$meta(registry)
@@ -1240,7 +1242,7 @@ export const registryApplicationsContract = {
       z.strictObject({
         ...applicationDecision,
         idempotencyKey: DecisionKeySchema,
-        legalForm: z.enum(["registered_ngo", "sole_proprietor", "unregistered_initiative"]),
+        legalForm: z.enum(LEGAL_ENTITY_KINDS),
       }),
     )
     .output(ApplicationDecisionResultSchema)
@@ -1249,8 +1251,6 @@ export const registryApplicationsContract = {
       CONFLICT: apiErrors.CONFLICT,
       VERIFIED_DATA_MISSING: apiErrors.VERIFIED_DATA_MISSING,
       EVIDENCE_INSUFFICIENT: apiErrors.EVIDENCE_INSUFFICIENT,
-      // An application the operator put in foster homes: a registered form needs an address first.
-      PREMISES_NEEDS_ADDRESS: apiErrors.PREMISES_NEEDS_ADDRESS,
     }),
   /** «Відхилити» with a preset reason (A5); «Інше» needs its text. */
   reject: kabinet

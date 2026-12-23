@@ -56,6 +56,13 @@ export const ShelterLegalEntitySchema = z.discriminatedUnion("kind", [
 ]);
 export type ShelterLegalEntity = z.infer<typeof ShelterLegalEntitySchema>;
 
+/** Every legal form, for schemas that name a form without its data (the queue's one click). */
+export const LEGAL_ENTITY_KINDS = [
+  "registered_ngo",
+  "sole_proprietor",
+  "unregistered_initiative",
+] as const satisfies readonly ShelterLegalEntity["kind"][];
+
 /**
  * The noun public pages use for the organisation (owner, 2026-11-24): an unregistered group is an
  * «ініціатива», not a «притулок». A form not chosen yet keeps «притулок» (D1). The only legal fact

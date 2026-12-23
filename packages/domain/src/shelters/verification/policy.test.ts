@@ -136,6 +136,13 @@ const TABLE: ReadonlyArray<{
     initiative: [CALL_OR_OPEN_SOURCES_GAP, OPEN_SOURCES_REFERENCE_OR_RECORD_GAP],
   },
   {
+    // Owner's review, 2026-12-23: the applicant's own link is a lead, never evidence on its own.
+    name: "a self-registered application's public link alone",
+    items: [{ kind: "public_link", url: "https://www.instagram.com/lapa_help/" }],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP, CALL_OR_OPEN_SOURCES_GAP],
+    initiative: [CALL_OR_OPEN_SOURCES_GAP, OPEN_SOURCES_REFERENCE_OR_RECORD_GAP],
+  },
+  {
     name: "a registration alone",
     items: [EDRPOU_ITEM],
     registered: [CALL_OR_OPEN_SOURCES_GAP],

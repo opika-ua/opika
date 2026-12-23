@@ -141,6 +141,7 @@ function ApplicationCard({
         name={item.name}
         emailStatus={item.emailStatus}
         organisationKind={item.organisationKind}
+        hasLink={item.link !== null}
       />
     </Card>
   );

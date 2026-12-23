@@ -10,6 +10,7 @@ import {
   EmailStatusSchema,
   FreshnessSchema,
   FunnelEventKindSchema,
+  LEGAL_ENTITY_KINDS,
   LISTING_KINDS,
   ListedAnimalSchema,
   MAX_ANIMAL_PHOTOS,
@@ -25,7 +26,6 @@ import {
   ShelterFacingVerificationSchema,
   ShelterHistoryEntrySchema,
   ShelterIdSchema,
-  type ShelterLegalEntity,
   ShelterSchema,
   VerificationStatusSchema,
 } from "@opika/domain";
@@ -498,12 +498,6 @@ export const ListedUnverifiedItemViewSchema = z.object({
   remind: z.boolean(),
 });
 export type ListedUnverifiedItemView = z.infer<typeof ListedUnverifiedItemViewSchema>;
-
-const LEGAL_ENTITY_KINDS = [
-  "registered_ngo",
-  "sole_proprietor",
-  "unregistered_initiative",
-] as const satisfies readonly ShelterLegalEntity["kind"][];
 
 /** A proposed donation link waiting in the same block; decided with `registry.donation.*`. */
 export const PendingDonationItemViewSchema = z.object({

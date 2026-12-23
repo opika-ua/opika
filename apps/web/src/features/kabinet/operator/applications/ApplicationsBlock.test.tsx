@@ -286,6 +286,7 @@ function decision(
         name="Лапа"
         emailStatus="confirmed"
         organisationKind="charity_fund"
+        hasLink
         client={client}
         {...props}
       />
@@ -611,6 +612,51 @@ describe("ApplicationDecision: «Перевірено – …»", () => {
       legalForm: "unregistered_initiative",
     });
     expect(fns.verify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["charity_fund", ["Перевірено – підтвердити"]],
+    [null, ["Перевірено – ГО чи фонд", "Перевірено – ФОП"]],
+  ] as const)(
+    "%s with no link: every verify button is inert, says why and links the card",
+    async (kind, labels) => {
+      const { client, fns } = fakeClient();
+      decision(client, { organisationKind: kind, hasLink: false });
+      const hint = screen.getByText("У заявці немає посилання – перевірте в картці.");
+      expect(screen.getByRole("link", { name: "Відкрити картку" }).getAttribute("href")).toContain(
+        SHELTER,
+      );
+      for (const name of labels) {
+        const button = screen.getByRole("button", { name });
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        expect(button.getAttribute("aria-describedby")).toBe(hint.id);
+        await press(button);
+      }
+      // «Схвалити» alone needs no link: it stays offered.
+      expect(
+        screen.getByRole("button", { name: "Схвалити" }).getAttribute("aria-disabled"),
+      ).toBeNull();
+      await wait(UNDO_WINDOW_MS);
+      expect(screen.queryByText("Схвалено й підтверджено")).toBeNull();
+      expect(fns.verify).not.toHaveBeenCalled();
+      expect(beacon).not.toHaveBeenCalled();
+    },
+  );
+
+  it("no link and the email unconfirmed: the button names both reasons", () => {
+    const { client } = fakeClient();
+    decision(client, { hasLink: false, emailStatus: "unconfirmed" });
+    expect(
+      screen
+        .getByRole("button", { name: "Перевірено – підтвердити" })
+        .getAttribute("aria-describedby"),
+    ).toBe(`${SHELTER}-email ${SHELTER}-no-link`);
+  });
+
+  it("with a link: no hint, the buttons are live", () => {
+    const { client } = fakeClient();
+    decision(client);
+    expect(screen.queryByText("У заявці немає посилання – перевірте в картці.")).toBeNull();
   });
 
   it("a refusal after the window is said in the row", async () => {

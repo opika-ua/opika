@@ -11,7 +11,7 @@ describe("runVerifiedDataSmoke against the local database", () => {
   });
   afterAll(async () => cleanup?.());
 
-  it("passes every check, and there are 4", async () => {
+  it("passes every check, and there are 6", async () => {
     const outcomes = await runVerifiedDataSmoke(db);
     expect(outcomes.filter((o) => !o.ok)).toEqual([]);
     expect(outcomes).toHaveLength(6);
