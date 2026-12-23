@@ -7,7 +7,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 // TEST-NET-2, a fixed address of its own: `proxy.ts` rate-limits `/` pages per IP.
-test.use({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.181" } });
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.186" } });
 
 type Part = {
   readonly label: string;
@@ -172,7 +172,13 @@ test("a shelter page: its name, facts and cards can be quoted, its controls cann
       ...CARD_TEXT,
     ],
   );
-  await expectSnippetRules(page, `${shelter}?rozmir=medium`, [CHIPS], [HEADING, countLines(3)]);
+  // This shelter lists large dogs only: the cards prove the filtered page is not an empty one.
+  await expectSnippetRules(
+    page,
+    `${shelter}?rozmir=large`,
+    [CHIPS],
+    [HEADING, countLines(3), ...CARD_TEXT],
+  );
 });
 
 test("an animal page: the same shelter's other animals cannot be quoted, the animal can", async ({
