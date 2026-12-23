@@ -6,7 +6,7 @@
  *
  * His copy is transcribed from his message (`docs/designer-round-1.md` §11
  * item 4), never read from the catalogue. Its own `x-forwarded-for` addresses
- * (TEST-NET-2, .51 to .54), one per group, for the same reason as its
+ * (TEST-NET-2, .51 to .54 and .183), one per group, for the same reason as its
  * siblings: `proxy.ts`'s limiter is per IP, and it covers `/prytulky` too.
  */
 
@@ -202,7 +202,7 @@ test.describe("the shelter page's pages for a search engine", () => {
   test.use({ extraHTTPHeaders: ipHeaders(183) });
 
   // Owner, 2026-12-23: page 2 onwards is its own page for a search engine, unless filtered or sorted.
-  test("page 2 names itself in its title and canonical; a filter or a sort does not", async ({
+  test("page 2 is its own canonical and says so in its title; a filter or a sort points at the first", async ({
     page,
   }) => {
     const path = `/prytulky/${await openShelterWithPages(page)}`;

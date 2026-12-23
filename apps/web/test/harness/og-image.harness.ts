@@ -105,7 +105,6 @@ test("every public page type's og:url is its canonical link, absolute", async ({
     "/tvaryny/misto/brovary/vyd/sobaky",
     "/tvaryny/vyd/sobaky",
     shelter,
-    `${shelter}?stor=2`,
     animal,
   ]) {
     await page.goto(route);

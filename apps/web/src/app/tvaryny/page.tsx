@@ -89,8 +89,8 @@ import { PerchedWords } from "../../ui/PerchedWords";
 export const dynamic = "force-dynamic";
 
 /**
- * Handoff B2's title and description, for the page and its previews alike. Every filter, sort and
- * page variant shares the bare gallery's canonical (owner, PR B), except one city alone: that is its
+ * Handoff B2's title and description, for the page and its previews alike. Every filter and
+ * sort variant shares the bare gallery's canonical (owner, PR B), except one city alone: that is its
  * landing page's state, so the city page with the same page number is canonical (owner, B3). One
  * species alone with a page is that species page's state the same way, the city rule first.
  */

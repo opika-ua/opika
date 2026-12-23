@@ -51,6 +51,11 @@ describe("the shelter page's title (SEO handoff B2)", () => {
 
   it("falls back to the name with the brand when the city does not resolve", () => {
     expect(metadataFor({ cityName: null }).title).toEqual({ absolute: "Лапа допомоги – Opika" });
+    // Page 1 keeps the brand whatever the name's length.
+    const long = "Комунальний центр захисту тварин Білоцерківської громади";
+    expect(metadataFor({ displayName: long, cityName: null }).title).toEqual({
+      absolute: `${long} – Opika`,
+    });
   });
 
   it("names page 2 onwards, before the brand, which still goes first when too long", () => {
