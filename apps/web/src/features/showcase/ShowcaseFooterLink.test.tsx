@@ -13,6 +13,8 @@ describe("the footer's «Уже вдома» link", () => {
     expect(screen.getByRole("link", { name: "Уже вдома" }).getAttribute("href")).toBe(
       "/uzhe-vdoma",
     );
+    // Rendered here outside the footer, as with a cold cache: a search snippet must not quote it.
+    expect(screen.getByText("Уже вдома").closest("span[data-nosnippet]")).not.toBeNull();
   });
 
   it("is left out with nothing shown, and when the check fails", async () => {

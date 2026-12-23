@@ -1,5 +1,5 @@
 import type { AnimalDetailView, PublicShelterView } from "@opika/contracts";
-import { DEFAULT_FRESHNESS_POLICY, freshnessOf } from "@opika/domain";
+import { DEFAULT_FRESHNESS_POLICY, freshnessOf, trackedDocumentReadiness } from "@opika/domain";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -601,6 +601,54 @@ describe("AnimalDetailScreen – the size chip agrees with sex", () => {
       "Димчасто-кремова",
       "Короткошерсті",
     ]);
+  });
+});
+
+/** Google built «Дівчинка5–7 роківсередня» out of flex items with nothing between them (2026-12-23). */
+describe("AnimalDetailScreen – the plain text keeps its words apart", () => {
+  const textOf = (element: Element | null | undefined) =>
+    (element?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const PRESENT = {
+    kind: "present",
+    issuedAt: new Date("2026-01-10T00:00:00Z"),
+    expiresAt: null,
+    reference: null,
+  } as const;
+
+  it("in the facts line, the chips and the organisation row", async () => {
+    const { AnimalDetailScreen } = await import("./AnimalDetailScreen");
+    render(
+      <AnimalDetailScreen
+        animal={makeAnimal({
+          listingKind: "reserved",
+          coatLength: "long",
+          colour: { kind: "preset", colour: "black" },
+          documentReadiness: trackedDocumentReadiness({
+            microchip: PRESENT,
+            rabiesVaccination: PRESENT,
+          }),
+          temperament: [
+            { kind: "preset", trait: "playful" },
+            { kind: "custom", text: { uk: "Любить коробки", en: null } },
+          ],
+        })}
+        shelter={makeShelter({
+          verification: "listed_before_verification",
+          donation: { url: "https://pay.example.org/domivka", provider: "monobank_jar" },
+        })}
+        cityName="Бровари"
+        cityPlace="м. Бровари"
+      />,
+    );
+    expect(textOf(screen.getByTestId("animal-meta"))).toBe("Кіт хлопчик молодий малий");
+    expect(textOf(screen.getByRole("heading", { name: "Про мене" }).nextElementSibling)).toBe(
+      "Молодий Хлопчик Малий Грайливий Любить коробки Чорне забарвлення Довгошерсті Є чип Є щеплення від сказу",
+    );
+    const row = screen.getByTestId("freshness-block").parentElement?.parentElement;
+    expect(textOf(row)).toMatch(/\S На перевірці Уже домовляються/u);
+    expect(textOf(row)).toMatch(
+      /Тестовий притулок Бровари Підтримати притулок ?↗ pay\.example\.org$/u,
+    );
   });
 });
 

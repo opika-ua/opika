@@ -125,7 +125,7 @@ export function GalleryCard({
             <span data-testid="reserved-badge" className="contents">
               <Badge tone="ink">{uk.reserved.badge}</Badge>
             </span>
-          )}
+          )}{" "}
           {card.shelter.verification === "listed_before_verification" && (
             <span data-testid="under-review-badge" className="contents">
               <Badge tone="neutral">{uk.underReview.card}</Badge>
@@ -141,7 +141,7 @@ export function GalleryCard({
         <MetaLine parts={facts} size="caption" testId="card-meta" />
         {cityName && <span className="sr-only">{`, ${cityName}`}</span>}
         {!stacked && (
-          <span aria-hidden="true" className="gcard-pill">
+          <span aria-hidden="true" data-nosnippet="" className="gcard-pill">
             {uk.feed.adoptPill}
           </span>
         )}

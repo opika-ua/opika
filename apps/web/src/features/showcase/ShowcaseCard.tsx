@@ -48,7 +48,7 @@ export function ShowcaseCard({
         <span className="absolute top-2 left-2">
           <Badge tone="neutral">{uk.underReview.card}</Badge>
         </span>
-      )}
+      )}{" "}
       <span className="gcard-info-st">
         <span className="gcard-name-st">{card.name}</span>
         {/* The kit's row: its separator never starts or ends a line (owner, 2026-11-18). */}

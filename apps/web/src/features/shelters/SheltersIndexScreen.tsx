@@ -78,12 +78,13 @@ function ShelterRow({ shelter }: { shelter: ListedShelterView }) {
       className="flex min-h-target w-full items-center gap-4 rounded-card bg-surface p-4 focus-ring"
     >
       <ShelterLogoAvatar logo={shelter.logo} displayName={shelter.displayName} size="lg" />
+      {/* The bare spaces are never drawn (a flex column): they keep the plain text apart. */}
       <span className="flex min-w-0 flex-col gap-1">
-        <span className="break-words text-body-l font-bold text-ink">{shelter.displayName}</span>
+        <span className="break-words text-body-l font-bold text-ink">{shelter.displayName}</span>{" "}
         <span className="text-body text-ink-2">
           <span aria-hidden="true">✓ </span>
           {trust}
-        </span>
+        </span>{" "}
         <span className="text-body text-ink-2">
           {fillTemplate(uk.shelterPage.animalsHeading, {
             count: String(shelter.listedAnimalCount),

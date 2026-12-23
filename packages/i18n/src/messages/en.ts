@@ -2339,7 +2339,7 @@ export const en = {
     gallery: {
       title: "Adopt a dog or a cat from a shelter",
       description:
-        "Dogs and cats from shelters across Ukraine are looking for a home. Choose a city, age and size, and write to the shelter directly.",
+        "{site} is a site where dogs and cats from shelters and volunteers across Ukraine are looking for a home. Choose a city, age and size, and write to the shelter directly.",
     },
     animal: {
       title: "{name} – a {noun} looking for a home, {city}",

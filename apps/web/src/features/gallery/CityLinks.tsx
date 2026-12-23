@@ -28,24 +28,23 @@ export function cityLinksOf(
 export function CityLinks({ cities }: { cities: readonly CityLink[] }) {
   if (cities.length === 0) return null;
   return (
-    <nav
-      aria-labelledby="city-links-heading"
-      data-testid="city-links"
-      className="flex flex-col gap-4"
-    >
-      <Heading level={2} id="city-links-heading">
-        {uk.cityLinks.heading}
-      </Heading>
-      <ul className="flex flex-wrap gap-3">
-        {cities.map((city) => (
-          <li key={city.slug}>
-            {/* No prefetch: dozens of cities in view would each fetch a page nobody asked for. */}
-            <Chip kind="link" href={cityPagePath(city.slug)} prefetch={false}>
-              {city.name}
-            </Chip>
-          </li>
-        ))}
-      </ul>
+    <nav aria-labelledby="city-links-heading" data-testid="city-links">
+      {/* On an inside div: Google ignores `data-nosnippet` on a <nav>. */}
+      <div data-nosnippet="" className="flex flex-col gap-4">
+        <Heading level={2} id="city-links-heading">
+          {uk.cityLinks.heading}
+        </Heading>
+        <ul className="flex flex-wrap gap-3">
+          {cities.map((city) => (
+            <li key={city.slug}>
+              {/* No prefetch: dozens of cities in view would each fetch a page nobody asked for. */}
+              <Chip kind="link" href={cityPagePath(city.slug)} prefetch={false}>
+                {city.name}
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }

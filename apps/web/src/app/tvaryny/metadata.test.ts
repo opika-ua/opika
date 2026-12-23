@@ -6,7 +6,7 @@ import { galleryCanonicalOf, galleryMetadataOf } from "./page";
 
 const TITLE = "Взяти собаку чи кота з притулку – Opika";
 const DESCRIPTION =
-  "Собаки й коти з притулків України шукають дім. Оберіть місто, вік і розмір та напишіть притулку напряму.";
+  "Opika – сайт, де собаки й коти з притулків і від волонтерів України шукають дім. Оберіть місто, вік і розмір та напишіть притулку напряму.";
 
 /** The canonical rule itself is `galleryCanonicalPath`'s (filter-url.test) and, over a database, `misto/[slug]/page.test.tsx`'s. */
 describe("the gallery's own metadata (SEO handoff B2)", () => {

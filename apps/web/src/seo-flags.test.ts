@@ -381,7 +381,7 @@ describe("/tvaryny – handoff B2's description, the demo disclosure while no re
     [true, DEMO_BANNER_NOTICE],
     [
       false,
-      "Собаки й коти з притулків України шукають дім. Оберіть місто, вік і розмір та напишіть притулку напряму.",
+      "Opika – сайт, де собаки й коти з притулків і від волонтерів України шукають дім. Оберіть місто, вік і розмір та напишіть притулку напряму.",
     ],
   ])("REGISTRY_HAS_NO_REAL_SHELTERS=%s", async (registryHasNoRealShelters, description) => {
     vi.resetModules();

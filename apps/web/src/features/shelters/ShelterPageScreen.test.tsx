@@ -156,6 +156,17 @@ describe("the shelter page", () => {
   });
 });
 
+describe("the shelter page's identity as plain text", () => {
+  it("keeps the name, the city, the animals' cities, the trust line and the donation apart", () => {
+    renderScreen({ animalCities: ["Бровари", "Київ"] });
+    const facts = screen.getByTestId("shelter-trust-line").parentElement?.parentElement;
+    expect((facts?.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(
+      "Лапа допомоги м. Бровари Тварини в: Бровари, Київ ✓ Перевірений вручну · на Opika з 2023 р. " +
+        "Підтримати притулок · pay.example.org ↗",
+    );
+  });
+});
+
 describe("the shelter page, states", () => {
   it("an older verified shelter reads «Перевірений вручну · на Opika з 2023 р.»", () => {
     renderScreen({ shelter: makeShelterPageShelter({ verification: "verified" }) });
@@ -228,6 +239,9 @@ describe("the shelter page, filters", () => {
     renderScreen({ animals: many });
     expect(screen.queryByRole("button", { name: /Фільтри/ })).toBeNull();
     expect(screen.queryByTestId("species-toggle-mobile")).toBeNull();
+    // The gallery's block marks its own sort; this one the screen marks itself.
+    const sort = screen.getByRole("navigation", { name: "Сортування" });
+    expect(sort.closest("div[data-nosnippet]")).not.toBeNull();
   });
 
   it("with filterUi: the species switch, the «Фільтри» sheet and the desktop selectors, but no Область or Місто", async () => {

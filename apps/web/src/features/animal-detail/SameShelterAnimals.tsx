@@ -19,7 +19,11 @@ const NO_CITY_SLUGS: CitySlugsById = new Map();
 export function SameShelterAnimals({ cards, cityNames }: SameShelterAnimalsView) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 max-desktop:pb-4">
+    <section
+      aria-labelledby={headingId}
+      data-nosnippet=""
+      className="flex flex-col gap-4 max-desktop:pb-4"
+    >
       <Heading level={2} id={headingId}>
         {uk.sameShelter.heading}
       </Heading>

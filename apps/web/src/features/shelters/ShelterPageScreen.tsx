@@ -162,7 +162,8 @@ export function ShelterPageScreen({
               )}
             >
               {shelter.displayName}
-            </Heading>
+            </Heading>{" "}
+            {/* The bare spaces between these flex items are never drawn: they keep the plain text apart. */}
             <div className="flex basis-full flex-col gap-3 desktop:basis-auto desktop:flex-row desktop:flex-wrap desktop:items-center desktop:gap-x-4 desktop:gap-y-4">
               {cityPlace !== null && (
                 <span className="inline-flex items-center gap-2">
@@ -184,14 +185,14 @@ export function ShelterPageScreen({
                     )}
                   </span>
                 </span>
-              )}
+              )}{" "}
               {animalCities.length > 0 && (
                 <span data-testid="shelter-animal-cities" className="text-body text-ink-2">
                   {fillTemplate(uk.kabinet.location.shelterCities, {
                     cities: animalCities.join(", "),
                   })}
                 </span>
-              )}
+              )}{" "}
               <span aria-hidden="true" className="hidden h-6 w-0.5 bg-line desktop:block" />
               {/* Plain text, not chips; an unverified shelter shows the year alone. */}
               <span data-testid="shelter-trust-line" className="text-body text-ink-2">
@@ -210,7 +211,7 @@ export function ShelterPageScreen({
                 ) : (
                   fillTemplate(uk.shelterPage.sinceYear, { year })
                 )}
-              </span>
+              </span>{" "}
               {shelter.donation && (
                 <a
                   href={shelter.donation.url}
@@ -265,7 +266,11 @@ export function ShelterPageScreen({
               <div className="flex flex-wrap items-center justify-between gap-4">
                 {heading}
                 {/* Off the default sort it stays, even for one card: it is the only way back. */}
-                {(listedTotal > 1 || query.sort !== DEFAULT_GALLERY_SORT) && sortToggle}
+                {(listedTotal > 1 || query.sort !== DEFAULT_GALLERY_SORT) && (
+                  <div data-nosnippet="" className="contents">
+                    {sortToggle}
+                  </div>
+                )}
               </div>
             ) : (
               <GalleryControlBlock
@@ -364,7 +369,7 @@ export function ShelterPageScreen({
                     href="#pagination"
                     className="sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:min-h-target focus:items-center focus:rounded-field focus:bg-ink focus:px-4 focus:text-body focus:text-on-ink focus-ring"
                   >
-                    {uk.pagination.skipLink}
+                    <span data-nosnippet="">{uk.pagination.skipLink}</span>
                   </a>
                 )}
 
@@ -389,7 +394,7 @@ export function ShelterPageScreen({
                 </ArrowKeyGrid>
 
                 {/* The skip link's target: focusable itself so the jump lands on the nav. */}
-                <div id="pagination" tabIndex={-1} className="mt-6 pt-2">
+                <div id="pagination" tabIndex={-1} data-nosnippet="" className="mt-6 pt-2">
                   <Pagination
                     page={animals.page}
                     totalPages={animals.totalPages}

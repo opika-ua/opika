@@ -71,7 +71,7 @@ export function pagedTitle(subject: string, page: number): string {
 export function gallerySeo(page: number, canonical: string): Metadata {
   return seoMetadata(
     pagedTitle(uk.seo.gallery.title, page),
-    REGISTRY_HAS_NO_REAL_SHELTERS ? LINK_PREVIEW_DESCRIPTION : uk.seo.gallery.description,
+    REGISTRY_HAS_NO_REAL_SHELTERS ? LINK_PREVIEW_DESCRIPTION : withSite(uk.seo.gallery.description),
     canonical,
   );
 }

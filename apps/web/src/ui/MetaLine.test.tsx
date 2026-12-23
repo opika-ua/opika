@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MetaLine } from "./MetaLine";
 
 describe("MetaLine", () => {
-  it("reads as its parts alone: the separators are drawn, not text", () => {
+  it("reads as its parts, a space between them: the separators are drawn, not text", () => {
     render(<MetaLine parts={["Хлопчик", "дорослий", "середній"]} testId="meta" />);
     const meta = screen.getByTestId("meta");
     const parts = meta.querySelectorAll(".inline-list-row > *");
@@ -12,7 +12,7 @@ describe("MetaLine", () => {
       "дорослий",
       "середній",
     ]);
-    expect(meta.textContent).toBe("Хлопчикдорослийсередній");
+    expect(meta.textContent).toBe("Хлопчик дорослий середній");
   });
 
   it("renders a single part on its own", () => {
