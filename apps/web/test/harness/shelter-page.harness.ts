@@ -6,7 +6,7 @@
  *
  * His copy is transcribed from his message (`docs/designer-round-1.md` §11
  * item 4), never read from the catalogue. Its own `x-forwarded-for` addresses
- * (TEST-NET-2, .51 to .54 and .183), one per group, for the same reason as its
+ * (TEST-NET-2, .51 to .54 and .185), one per group, for the same reason as its
  * siblings: `proxy.ts`'s limiter is per IP, and it covers `/prytulky` too.
  */
 
@@ -199,7 +199,7 @@ test.describe("the keyboard on the shelter page", () => {
 
 // A describe of its own for the client address: this test opens the page six times.
 test.describe("the shelter page's pages for a search engine", () => {
-  test.use({ extraHTTPHeaders: ipHeaders(183) });
+  test.use({ extraHTTPHeaders: ipHeaders(185) });
 
   // Owner, 2026-12-23: page 2 onwards is its own page for a search engine, unless filtered or sorted.
   test("page 2 is its own canonical and says so in its title; a filter or a sort points at the first", async ({
@@ -221,7 +221,13 @@ test.describe("the shelter page's pages for a search engine", () => {
     const last = await canonical("?stor=99");
     expect(last).toMatch(/\?stor=\d$/);
     expect(await page.title()).toContain(` – сторінка ${last.split("=")[1]}`);
-    expect(await canonical("?sort=longest_waiting&stor=2")).toBe(path);
-    expect(await canonical("?vyd=dog&stor=2")).toBe(path);
+    // The title names the page served, so page 2 really was; one of the species lists none here.
+    const servedPageTwo: boolean[] = [];
+    for (const query of ["?sort=longest_waiting", "?vyd=dog", "?vyd=cat"]) {
+      expect(await canonical(`${query}&stor=2`), query).toBe(path);
+      servedPageTwo.push((await page.title()).includes(" – сторінка 2"));
+    }
+    expect(servedPageTwo[0]).toBe(true);
+    expect(servedPageTwo.slice(1)).toContain(true);
   });
 });
