@@ -188,8 +188,9 @@ describe("0024 optional verified data: what the database accepts", () => {
     ).toBe("shelters_exact_point_needs_address");
   });
 
+  // Since 0036 (owner, 2026-12-23) a registered form may be verified with no address on file.
   it.each(["verified", "paused", "suspended"] as const)(
-    "refuses a %s shelter without its legal entity or address",
+    "refuses a %s shelter without its legal entity, accepts a registered one without its address",
     async (status) => {
       const shelter = await seedShelter(status);
       expect(
@@ -199,7 +200,7 @@ describe("0024 optional verified data: what the database accepts", () => {
         await outcomeOf(
           client`UPDATE shelters SET premises = NULL, exact_address = NULL, exact_lat = NULL, exact_lng = NULL WHERE id = ${shelter.id}`,
         ),
-      ).toBe("shelters_verified_has_verified_data");
+      ).toBe("accepted");
     },
   );
 

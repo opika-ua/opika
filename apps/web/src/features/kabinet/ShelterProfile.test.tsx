@@ -227,6 +227,53 @@ describe("ShelterProfile (K4, read-only)", () => {
     expect(screen.queryByText(t.edrpou, { selector: "dt" })).toBeNull();
   });
 
+  it("reads «Ще не заповнено» for a form recorded alone by the one-click verify (owner, 2026-12-23)", () => {
+    renderProfile({
+      legalEntity: { kind: "registered_ngo", legalName: null, edrpou: null, registeredAt: null },
+      premises: { kind: "not_recorded" },
+    });
+    expect(rowValue(t.legalName)).toBe("Ще не заповнено");
+    expect(rowValue(t.edrpou)).toBe("Ще не заповнено");
+  });
+
+  it("reads «Ще не заповнено» for an initiative's contact person not yet recorded", () => {
+    renderProfile({
+      legalEntity: { kind: "unregistered_initiative", contactPersonName: null },
+      premises: { kind: "not_recorded" },
+    });
+    expect(rowValue(t.contactPerson)).toBe("Ще не заповнено");
+  });
+
+  const CITY_LOCKED = "Місто підтверджено під час перевірки. Щоб змінити його, напишіть мені.";
+  it.each([
+    ["verified", { status: "verified", since: new Date("2025-03-14T10:00:00Z") }],
+    [
+      "paused",
+      {
+        status: "paused",
+        since: new Date("2025-03-14T10:00:00Z"),
+        reason: { code: "relocation", note: null },
+      },
+    ],
+    ["suspended", { status: "suspended", since: new Date("2025-03-14T10:00:00Z") }],
+  ] as const)(
+    "%s with no premises: the city lock note with the operator's address",
+    (_status, verification) => {
+      renderProfile({ verification: verification as never, premises: { kind: "not_recorded" } });
+      const note = screen.getByText(CITY_LOCKED, { exact: false });
+      const link = within(note).getByRole("link", { name: "hello@opika.org.ua" });
+      expect(link.getAttribute("href")).toBe("mailto:hello@opika.org.ua");
+    },
+  );
+
+  it("an open review with nothing recorded: no city lock note", () => {
+    renderProfile({
+      verification: { status: "under_review", since: new Date("2025-03-14T10:00:00Z") } as never,
+      premises: { kind: "not_recorded" },
+    });
+    expect(screen.queryByText(CITY_LOCKED, { exact: false })).toBeNull();
+  });
+
   it("shows an initiative in foster homes as «Немає: тварини на перетримках» next to the address", () => {
     renderProfile({
       legalEntity: { kind: "unregistered_initiative", contactPersonName: "Олена Коваль" },

@@ -8,6 +8,7 @@ import {
 import {
   type CityId,
   cityPublicLocationOf,
+  isCityLocked,
   type Shelter,
   type ShelterHistoryEntry,
 } from "@opika/domain";
@@ -78,12 +79,14 @@ export async function profileUpdateIdentity(
   const shelter = await shelterRepo(deps.db).findById(scope.shelterId);
   if (shelter === null) throw new Error(`Scope names missing shelter ${scope.shelterId}`);
   if (shelter.version !== input.expectedVersion) throw errors.CONFLICT();
-  // Recorded premises (an address or foster homes) fix the city: only the operator moves it, so the
-  // whole request is refused (owner, 2026-11-18; D4, 2026-11-24). A record since the read conflicts.
+  // Only the operator moves a city confirmed in verification, so the whole request is refused: by
+  // status (verified, paused or suspended, owner 2026-12-23, as a one-click verify records no
+  // premises), and still by recorded premises before that (D4, 2026-11-24). A record since the
+  // read conflicts.
   if (
     input.cityId !== undefined &&
     input.cityId !== shelter.publicLocation.cityId &&
-    shelter.premises.kind !== "not_recorded"
+    isCityLocked(shelter)
   ) {
     throw errors.CITY_LOCKED();
   }

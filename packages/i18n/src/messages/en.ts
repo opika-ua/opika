@@ -794,11 +794,10 @@ export const en = {
       accept: "Approve",
       reject: "Reject",
       verify: {
-        open: "Approve and verify",
-        submit: "Approve and verify",
+        confirm: "Checked – verify",
+        asNgo: "Checked – NGO or fund",
+        asFop: "Checked – sole proprietor",
         openSourcesChecked: "Open sources checked",
-        initiativeNote:
-          "An initiative needs a reference or records of ongoing work – check them on the card.",
         openCard: "Open the card",
       },
       sent: {
@@ -1017,10 +1016,7 @@ export const en = {
     },
     profileEdit: {
       identity: {
-        cityLocked:
-          "Your address is already verified, so I change the city. Write to me at {email}.",
-        cityLockedFosterHomes:
-          "The city is already verified, so I change it. Write to me at {email}.",
+        cityLocked: "The city was confirmed during verification. To change it, write to me.",
       },
       saveBar: {
         unsaved: "You have unsaved changes",
@@ -1764,6 +1760,8 @@ export const en = {
         approveHint: "Check that the account holder matches the organisation",
         approveHintInitiative:
           "Check that the bank account holder is the initiative’s contact person.",
+        legalNameMissing: "Record the legal name on the shelter's card first.",
+        contactPersonMissing: "Record the contact person on the shelter's card first.",
         reject: "Reject",
         approved: "Link approved.",
         rejected: "Link rejected.",

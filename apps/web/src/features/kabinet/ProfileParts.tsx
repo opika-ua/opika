@@ -1,10 +1,13 @@
 import type { KabinetShelterView } from "@opika/contracts";
-import { exactAddressOf, type ShelterFacingVerification } from "@opika/domain";
+import { exactAddressOf, isCityLocked, type ShelterFacingVerification } from "@opika/domain";
 import { fillTemplate, uk } from "@opika/i18n";
 import type { ReactNode } from "react";
+import { OPERATOR_CONTACT } from "../../brand";
 import { Card } from "../../ui/Card";
 import { Heading } from "../../ui/Heading";
 import { Text } from "../../ui/Text";
+import { TextLink } from "../../ui/TextLink";
+import { cityLockedMessage } from "./profile-edit/city-locked";
 import { VerificationStatusChip } from "./StatusChips";
 
 /**
@@ -117,11 +120,14 @@ export function LockedBlock({
           {legal === null ? (
             <Row label={t.legalName}>{uk.kabinet.notFilledYet}</Row>
           ) : legal.kind === "unregistered_initiative" ? (
-            <Row label={t.contactPerson}>{legal.contactPersonName}</Row>
+            <Row label={t.contactPerson}>{legal.contactPersonName ?? uk.kabinet.notFilledYet}</Row>
           ) : (
             <>
-              <Row label={t.legalName}>{legal.legalName}</Row>
-              <Row label={t.edrpou}>{groupEdrpou(legal.edrpou)}</Row>
+              {/* Null since the one-click verify (owner, 2026-12-23) until the operator writes it. */}
+              <Row label={t.legalName}>{legal.legalName ?? uk.kabinet.notFilledYet}</Row>
+              <Row label={t.edrpou}>
+                {legal.edrpou === null ? uk.kabinet.notFilledYet : groupEdrpou(legal.edrpou)}
+              </Row>
             </>
           )}
           <Row label={t.registrationStatus}>
@@ -133,6 +139,13 @@ export function LockedBlock({
           <Row label={t.address}>{address === "" ? notRecorded : address}</Row>
         </Facts>
         <Text look="hint">{t.addressNote}</Text>
+        {isCityLocked(view) ? (
+          // Only the operator moves a city confirmed in verification (owner, 2026-12-23).
+          <Text look="hint">
+            {cityLockedMessage()}{" "}
+            <TextLink href={`mailto:${OPERATOR_CONTACT.email}`}>{OPERATOR_CONTACT.email}</TextLink>
+          </Text>
+        ) : null}
       </div>
     </Card>
   );

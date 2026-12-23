@@ -254,9 +254,10 @@ describe("0033 shelter premises: what the database accepts", () => {
     });
   });
 
-  describe("shelters_verified_has_verified_data, replaced", () => {
+  // 0036 (owner, 2026-12-23) dropped the premises clause; `verified-without-premises.test.ts`.
+  describe("shelters_verified_has_verified_data, replaced (and relaxed by 0036)", () => {
     it.each(["verified", "paused", "suspended"] as const)(
-      "%s: accepts a form with premises of either kind, refuses no form or no premises",
+      "%s: accepts a form with premises of either kind or none, refuses no form",
       async (status) => {
         const atAddress = await seedShelter(status);
         expect(
@@ -266,9 +267,9 @@ describe("0033 shelter premises: what the database accepts", () => {
         ).toBe("shelters_verified_has_verified_data");
         expect(
           await outcomeOf(
-            client`UPDATE shelters SET premises = NULL, exact_address = NULL, exact_lat = NULL, exact_lng = NULL WHERE id = ${atAddress.id}`,
+            client`UPDATE shelters SET legal_entity = ${INITIATIVE}::jsonb, premises = NULL, exact_address = NULL, exact_lat = NULL, exact_lng = NULL WHERE id = ${atAddress.id}`,
           ),
-        ).toBe("shelters_verified_has_verified_data");
+        ).toBe("accepted");
         const fostered = await seedShelter(status);
         expect(await outcomeOf(toFosterInitiative(fostered.id))).toBe("accepted");
       },

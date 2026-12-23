@@ -172,6 +172,20 @@ describe("buildShelter: a registered NGO on open sources (2026-11-19)", () => {
     ]);
   });
 
+  it("keeps the legal entity strict: a registered form without its name or ЄДРПОУ is refused", () => {
+    const input = ngoWith("2026-09-06");
+    for (const legalEntity of [
+      { ...input.legalEntity, legalName: null },
+      { ...input.legalEntity, edrpou: null },
+      { ...input.legalEntity, registeredAt: null },
+    ]) {
+      expect(OnboardInputSchema.shape.shelter.safeParse({ ...input, legalEntity }).success).toBe(
+        false,
+      );
+    }
+    expect(OnboardInputSchema.shape.shelter.safeParse(input).success).toBe(true);
+  });
+
   it("refuses an open-sources check dated after the day it is recorded", () => {
     expect(() => buildShelter(ngoWith("2026-09-07"), now, SECRET_A)).toThrow(
       /open_sources_review\.checkedOn 2026-09-07 is after today/,

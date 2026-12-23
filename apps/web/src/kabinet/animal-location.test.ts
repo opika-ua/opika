@@ -209,6 +209,26 @@ describe("shelter.animals.update with a location", () => {
   });
 });
 
+describe("a shelter whose own city is locked by status (owner, 2026-12-23)", () => {
+  it("still moves one animal to its own foster city, and back", async () => {
+    // Verified by the one click: the form alone, no premises, the city alone.
+    const verified = makeShelter({
+      legalEntity: { kind: "unregistered_initiative", contactPersonName: null },
+      premises: { kind: "not_recorded" },
+      publicLocation: { precision: "city", cityId: shelterCity, district: null },
+    } as never);
+    await shelterRepo(db).insert(verified);
+    shelter = verified;
+    const animal = await listed();
+    const moved = await locate(animal, { kind: "own_city", cityId: fosterCity });
+    expect(moved.status).toBe(200);
+    expect(await row(animal.id)).toMatchObject({ cityId: fosterCity });
+    const back = await locate(animal, { kind: "shelter_city" }, animal.version + 1);
+    expect(back.status).toBe(200);
+    expect(await row(animal.id)).toMatchObject({ publicLocation: null, cityId: shelterCity });
+  });
+});
+
 describe("the gallery reads the effective city (no query change)", () => {
   it("an own_city animal filters under its own city, not the shelter's", async () => {
     const away = await listed();

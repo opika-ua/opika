@@ -5,7 +5,7 @@ import type {
   ListedUnverifiedItemView,
   PendingDonationItemView,
 } from "@opika/contracts";
-import { kyivCalendarDateOf, pluralizeUk } from "@opika/domain";
+import { pluralizeUk } from "@opika/domain";
 import { fillTemplate, uk } from "@opika/i18n";
 import { Card } from "../../../../ui/Card";
 import { Heading } from "../../../../ui/Heading";
@@ -141,9 +141,6 @@ function ApplicationCard({
         name={item.name}
         emailStatus={item.emailStatus}
         organisationKind={item.organisationKind}
-        link={item.link}
-        cityName={cityName}
-        today={kyivCalendarDateOf(now)}
       />
     </Card>
   );
@@ -214,7 +211,7 @@ function HolderCheck({ legalEntity }: { legalEntity: PendingDonationItemView["le
       </Text>
       <Text look="body">
         {initiative ? uk.kabinet.profile.contactPerson : uk.kabinet.profile.legalName}:{" "}
-        {legalEntity === null ? uk.kabinet.profileNotRecorded : legalEntity.name}
+        {legalEntity?.name ?? uk.kabinet.profileNotRecorded}
       </Text>
     </div>
   );
@@ -238,6 +235,7 @@ function PendingDonations({ items }: { items: readonly PendingDonationItemView[]
               shelterId={item.shelterId}
               version={item.version}
               proposedUrl={item.proposedUrl}
+              holder={item.legalEntity}
             />
           </Card>
         ))}

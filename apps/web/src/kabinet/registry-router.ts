@@ -243,13 +243,7 @@ export const registryRouter = guarded.router({
       ),
       acceptAndVerify: guarded.registry.applications.acceptAndVerify.handler(
         ({ context, input, errors }) =>
-          applicationsAcceptAndVerify(
-            context,
-            operator(context.access),
-            locationPolicyOf(context),
-            input,
-            errors,
-          ),
+          applicationsAcceptAndVerify(context, operator(context.access), input, errors),
       ),
       reject: guarded.registry.applications.reject.handler(({ context, input, errors }) =>
         applicationsReject(context, operator(context.access), input, errors),

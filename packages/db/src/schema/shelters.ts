@@ -157,12 +157,12 @@ export const shelters = pgTable(
     ),
     /**
      * The approve gate, held by the database too: verified, paused and suspended all come from
-     * approval, so each has a form and recorded premises (0033; which premises a form needs is the
-     * domain's `approvalGaps` and the CHECK above).
+     * approval, so each has a form. Since 0036 (owner, 2026-12-23, the one-click verify) no form
+     * needs premises; `approvalGaps` is the domain's side of the same rule.
      */
     check(
       "shelters_verified_has_verified_data",
-      sql`${t.verificationStatus} IN ('application', 'pending', 'under_review', 'rejected') OR (${t.legalEntity} IS NOT NULL AND ${t.premises} IS NOT NULL)`,
+      sql`${t.verificationStatus} IN ('application', 'pending', 'under_review', 'rejected') OR ${t.legalEntity} IS NOT NULL`,
     ),
     check(
       "shelters_registration_source_check",

@@ -184,7 +184,8 @@ function optionalStreetAddressOf(
 }
 
 /**
- * A stored legal entity as S4's edit form starts: every field the picked form has, filled in.
+ * A stored legal entity as S4's edit form starts: every field the picked form has, filled in, and
+ * a field recorded as null (the queue's one-click verify, owner 2026-12-23) left empty to type.
  * None on file yet: no form picked, nothing typed.
  */
 export function legalFormOf(legal: ShelterLegalEntity | null): LegalForm {
@@ -195,14 +196,22 @@ export function legalFormOf(legal: ShelterLegalEntity | null): LegalForm {
       return {
         ...empty,
         kind: legal.kind,
-        legalName: legal.legalName,
-        edrpou: legal.edrpou,
-        registeredAt: dateValue(kyivCalendarDateOf(legal.registeredAt)),
+        legalName: legal.legalName ?? "",
+        edrpou: legal.edrpou ?? "",
+        registeredAt:
+          legal.registeredAt === null
+            ? EMPTY_DATE
+            : dateValue(kyivCalendarDateOf(legal.registeredAt)),
       };
     case "sole_proprietor":
-      return { ...empty, kind: legal.kind, legalName: legal.legalName, edrpou: legal.edrpou };
+      return {
+        ...empty,
+        kind: legal.kind,
+        legalName: legal.legalName ?? "",
+        edrpou: legal.edrpou ?? "",
+      };
     case "unregistered_initiative":
-      return { ...empty, kind: legal.kind, contactPersonName: legal.contactPersonName };
+      return { ...empty, kind: legal.kind, contactPersonName: legal.contactPersonName ?? "" };
     /* v8 ignore next 4 -- exists so the compiler rejects an unhandled kind; unreachable at runtime */
     default: {
       const unreachable: never = legal;

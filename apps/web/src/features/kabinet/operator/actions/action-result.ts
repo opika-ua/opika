@@ -29,6 +29,8 @@ import { refusedForNameLength } from "../display-name";
  * - `invalid_evidence`: resubmit refused on the evidence sent.
  * - `donation_link_refused`: approve refused for a link a new proposal could not be
  *   (`donation.cannotApprove.*`).
+ * - `legal_name_missing`: approve refused while the shelter has no holder name on file (the
+ *   legal name or the contact person, `holderMissingText`).
  * - `name_too_long`: the rename refused by the input check for the display
  *   name's cap (RUI4-F2), which the rename form shows on its field.
  * - `description_too_long`: the same for the shelter's text over its cap, shown on the about form.
@@ -49,6 +51,7 @@ export type ActionFailure =
   | { kind: "address_has_a_role"; reason: AddressRoleReason }
   | { kind: "invalid_evidence"; reason: InvalidEvidenceReason }
   | { kind: "donation_link_refused"; problem: DonationUrlProblem }
+  | { kind: "legal_name_missing" }
   | { kind: "name_too_long" }
   | { kind: "description_too_long" }
   | { kind: "no_answer" }
@@ -114,6 +117,8 @@ export function actionFailureOf(error: unknown): ActionFailure {
     }
     case "NOT_FOUND":
       return { kind: "not_found" };
+    case "LEGAL_NAME_MISSING":
+      return { kind: "legal_name_missing" };
     case "ADDRESS_HAS_A_ROLE": {
       // The reason is the server's data: read through the contract's own schema, never assumed.
       const data = apiErrors.ADDRESS_HAS_A_ROLE.data.safeParse(fieldOf(error, "data"));

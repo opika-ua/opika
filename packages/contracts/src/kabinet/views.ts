@@ -513,9 +513,12 @@ export const PendingDonationItemViewSchema = z.object({
   proposedUrl: z.url(),
   /**
    * The holder check S4 shows beside «Схвалити» (D3): who the account should belong to, and only
-   * that (the legal or contact person's name). Null until recorded.
+   * that (the legal or contact person's name). Null until a form is recorded; `name` null while the
+   * form has no such name on file, and approval is refused then (`LEGAL_NAME_MISSING`).
    */
-  legalEntity: z.object({ kind: z.enum(LEGAL_ENTITY_KINDS), name: z.string().min(1) }).nullable(),
+  legalEntity: z
+    .object({ kind: z.enum(LEGAL_ENTITY_KINDS), name: z.string().min(1).nullable() })
+    .nullable(),
 });
 export type PendingDonationItemView = z.infer<typeof PendingDonationItemViewSchema>;
 

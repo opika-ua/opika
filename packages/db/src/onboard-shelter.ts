@@ -40,7 +40,7 @@ import {
   type Shelter,
   ShelterContactInputSchema,
   ShelterIdSchema,
-  ShelterLegalEntitySchema,
+  ShelterLegalEntityInputSchema,
   type ShelterVerification,
   SizeBucketSchema,
   toVerificationEvidence,
@@ -324,7 +324,8 @@ export const OnboardInputSchema = z.object({
     idSeed: z.string().min(1),
     displayName: z.string().min(1),
     descriptionUk: OnboardShelterDescriptionUkSchema,
-    legalEntity: ShelterLegalEntitySchema,
+    // Full data: onboarding writes the legal entity whole (only the stored shape takes nulls).
+    legalEntity: ShelterLegalEntityInputSchema,
     /** No point (P0-6): nothing reads one; strict, so a leftover `coordinates` is refused by name. */
     exactAddress: ExactAddressSchema.omit({ coordinates: true }).strict(),
     contact: ShelterContactInputSchema,

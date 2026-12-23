@@ -1,5 +1,6 @@
 export * from "./actor";
 export * from "./animal-name";
+export * from "./city-lock";
 export * from "./contact";
 export * from "./display-name";
 export * from "./donation";

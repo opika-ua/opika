@@ -17,9 +17,6 @@ import {
   DeclaredAgeRangeSchema,
   DonationProposalUrlSchema,
   DonationRemovalCodeSchema,
-  EdrpouSchema,
-  EVIDENCE_ADDRESS_MAX_LENGTH,
-  EVIDENCE_NAME_MAX_LENGTH,
   EvidenceItemInputSchema,
   ExactAddressSchema,
   LISTING_KINDS,
@@ -42,7 +39,7 @@ import {
   ShelterContactInputSchema,
   ShelterDisplayNameInputSchema,
   ShelterIdSchema,
-  ShelterLegalEntitySchema,
+  ShelterLegalEntityInputSchema,
   ShowcaseChoiceSchema,
   SizeBucketSchema,
   TEMPERAMENT_CUSTOM_MAX_CHARACTERS,
@@ -816,8 +813,8 @@ export const registrySheltersContract = {
         cityId: CityIdSchema,
         /** Absent and null both mean none. */
         description: ShelterDescriptionInputSchema.optional(),
-        /** Null: added later through `updateVerifiedData`; approval waits for it. */
-        legalEntity: ShelterLegalEntitySchema.nullable(),
+        /** Null: added later through `updateVerifiedData`; approval waits for it. Full when given. */
+        legalEntity: ShelterLegalEntityInputSchema.nullable(),
         /**
          * Without `cityId`: the address is in the shelter's city by construction. No point either
          * (P0-6): nothing reads one, so the handler stores null.
@@ -847,7 +844,8 @@ export const registrySheltersContract = {
         shelterId: ShelterIdSchema,
         expectedVersion,
         change: z.discriminatedUnion("field", [
-          z.strictObject({ field: z.literal("legal_entity"), next: ShelterLegalEntitySchema }),
+          // Full data when the operator writes it; only the stored shape takes nulls (owner, 2026-12-23).
+          z.strictObject({ field: z.literal("legal_entity"), next: ShelterLegalEntityInputSchema }),
           z.strictObject({
             field: z.literal("premises"),
             next: z.discriminatedUnion("kind", [
@@ -1023,6 +1021,7 @@ export const registryDonationContract = {
       ...registryErrors,
       CONFLICT: apiErrors.CONFLICT,
       DONATION_LINK_REFUSED: apiErrors.DONATION_LINK_REFUSED,
+      LEGAL_NAME_MISSING: apiErrors.LEGAL_NAME_MISSING,
     }),
   reject: registryShelter
     .input(donationDecision)
@@ -1212,25 +1211,6 @@ export const shelterCitiesContract = {
 const applicationDecision = { shelterId: ShelterIdSchema, expectedVersion };
 
 /**
- * «Схвалити й підтвердити» (owner, 2026-12-22): a registered form only, so an initiative, which
- * needs a reference or an ongoing-work record (§6 a′), has no input here. The legal name is also
- * the ЄДР entry's name; the registration date is a calendar day, as evidence dates are.
- */
-const QueueLegalEntityInputSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("registered_ngo"),
-    legalName: z.string().trim().min(1).max(EVIDENCE_NAME_MAX_LENGTH),
-    edrpou: EdrpouSchema,
-    registeredOn: CalendarDateSchema,
-  }),
-  z.strictObject({
-    kind: z.literal("sole_proprietor"),
-    legalName: z.string().trim().min(1).max(EVIDENCE_NAME_MAX_LENGTH),
-    edrpou: EdrpouSchema,
-  }),
-]);
-
-/**
  * The operator's queue (§3). Decisions are conditional on the status read (`WHERE status =
  * 'application'`), so a second tab or a double click answers `already_decided`; the version
  * travels with the decision like every S4 form, so an applicant's edit since is CONFLICT.
@@ -1248,10 +1228,11 @@ export const registryApplicationsContract = {
     .output(ApplicationDecisionResultSchema)
     .errors({ ...registryErrors, CONFLICT: apiErrors.CONFLICT }),
   /**
-   * Accept, start the review, record the legal data, the premises and two evidence items, and
-   * approve, as one compare-and-set write with the history lines the separate steps write. The
-   * only mail is the «verified» one. The evidence must meet `approvalGaps`: `openSourcesChecked`
-   * false (or an application with no link) leaves the open-sources item out, so it is refused.
+   * One click (owner, 2026-12-23): accept, start the review, record the legal form alone (name,
+   * ЄДРПОУ, date or contact person null, written in S4 later), one open-sources check on the
+   * application's own link, and approve, as one compare-and-set write with the history lines the
+   * separate steps write. The only mail is the «verified» one. An application with no usable link
+   * gets no check, so `approvalGaps` refuses it.
    */
   acceptAndVerify: kabinet
     .$meta(registry)
@@ -1259,9 +1240,7 @@ export const registryApplicationsContract = {
       z.strictObject({
         ...applicationDecision,
         idempotencyKey: DecisionKeySchema,
-        legalEntity: QueueLegalEntityInputSchema,
-        street: z.string().trim().min(1).max(EVIDENCE_ADDRESS_MAX_LENGTH),
-        openSourcesChecked: z.boolean(),
+        legalForm: z.enum(["registered_ngo", "sole_proprietor", "unregistered_initiative"]),
       }),
     )
     .output(ApplicationDecisionResultSchema)
@@ -1270,6 +1249,8 @@ export const registryApplicationsContract = {
       CONFLICT: apiErrors.CONFLICT,
       VERIFIED_DATA_MISSING: apiErrors.VERIFIED_DATA_MISSING,
       EVIDENCE_INSUFFICIENT: apiErrors.EVIDENCE_INSUFFICIENT,
+      // An application the operator put in foster homes: a registered form needs an address first.
+      PREMISES_NEEDS_ADDRESS: apiErrors.PREMISES_NEEDS_ADDRESS,
     }),
   /** «Відхилити» with a preset reason (A5); «Інше» needs its text. */
   reject: kabinet

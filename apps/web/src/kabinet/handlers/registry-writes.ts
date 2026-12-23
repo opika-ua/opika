@@ -14,6 +14,7 @@ import {
   type EvidenceItemInput,
   type ExactAddress,
   earlyListingOf,
+  holderNameOf,
   isDecidedInQueue,
   keepsEarlyListing,
   type LocalizedText,
@@ -504,7 +505,7 @@ export const registryApprove = (
  * (VERIFIED_DATA_MISSING), then the evidence against the legal form's policy (EVIDENCE_INSUFFICIENT).
  */
 export function refuseApprovalGaps(
-  shelter: Pick<Shelter, "legalEntity" | "premises">,
+  shelter: Pick<Shelter, "legalEntity">,
   evidence: VerificationEvidence,
   errors: E<"VERIFIED_DATA_MISSING" | "EVIDENCE_INSUFFICIENT">,
 ): void {
@@ -821,7 +822,7 @@ export const registryDonationApprove = (
   deps: RegistryDeps,
   moderatorId: ModeratorId,
   input: DonationDecisionInput & { idempotencyKey?: string | undefined },
-  errors: E<"CONFLICT" | "DONATION_LINK_REFUSED">,
+  errors: E<"CONFLICT" | "DONATION_LINK_REFUSED" | "LEGAL_NAME_MISSING">,
 ) =>
   editFromForm(
     deps,
@@ -832,6 +833,11 @@ export const registryDonationApprove = (
       const url = shelter.pendingDonation?.link.url;
       const problem = url === undefined ? null : donationUrlProblemOf(url);
       if (problem !== null) throw errors.DONATION_LINK_REFUSED({ data: { problem } });
+      // The holder check needs a name to compare the account with: a registered form's legal name,
+      // an initiative's contact person (owner, 2026-12-23).
+      if (url !== undefined && holderNameOf(shelter.legalEntity) === null) {
+        throw errors.LEGAL_NAME_MISSING();
+      }
       return donationDecisionPlan(moderatorId, "approved", deps.now)(shelter);
     },
     errors,

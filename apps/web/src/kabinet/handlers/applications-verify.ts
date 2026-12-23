@@ -9,15 +9,11 @@ import {
 import {
   acceptApplication,
   addEvidence,
-  type Edrpou,
   type EvidenceItemInput,
   EvidenceItemInputSchema,
-  instantOfCalendarDate,
   kyivCalendarDateOf,
-  type LocationPrivacyPolicy,
+  legalEntityEditRefusalOf,
   type ModeratorId,
-  premisesPublicLocationOf,
-  type RecordedPremises,
   type Shelter,
   type ShelterHistoryEntry,
   type ShelterId,
@@ -42,7 +38,11 @@ export type AcceptAndVerifyDeps = Pick<
 type AcceptAndVerifyErrors = ORPCErrorConstructorMap<
   Pick<
     typeof apiErrors,
-    "CONFLICT" | "NOT_FOUND" | "VERIFIED_DATA_MISSING" | "EVIDENCE_INSUFFICIENT"
+    | "CONFLICT"
+    | "NOT_FOUND"
+    | "VERIFIED_DATA_MISSING"
+    | "EVIDENCE_INSUFFICIENT"
+    | "PREMISES_NEEDS_ADDRESS"
   >
 >;
 
@@ -50,46 +50,45 @@ export type AcceptAndVerifyInput = {
   shelterId: ShelterId;
   expectedVersion: number;
   idempotencyKey: string;
-  legalEntity:
-    | { kind: "registered_ngo"; legalName: string; edrpou: Edrpou; registeredOn: string }
-    | { kind: "sole_proprietor"; legalName: string; edrpou: Edrpou };
-  street: string;
-  openSourcesChecked: boolean;
+  legalForm: ShelterLegalEntity["kind"];
 };
 
 type Planned = { changes: AuditedShelterChange[]; entries: ShelterHistoryEntry[] };
 
-const legalEntityOf = (input: AcceptAndVerifyInput["legalEntity"]): ShelterLegalEntity =>
-  input.kind === "registered_ngo"
-    ? {
-        kind: input.kind,
-        legalName: input.legalName,
-        edrpou: input.edrpou,
-        // A calendar day, stored as UTC midnight like every stored day.
-        registeredAt: instantOfCalendarDate(input.registeredOn),
-      }
-    : { kind: input.kind, legalName: input.legalName, edrpou: input.edrpou };
+/**
+ * The form alone (owner, 2026-12-23): name, ЄДРПОУ, date or contact person are written in S4 when
+ * known. A form already on file of the same kind is kept as it is, so nothing recorded is blanked.
+ */
+function legalEntityOf(
+  form: AcceptAndVerifyInput["legalForm"],
+  onFile: ShelterLegalEntity | null,
+): ShelterLegalEntity {
+  if (onFile?.kind === form) return onFile;
+  switch (form) {
+    case "registered_ngo":
+      return { kind: form, legalName: null, edrpou: null, registeredAt: null };
+    case "sole_proprietor":
+      return { kind: form, legalName: null, edrpou: null };
+    case "unregistered_initiative":
+      return { kind: form, contactPersonName: null };
+    /* v8 ignore next 4 -- exists so the compiler rejects an unhandled form; unreachable at runtime */
+    default: {
+      const unreachable: never = form;
+      return unreachable;
+    }
+  }
+}
 
 const applicationLinkOf = (verification: ShelterVerification): string | null =>
   verification.evidence.items.find((item) => item.kind === "public_link")?.url ?? null;
 
 /**
- * The two evidence items the row records: the ЄДР entry as typed, and the open-sources check on
- * the application's own link, dated today. Without the tick or a usable https link the check is
- * left out, so `approvalGaps` refuses the approval rather than this code deciding it.
+ * The one evidence item the click records: the operator's open-sources check on the application's
+ * own link, dated today, no ЄДР part. Without a usable https link there is none, so `approvalGaps`
+ * refuses the approval rather than this code deciding it.
  */
-function evidenceInputsOf(
-  input: AcceptAndVerifyInput,
-  link: string | null,
-  now: Date,
-): EvidenceItemInput[] {
-  const registration: EvidenceItemInput = {
-    kind: "edrpou_registration",
-    edrpou: input.legalEntity.edrpou,
-    registeredName: input.legalEntity.legalName,
-    documentKey: null,
-  };
-  if (!input.openSourcesChecked || link === null) return [registration];
+function evidenceInputsOf(link: string | null, now: Date): EvidenceItemInput[] {
+  if (link === null) return [];
   const openSources = EvidenceItemInputSchema.safeParse({
     kind: "open_sources_review",
     registry: null,
@@ -98,7 +97,7 @@ function evidenceInputsOf(
     notes: uk.kabinet.applications.verify.openSourcesChecked,
     checkedOn: kyivCalendarDateOf(now),
   });
-  return openSources.success ? [registration, openSources.data] : [registration];
+  return openSources.success ? [openSources.data] : [];
 }
 
 /** `transition` on a move the steps above made legal; anything else is a fault in this file. */
@@ -111,17 +110,16 @@ function moved(state: ShelterVerification, event: VerificationEvent): ShelterVer
 }
 
 /**
- * The separate steps (accept, start the review, the legal data, the premises, the evidence,
- * approve) planned on one read, each line as that step writes it, except the accept's early-listing
- * allow: nothing is listed early on this path (owner, 2026-12-22). Each step is a millisecond after
- * the one before, so the history reads in the order they happened rather than by random id.
+ * The separate steps (accept, start the review, the legal form, the evidence, approve) planned on
+ * one read, each line as that step writes it, except the accept's early-listing allow: nothing is
+ * listed early on this path (owner, 2026-12-22). The premises stay as registered. Each step is a
+ * millisecond after the one before, so the history reads in the order they happened.
  */
 function planAcceptAndVerify(
   shelter: Shelter,
   accepted: { event: VerificationEvent; next: ShelterVerification },
   input: AcceptAndVerifyInput,
   moderatorId: ModeratorId,
-  policy: LocationPrivacyPolicy,
   now: Date,
   errors: AcceptAndVerifyErrors,
 ): Planned {
@@ -139,7 +137,11 @@ function planAcceptAndVerify(
   const underReview = moved(accepted.next, startReview);
   entries.push(verificationLine(accepted.next, startReview, underReview));
 
-  const legalEntity = legalEntityOf(input.legalEntity);
+  const legalEntity = legalEntityOf(input.legalForm, shelter.legalEntity);
+  // Foster homes are an initiative's only (D5): a registered form waits for an address in S4.
+  if (legalEntityEditRefusalOf(shelter.premises, legalEntity) !== null) {
+    throw errors.PREMISES_NEEDS_ADDRESS();
+  }
   if (!same(shelter.legalEntity, legalEntity)) {
     changes.push({ kind: "legal_entity", legalEntity });
     entries.push({
@@ -150,38 +152,10 @@ function planAcceptAndVerify(
     });
   }
 
-  // One street for the premises; the city is the application's own (owner, 2026-12-22).
-  const cityId = shelter.publicLocation.cityId;
-  const premises: RecordedPremises = {
-    kind: "address",
-    address: {
-      line1: input.street,
-      line2: null,
-      postalCode: null,
-      cityId,
-      district: null,
-      coordinates: null,
-    },
-  };
-  if (!same(shelter.premises, premises)) {
-    changes.push({
-      kind: "premises",
-      premises,
-      publicLocation: premisesPublicLocationOf(shelter.id, premises, cityId, policy),
-    });
-    entries.push({
-      kind: "premises_changed",
-      at: at(3),
-      moderatorId,
-      previous: shelter.premises,
-      next: premises,
-    });
-  }
-
-  const evidence = acceptEvidence(
-    evidenceInputsOf(input, applicationLinkOf(shelter.verification), now),
-    { moderatorId, now: at(4) },
-  );
+  const evidence = acceptEvidence(evidenceInputsOf(applicationLinkOf(shelter.verification), now), {
+    moderatorId,
+    now: at(3),
+  });
   if (evidence.kind !== "ok") throw new Error(`acceptAndVerify: evidence ${evidence.reason}`);
   const added = addEvidence(underReview, evidence.evidence.items);
   let withEvidence = underReview;
@@ -190,7 +164,7 @@ function planAcceptAndVerify(
       withEvidence = added.next;
       entries.push({
         kind: "evidence_added",
-        at: at(4),
+        at: at(3),
         moderatorId,
         items: added.added.map((item) => ({ kind: item.kind })),
         statusAt: "under_review",
@@ -209,8 +183,8 @@ function planAcceptAndVerify(
   }
 
   // The approve step's own gate, on the data and evidence this write would leave.
-  refuseApprovalGaps({ legalEntity, premises }, withEvidence.evidence, errors);
-  const approve: VerificationEvent = { type: "approve", at: at(5), moderatorId };
+  refuseApprovalGaps({ legalEntity }, withEvidence.evidence, errors);
+  const approve: VerificationEvent = { type: "approve", at: at(4), moderatorId };
   const verified = moved(withEvidence, approve);
   entries.push(verificationLine(withEvidence, approve, verified));
   // Leaving the open statuses writes `early_listing_since` NULL (`columnsOf`); it is never set here.
@@ -219,15 +193,15 @@ function planAcceptAndVerify(
 }
 
 /**
- * «Схвалити й підтвердити» (owner, 2026-12-22): from an application straight to `verified` in one
- * compare-and-set write, through `pending` and `under_review` as the FSM requires. D1 holds (an
- * unconfirmed email is refused), `approvalGaps` must pass, and the only mail is the «verified» one:
- * the accept's own «pending» mail is not sent, and no early listing is allowed on this path.
+ * The queue's one click (owner, 2026-12-22, made one click 2026-12-23): from an application
+ * straight to `verified` in one compare-and-set write, through `pending` and `under_review` as the
+ * FSM requires. D1 holds (an unconfirmed email is refused), `approvalGaps` must pass, and the only
+ * mail is the «verified» one: the accept's own «pending» mail is not sent, and no early listing is
+ * allowed on this path.
  */
 export async function applicationsAcceptAndVerify(
   deps: AcceptAndVerifyDeps,
   moderatorId: ModeratorId,
-  policy: LocationPrivacyPolicy,
   input: AcceptAndVerifyInput,
   errors: AcceptAndVerifyErrors,
 ): Promise<ApplicationDecisionResult> {
@@ -259,7 +233,7 @@ export async function applicationsAcceptAndVerify(
       return unreachable;
     }
   }
-  const plan = planAcceptAndVerify(shelter, accepted, input, moderatorId, policy, deps.now, errors);
+  const plan = planAcceptAndVerify(shelter, accepted, input, moderatorId, deps.now, errors);
   // The key is the approve line's id: the line that records this decision (`recordsDecision`).
   const last = plan.entries.length - 1;
   const lines = plan.entries.map((entry, index) => ({
