@@ -20,12 +20,15 @@ import {
   loadShelterPage,
   type ShelterPageLoad,
 } from "../../../features/shelters/shelter-page-load";
-import { parseShelterPageQuery } from "../../../features/shelters/shelter-url";
+import {
+  parseShelterPageQuery,
+  shelterCanonicalPath,
+} from "../../../features/shelters/shelter-url";
 import { JsonLd } from "../../../seo/json-ld";
 import { shelterBreadcrumbs } from "../../../seo/json-ld-builders";
-import { seoMetadata, withSite } from "../../../seo/page-metadata";
+import { pagedTitle, seoMetadata } from "../../../seo/page-metadata";
 import { REGISTRY_HAS_NO_REAL_SHELTERS, SITE_IS_PUBLICLY_DISCOVERABLE } from "../../../seo-flags";
-import { fitTitle, LINK_PREVIEW_DESCRIPTION, truncateDescription } from "../../../seo-text";
+import { LINK_PREVIEW_DESCRIPTION, truncateDescription } from "../../../seo-text";
 
 /** Live listing data, like `/tvaryny`: prerendering would bake in a stale snapshot. */
 export const dynamic = "force-dynamic";
@@ -96,8 +99,8 @@ function loadShelterPageOnce(shelterId: string, searchParams: SearchParams) {
 /**
  * Handoff B2's title and description (from the species the shelter lists, its city nominative),
  * for the page and its previews alike. Without a city or a listed animal the template cannot be
- * filled, so the brand-suffixed name and the shelter's own text stand in. The canonical is the
- * bare shelter URL whatever the sort, page or filters (owner, PR B).
+ * filled, so the brand-suffixed name and the shelter's own text stand in. Page 2 onwards is named in
+ * the title and is its own canonical unless a filter or a sort is on (`shelterCanonicalPath`).
  */
 export async function generateMetadata({
   params,
@@ -114,17 +117,20 @@ export async function generateMetadata({
 export function shelterMetadataOf(load: ShelterPageLoad): Metadata {
   if (load.kind === "rate_limited") return { robots: { index: false, follow: false } };
   if (load.kind !== "shelter") return {};
-  const { shelter, cityName, listedSpecies } = load.view;
+  const { shelter, cityName, listedSpecies, query } = load.view;
+  // The page served, not the one asked for: past the last page the list answers with the last.
+  const { page } = load.view.animals;
   const { title, description } = shelterSeoText(
     shelter.displayName,
     cityName,
     speciesPhrase(listedSpecies),
     shelter.description,
+    page,
   );
   return {
     // `shelter.id`, not the raw route param: a UUID's schema accepts any case, so an uppercase
     // request would otherwise get a canonical that disagrees with the lowercase links site-wide.
-    ...seoMetadata(title, description, `/prytulky/${shelter.id}`),
+    ...seoMetadata(title, description, shelterCanonicalPath(shelter.id, query, page)),
     // A paused page is reachable by link only: after the discoverability flip it must not be indexed.
     // Paused, or still under review: reachable by link, never indexed (owner, 2026-11-04).
     ...((shelter.availability.kind === "paused" ||
@@ -140,15 +146,15 @@ export function shelterSeoText(
   cityName: string | null,
   phrase: SpeciesPhrase,
   about: PublicShelterView["description"],
+  page = 1,
 ): { title: string; description: string } {
   const subject =
     cityName === null
       ? null
       : fillTemplate(uk.seo.shelter.title, { shelter: shelterName, city: cityName });
+  // Page 1 without a city keeps the brand at any length, as before.
   const title =
-    subject === null
-      ? titled(shelterName)
-      : fitTitle(withSite(uk.seo.titleWithSite, { title: subject }), subject);
+    subject === null && page === 1 ? titled(shelterName) : pagedTitle(subject ?? shelterName, page);
   if (REGISTRY_HAS_NO_REAL_SHELTERS) return { title, description: uk.demo.bannerNotice };
   if (cityName === null || phrase.kind === "none") {
     const own = shownAboutText(about);

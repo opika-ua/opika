@@ -2,6 +2,8 @@ import type { AnimalSpecies } from "@opika/domain";
 import { describe, expect, it } from "vitest";
 import {
   DESCRIPTION,
+  makeCardView,
+  makeListOutput,
   makeShelterPageShelter,
   makeShelterPageView,
 } from "../../../features/shelters/test-fixtures";
@@ -13,6 +15,7 @@ function metadataFor({
   listedSpecies = ["dog"] as readonly AnimalSpecies[],
   cityName = "Бровари" as string | null,
   description = { uk: DESCRIPTION, en: null } as { uk: string; en: null } | null,
+  page = 1,
 } = {}) {
   return shelterMetadataOf({
     kind: "shelter",
@@ -20,6 +23,7 @@ function metadataFor({
       shelter: makeShelterPageShelter({ displayName, description }),
       listedSpecies,
       cityName,
+      animals: makeListOutput([makeCardView(1)], page, 3),
     }),
   });
 }
@@ -47,6 +51,23 @@ describe("the shelter page's title (SEO handoff B2)", () => {
 
   it("falls back to the name with the brand when the city does not resolve", () => {
     expect(metadataFor({ cityName: null }).title).toEqual({ absolute: "Лапа допомоги – Opika" });
+    // Page 1 keeps the brand whatever the name's length.
+    const long = "Комунальний центр захисту тварин Білоцерківської громади";
+    expect(metadataFor({ displayName: long, cityName: null }).title).toEqual({
+      absolute: `${long} – Opika`,
+    });
+  });
+
+  it("names page 2 onwards, before the brand, which still goes first when too long", () => {
+    expect(metadataFor({ displayName: "Дім", page: 2 }).title).toEqual({
+      absolute: "Дім – тварини шукають дім, Бровари – сторінка 2 – Opika",
+    });
+    expect(metadataFor({ page: 3 }).title).toEqual({
+      absolute: "Лапа допомоги – тварини шукають дім, Бровари – сторінка 3",
+    });
+    expect(metadataFor({ cityName: null, page: 2 }).title).toEqual({
+      absolute: "Лапа допомоги – сторінка 2 – Opika",
+    });
   });
 });
 

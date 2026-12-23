@@ -13,7 +13,8 @@ The code is the source of truth: read it before changing anything.
   `brand.ts`: derive `metadataBase` and canonicals from it, never a literal domain. Every title ends
   in « – Opika», one separator site-wide (owner, 2026-11-20): handoff B2 titles come from
   `uk.seo.titleWithSite` (`{title} – {site}`) through `fitTitle` (`seo-text.ts`), which drops the
-  suffix past 60 characters. Never «|».
+  suffix past 60 characters. Never «|». Page 2 onwards of a list says «– сторінка N» and is its own
+  canonical; `galleryCanonicalPath` and `shelterCanonicalPath` hold the rule for filters and sorts.
 - **Descriptions:** 120 to 160 characters, unique per page, in approved Ukrainian (skill `opika-copy`).
   Add Open Graph and Twitter fields and a canonical per page.
 - **Search snippets:** `data-nosnippet` on navigation, filters, pagination and the footer, on a `div`, `span` or

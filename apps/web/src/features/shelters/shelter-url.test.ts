@@ -1,8 +1,27 @@
 import { type FeedFilters, NO_FILTERS } from "@opika/domain";
 import { describe, expect, it } from "vitest";
-import { parseShelterPageQuery, shelterPageHref } from "./shelter-url";
+import { parseShelterPageQuery, shelterCanonicalPath, shelterPageHref } from "./shelter-url";
 
 const ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd" as never;
+
+/** Owner, 2026-12-23: the gallery's rule, in place of one canonical for every page. */
+describe("the shelter page's canonical", () => {
+  const small: FeedFilters = { ...NO_FILTERS, sizes: { kind: "oneOf", values: ["small"] } };
+  const dogs: FeedFilters = { ...NO_FILTERS, species: { kind: "oneOf", values: ["dog"] } };
+
+  it.each([
+    ["page 1", "freshest", NO_FILTERS, 1, ""],
+    ["page 2 of the plain list", "freshest", NO_FILTERS, 2, "?stor=2"],
+    ["page 3 of the plain list", "freshest", NO_FILTERS, 3, "?stor=3"],
+    ["a filter", "freshest", small, 1, ""],
+    ["page 2 under a filter", "freshest", small, 2, ""],
+    ["page 2 under the species switch", "freshest", dogs, 2, ""],
+    ["another sort", "longest_waiting", NO_FILTERS, 1, ""],
+    ["page 2 of another sort", "longest_waiting", NO_FILTERS, 2, ""],
+  ] as const)("%s", (_case, sort, filters, page, query) => {
+    expect(shelterCanonicalPath(ID, { sort, filters }, page)).toBe(`/prytulky/${ID}${query}`);
+  });
+});
 
 describe("the shelter page's own URL", () => {
   it("is the bare path in the default sort on page 1", () => {
