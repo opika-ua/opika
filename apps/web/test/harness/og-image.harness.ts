@@ -55,6 +55,8 @@ test("every public page type previews with a 1200x630 PNG in og:image and twitte
   const checked = new Set<string>();
   for (const route of [
     "/",
+    "/?stor=2",
+    "/uzhe-vdoma",
     "/pro",
     "/prytulkam",
     "/prytulky",
