@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  makeCardView,
+  makeListOutput,
   makeShelterPageShelter,
   SHELTER_ID,
   stubShelterPageClient,
@@ -44,19 +46,20 @@ describe("the shelter page's metadata (PR B, the SEO review of page titles)", ()
     });
   });
 
-  it("canonical is always the bare shelter URL, with no ?sort=/?page=", async () => {
-    const withQuery = Promise.resolve({ sort: "longest_waiting", page: "2" });
-    expect(
-      (await generateMetadata({ params, searchParams: withQuery })).alternates?.canonical,
-    ).toBe(`/prytulky/${SHELTER_ID}`);
-  });
-
-  it("og:url is the bare shelter URL, absolute, whatever the query", async () => {
-    const withQuery = Promise.resolve({ sort: "longest_waiting", page: "2" });
-    expectOgUrlIsCanonical(
-      await generateMetadata({ params, searchParams: withQuery }),
-      `/prytulky/${SHELTER_ID}`,
+  it.each([
+    ["no query", {}, 1, ""],
+    ["page 2", { stor: "2" }, 2, "?stor=2"],
+    ["past the last page: the page served, not the one asked for", { stor: "99" }, 3, "?stor=3"],
+    ["page 2 under a filter", { rozmir: "small", stor: "2" }, 2, ""],
+    ["page 2 of another sort", { sort: "longest_waiting", stor: "2" }, 2, ""],
+  ] as const)("canonical and og:url, %s", async (_case, query, served, suffix) => {
+    current = stubShelterPageClient(
+      { kind: "answer" },
+      makeListOutput([makeCardView(1)], served, 3),
     );
+    const metadata = await generateMetadata({ params, searchParams: Promise.resolve(query) });
+    expect(metadata.alternates?.canonical).toBe(`/prytulky/${SHELTER_ID}${suffix}`);
+    expectOgUrlIsCanonical(metadata, `/prytulky/${SHELTER_ID}${suffix}`);
   });
 
   it("openGraph carries the same title as the page", async () => {

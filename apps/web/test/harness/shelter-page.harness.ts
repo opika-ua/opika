@@ -147,26 +147,26 @@ test.describe("a shelter adopters can't see", () => {
   });
 });
 
+/** Opens a seeded shelter with more than one page of animals, and names it. */
+async function openShelterWithPages(page: Page): Promise<string> {
+  const db = createDatabase(HARNESS_DATABASE_URL);
+  const rows = await db
+    .select({ id: shelters.id, status: shelters.verificationStatus })
+    .from(shelters);
+  for (const { id } of rows.filter((row) => row.status === "verified")) {
+    await openRoute(page, `/prytulky/${id}`, DETAIL_DESKTOP);
+    if ((await page.getByRole("navigation", { name: "Сторінки" }).count()) > 0) return id;
+  }
+  throw new Error("no seeded shelter has a second page of animals");
+}
+
 test.describe("the keyboard on the shelter page", () => {
   test.use({ extraHTTPHeaders: ipHeaders(53) });
 
   test("Tab reaches every card and the pagination, and a page link stays on this shelter's page", async ({
     page,
   }) => {
-    // The seeded shelter with the most animals has more than one page.
-    const db = createDatabase(HARNESS_DATABASE_URL);
-    const verified = (
-      await db.select({ id: shelters.id, status: shelters.verificationStatus }).from(shelters)
-    ).filter((row) => row.status === "verified");
-    let paged: string | null = null;
-    for (const { id } of verified) {
-      await openRoute(page, `/prytulky/${id}`, DETAIL_DESKTOP);
-      if ((await page.getByRole("navigation", { name: "Сторінки" }).count()) > 0) {
-        paged = id;
-        break;
-      }
-    }
-    if (paged === null) throw new Error("no seeded shelter has a second page of animals");
+    const paged = await openShelterWithPages(page);
 
     const list = page.getByRole("list", { name: ANIMALS_LIST });
     const cardHrefs = await list
@@ -194,5 +194,34 @@ test.describe("the keyboard on the shelter page", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`/prytulky/${paged}\\?stor=2$`));
     await expect(page.getByRole("list", { name: ANIMALS_LIST })).toBeVisible();
+  });
+});
+
+// A describe of its own for the client address: this test opens the page six times.
+test.describe("the shelter page's pages for a search engine", () => {
+  test.use({ extraHTTPHeaders: ipHeaders(183) });
+
+  // Owner, 2026-12-23: page 2 onwards is its own page for a search engine, unless filtered or sorted.
+  test("page 2 names itself in its title and canonical; a filter or a sort does not", async ({
+    page,
+  }) => {
+    const path = `/prytulky/${await openShelterWithPages(page)}`;
+    const canonical = async (query: string) => {
+      await page.goto(path + query);
+      const url = new URL(
+        (await page.locator("link[rel='canonical']").getAttribute("href")) as string,
+      );
+      return url.pathname + url.search;
+    };
+    expect(await canonical("")).toBe(path);
+    expect(await page.title()).not.toContain("сторінка");
+    expect(await canonical("?stor=2")).toBe(`${path}?stor=2`);
+    expect(await page.title()).toContain(" – сторінка 2");
+    // Past the last page the list answers with the last one, and so does the canonical.
+    const last = await canonical("?stor=99");
+    expect(last).toMatch(/\?stor=\d$/);
+    expect(await page.title()).toContain(` – сторінка ${last.split("=")[1]}`);
+    expect(await canonical("?sort=longest_waiting&stor=2")).toBe(path);
+    expect(await canonical("?vyd=dog&stor=2")).toBe(path);
   });
 });

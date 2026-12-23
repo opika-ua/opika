@@ -1,6 +1,7 @@
 import type { FeedFilters, GallerySort, ShelterId } from "@opika/domain";
-import { ANY, NO_FILTERS } from "@opika/domain";
+import { ANY, DEFAULT_GALLERY_SORT, NO_FILTERS } from "@opika/domain";
 import {
+  anyFilterSet,
   galleryPageHref,
   NO_PLACE_IDS,
   parseGalleryQuery,
@@ -35,4 +36,17 @@ export function shelterPageHref(
   filters: FeedFilters = NO_FILTERS,
 ): string {
   return galleryPageHref(filters, sort, page, new Map(), shelterPagePath(shelterId));
+}
+
+/**
+ * The shelter page's canonical, the gallery's rule (`galleryCanonicalPath`): each page of the plain
+ * list is its own (owner, 2026-12-23); a filter or a sort other than the default is the bare page's.
+ */
+export function shelterCanonicalPath(
+  shelterId: ShelterId,
+  { sort, filters }: Pick<ShelterPageQuery, "sort" | "filters">,
+  servedPage: number,
+): string {
+  const plain = !anyFilterSet(filters) && sort === DEFAULT_GALLERY_SORT;
+  return shelterPageHref(shelterId, DEFAULT_GALLERY_SORT, plain ? servedPage : 1);
 }

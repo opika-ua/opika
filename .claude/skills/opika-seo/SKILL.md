@@ -15,7 +15,8 @@ The code is the source of truth: read it before changing anything.
   `uk.seo.titleWithSite` (`{title} – {site}`) through `fitTitle` (`seo-text.ts`), which drops the
   suffix past 60 characters. Never «|».
 - **Descriptions:** 120 to 160 characters, unique per page, in approved Ukrainian (skill `opika-copy`).
-  Add Open Graph and Twitter fields and a canonical per page.
+  Add Open Graph and Twitter fields and a canonical per page. Page 2 onwards of the gallery, a landing
+  page or a shelter is its own canonical and says «– сторінка N»; a filter or a sort is not.
 - **Preview image:** a page that sets its own `openGraph` replaces the root's wholesale, the file-based
   `app/opengraph-image.tsx` included. Build page metadata with `seoMetadata()` (`seo/page-metadata.ts`),
   which names the site card in `og:image` and `twitter:image`; pass `"segment"` only when the route
