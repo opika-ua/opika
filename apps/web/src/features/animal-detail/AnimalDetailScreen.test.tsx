@@ -1,5 +1,5 @@
 import type { AnimalDetailView, PublicShelterView } from "@opika/contracts";
-import { DEFAULT_FRESHNESS_POLICY, freshnessOf } from "@opika/domain";
+import { DEFAULT_FRESHNESS_POLICY, freshnessOf, trackedDocumentReadiness } from "@opika/domain";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -623,11 +623,10 @@ describe("AnimalDetailScreen – the plain text keeps its words apart", () => {
           listingKind: "reserved",
           coatLength: "long",
           colour: { kind: "preset", colour: "black" },
-          documentReadiness: {
-            kind: "tracked",
+          documentReadiness: trackedDocumentReadiness({
             microchip: PRESENT,
             rabiesVaccination: PRESENT,
-          },
+          }),
           temperament: [
             { kind: "preset", trait: "playful" },
             { kind: "custom", text: { uk: "Любить коробки", en: null } },
