@@ -796,7 +796,7 @@ export const en = {
         asNgo: "Checked – NGO or fund",
         asFop: "Checked – sole proprietor",
         openSourcesChecked: "Open sources checked",
-        noLink: "The application has no link – check it on the card.",
+        noLink: "The application has no link to the shelter's page – check it on the card.",
         openCard: "Open the card",
       },
       sent: {

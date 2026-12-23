@@ -622,7 +622,9 @@ describe("ApplicationDecision: «Перевірено – …»", () => {
     async (kind, labels) => {
       const { client, fns } = fakeClient();
       decision(client, { organisationKind: kind, hasLink: false });
-      const hint = screen.getByText("У заявці немає посилання – перевірте в картці.");
+      const hint = screen.getByText(
+        "У заявці немає посилання на сторінку притулку – перевірте в картці.",
+      );
       expect(screen.getByRole("link", { name: "Відкрити картку" }).getAttribute("href")).toContain(
         SHELTER,
       );
@@ -656,7 +658,9 @@ describe("ApplicationDecision: «Перевірено – …»", () => {
   it("with a link: no hint, the buttons are live", () => {
     const { client } = fakeClient();
     decision(client);
-    expect(screen.queryByText("У заявці немає посилання – перевірте в картці.")).toBeNull();
+    expect(
+      screen.queryByText("У заявці немає посилання на сторінку притулку – перевірте в картці."),
+    ).toBeNull();
   });
 
   it("a refusal after the window is said in the row", async () => {

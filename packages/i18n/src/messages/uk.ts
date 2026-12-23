@@ -458,8 +458,8 @@ export const uk = {
         asNgo: "Перевірено – ГО чи фонд",
         asFop: "Перевірено – ФОП",
         openSourcesChecked: "Відкриті джерела перевірено",
-        /** Beside inert verify buttons when the application has no link (review, 2026-12-23; awaits the owner's confirmation). */
-        noLink: "У заявці немає посилання – перевірте в картці.",
+        /** Beside inert verify buttons when the application has no link (owner, 2026-12-23). */
+        noLink: "У заявці немає посилання на сторінку притулку – перевірте в картці.",
         openCard: "Відкрити картку",
       },
       /** The deferred send's toasts and its inline failure (owner, 2026-12-22, verbatim). */
