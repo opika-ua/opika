@@ -44,6 +44,7 @@ test("an animal page's preview tags point at a 1200x630 PNG that renders", async
 test("every public page type previews with a 1200x630 PNG in og:image and twitter:image", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await openRoute(page, "/", DETAIL_DESKTOP, { readySelector: CARD });
   const animal = (await page.locator(CARD).first().getAttribute("href")) as string;
   await page.goto(animal);

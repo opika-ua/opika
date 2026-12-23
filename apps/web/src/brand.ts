@@ -4,7 +4,7 @@
  */
 export const WORDMARK = "Opika";
 
-/** The Cyrillic spelling people also search for; WebSite `alternateName` (Google site names). */
+/** The Cyrillic spelling people also search for: `alternateName` of WebSite (Google site names) and Organization. */
 export const WORDMARK_CYRILLIC = "Опіка";
 
 /**

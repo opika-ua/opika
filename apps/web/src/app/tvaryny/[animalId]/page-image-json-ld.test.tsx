@@ -88,7 +88,10 @@ describe("the animal page's primaryImageOfPage", () => {
   it("is left out on «Уже вдома»", () => {
     const { container } = render(
       <WithMockRouter>
-        {renderAnimalPage({ kind: "home_found", view: makeHomeFoundView() }, false)}
+        {renderAnimalPage(
+          { kind: "home_found", view: makeHomeFoundView({ primaryPhoto: FIRST }) },
+          false,
+        )}
       </WithMockRouter>,
     );
     expect(webPages(container)).toEqual([]);

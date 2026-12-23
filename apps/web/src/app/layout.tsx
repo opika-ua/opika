@@ -68,11 +68,11 @@ export const metadata: Metadata = {
    * D-3: the noindex signal a crawler can actually see once `app/robots.ts`
    * stops disallowing fetches. `next.config.ts`'s `X-Robots-Tag` header
    * already carries the same flag; this is the HTML-level copy of that same
-   * decision, not a second source of truth for it. `max-image-preview`: large lets Google show more
-   * than its default-size thumbnail (owner, 2026-12-23).
+   * decision, not a second source of truth for it.
    */
   robots: SITE_IS_PUBLICLY_DISCOVERABLE
-    ? { index: true, follow: true, "max-image-preview": "large" }
+    ? // Large: Google may show more than its default-size thumbnail (owner, 2026-12-23).
+      { index: true, follow: true, "max-image-preview": "large" }
     : { index: false, follow: false },
 };
 
