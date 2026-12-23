@@ -47,8 +47,10 @@ const HARNESS_DATABASE_URL = assertDisposableTestDatabase(testDatabaseUrl("harne
  * 81,781; the budget is 83,000.
  * #608 (owner, 2026-11-27): deliberate growth from the same-shelter block (up to four cards, about
  * 13 KB uncompressed): content measured 95,899; the budget is 97,000.
+ * Search snippets (owner, 2026-12-23): 96,894 -> 98,310, nosnippet and word spaces +616,
+ * `primaryImageOfPage` +800; gzip +0.4 KB (15.3 -> 15.7). The budget is that measure plus 500.
  */
-export const ANIMAL_PAGE_HTML_BUDGET_BYTES = 97_000;
+export const ANIMAL_PAGE_HTML_BUDGET_BYTES = 98_810;
 
 /**
  * The document without its chunk references: the `<script src>` tags and preloads, and the chunk
