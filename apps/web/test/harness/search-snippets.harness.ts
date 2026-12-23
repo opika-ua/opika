@@ -80,7 +80,7 @@ const CHROME: readonly Part[] = [
   { label: "skip link", css: "[data-testid='skip-link']", count: 1 },
   { label: "header", css: "[data-testid='site-header']", count: 1 },
   { label: "footer", css: "footer", count: 1 },
-  // Streamed: in the served HTML it sits outside the footer.
+  // Streamed: with a cold cache it sits outside the footer (`ShowcaseFooterLink.test.tsx`).
   { label: "«Уже вдома» link", css: "a[href='/uzhe-vdoma']", count: 1 },
 ];
 

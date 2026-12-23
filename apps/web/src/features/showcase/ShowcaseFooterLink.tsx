@@ -9,7 +9,7 @@ export function ShowcaseFooterLinkView({ className }: { className: string }) {
   return (
     <li>
       <Link href={SHOWCASE_PATH} prefetch={false} className={className}>
-        {/* Its own mark: streamed, so the server HTML carries it outside the footer. */}
+        {/* Its own mark: with a cold cache it streams in late, outside the footer. */}
         <span data-nosnippet="">{uk.showcase.footerLink}</span>
       </Link>
     </li>
