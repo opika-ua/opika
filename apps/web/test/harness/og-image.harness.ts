@@ -44,6 +44,7 @@ test("an animal page's preview tags point at a 1200x630 PNG that renders", async
 test("every public page type previews with a 1200x630 PNG in og:image and twitter:image", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await openRoute(page, "/", DETAIL_DESKTOP, { readySelector: CARD });
   const animal = (await page.locator(CARD).first().getAttribute("href")) as string;
   await page.goto(animal);
@@ -55,6 +56,8 @@ test("every public page type previews with a 1200x630 PNG in og:image and twitte
   const checked = new Set<string>();
   for (const route of [
     "/",
+    "/?stor=2",
+    "/uzhe-vdoma",
     "/pro",
     "/prytulkam",
     "/prytulky",
@@ -71,6 +74,8 @@ test("every public page type previews with a 1200x630 PNG in og:image and twitte
     expect(ogImage, route).toContain("/opengraph-image");
     expect(await meta("meta[name='twitter:image']"), route).toBe(ogImage);
     expect(await meta("meta[name='twitter:card']"), route).toBe("summary_large_image");
+    // A page that sets its own `robots` drops the root's, the large thumbnail with it.
+    expect(await meta("meta[name='robots']"), route).toBe("index, follow, max-image-preview:large");
 
     const url = new URL(ogImage as string);
     const path = url.pathname + url.search;

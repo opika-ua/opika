@@ -71,7 +71,8 @@ export const metadata: Metadata = {
    * decision, not a second source of truth for it.
    */
   robots: SITE_IS_PUBLICLY_DISCOVERABLE
-    ? { index: true, follow: true }
+    ? // Large: Google may show more than its default-size thumbnail (owner, 2026-12-23).
+      { index: true, follow: true, "max-image-preview": "large" }
     : { index: false, follow: false },
 };
 

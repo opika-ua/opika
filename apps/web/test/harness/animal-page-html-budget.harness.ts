@@ -129,6 +129,13 @@ test("the heaviest realistic animal page stays within its HTML budget", async ({
     const response = await page.goto(`/tvaryny/${animal.id}`, { waitUntil: "load" });
     expect(response?.status()).toBe(200);
     const html = (await response?.text()) ?? "";
+    // The one page in the harness with real photo keys: its JSON-LD names the photo it shows first.
+    const shown = await page.locator("main picture img").first().getAttribute("src");
+    expect(shown).toContain(animal.photos[0]?.storageKey);
+    const nodes = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(
+      (text) => JSON.parse(text),
+    );
+    expect(nodes.find((node) => node["@type"] === "WebPage")?.primaryImageOfPage).toBe(shown);
     const bytes = contentBytesOf(html);
     expect(
       bytes,

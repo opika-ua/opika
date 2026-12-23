@@ -23,8 +23,10 @@ describe("the home page's structured data (the gallery, at /)", () => {
         "@context": "https://schema.org",
         "@type": "Organization",
         name: "Opika",
+        alternateName: ["Опіка", "opika.org.ua"],
         url: "https://opika.org.ua/",
         logo: "https://opika.org.ua/icons/icon-512.png",
+        email: "hello@opika.org.ua",
         sameAs: ["https://www.instagram.com/opika.ua/"],
       },
     ]);

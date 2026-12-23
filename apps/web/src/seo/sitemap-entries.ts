@@ -1,4 +1,3 @@
-import { isRealPhotoKey, r2PublicUrl } from "@opika/db/image-pipeline";
 import type { AnimalSpecies } from "@opika/domain";
 import { GALLERY_PATH } from "../features/chrome/gallery-path";
 import { PRIVACY_PATH } from "../features/chrome/privacy-path";
@@ -10,6 +9,7 @@ import {
 } from "../features/gallery/species-pages";
 import { SHELTERS_INDEX_PATH } from "../features/shelters/shelters-index-path";
 import { SHOWCASE_PATH } from "../features/showcase/showcase-path";
+import { animalImageUrls } from "./animal-image-urls";
 import { absoluteUrl } from "./json-ld-builders";
 
 /** A page entry, or an animal page with its photos (`<image:image>`); never an empty image list. */
@@ -53,20 +53,6 @@ export type SitemapAnimal = {
   readonly shelterId: string;
   readonly photos: readonly { readonly storageKey: string }[];
 };
-
-/**
- * The `detail` WebP of each real photo, in stored order. Seed keys have no R2 object, so they are
- * left out; without a base URL there is nothing to point at, and the page entries still ship.
- */
-function animalImageUrls(
-  photos: SitemapAnimal["photos"],
-  photoBaseUrl: string | undefined,
-): readonly string[] {
-  if (!photoBaseUrl) return [];
-  return photos
-    .filter((photo) => isRealPhotoKey(photo.storageKey))
-    .map((photo) => r2PublicUrl(photoBaseUrl, photo.storageKey, "detail", "webp"));
-}
 
 /**
  * Empty while the site is not discoverable: no source is read at all. Shelter

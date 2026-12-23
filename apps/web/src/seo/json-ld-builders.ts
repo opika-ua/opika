@@ -1,4 +1,4 @@
-import { SITE_ORIGIN, WORDMARK, WORDMARK_CYRILLIC } from "../brand";
+import { OPERATOR_CONTACT, SITE_ORIGIN, WORDMARK, WORDMARK_CYRILLIC } from "../brand";
 import { GALLERY_PATH } from "../features/chrome/gallery-path";
 import { SHELTERS_INDEX_PATH } from "../features/shelters/shelters-index-path";
 import { LOGO_ICON } from "../pwa";
@@ -15,13 +15,16 @@ export function absoluteUrl(path: string): string {
 /** Only profiles the owner has supplied the exact URL for (2026-11-18); never a guessed one. */
 export const ORGANIZATION_SAME_AS = ["https://www.instagram.com/opika.ua/"] as const;
 
+/** The other names people know the site by, the same on WebSite and Organization. */
+const ALTERNATE_NAMES = [WORDMARK_CYRILLIC, new URL(SITE_ORIGIN).host] as const;
+
 /** Google reads the site name from this on the home page (the gallery, at `/`). */
 export function webSiteJsonLd(): JsonLdObject {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: WORDMARK,
-    alternateName: [WORDMARK_CYRILLIC, new URL(SITE_ORIGIN).host],
+    alternateName: [...ALTERNATE_NAMES],
     url: absoluteUrl("/"),
   };
 }
@@ -31,9 +34,21 @@ export function organizationJsonLd(): JsonLdObject {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: WORDMARK,
+    alternateName: [...ALTERNATE_NAMES],
     url: absoluteUrl("/"),
     logo: absoluteUrl(LOGO_ICON.src),
+    email: OPERATOR_CONTACT.email,
     sameAs: [...ORGANIZATION_SAME_AS],
+  };
+}
+
+/** Google's preferred image for a result: the photo itself, since the og:image card carries text. */
+export function animalPageJsonLd(animalId: string, photoUrl: string): JsonLdObject {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    url: absoluteUrl(`/tvaryny/${animalId}`),
+    primaryImageOfPage: photoUrl,
   };
 }
 

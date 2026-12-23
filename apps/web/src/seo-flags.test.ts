@@ -135,7 +135,11 @@ describe("SITE_IS_PUBLICLY_DISCOVERABLE – single source for noindex behaviour"
     const { metadata } = await import("./app/layout");
     const nextConfig = (await import("../next.config")).default;
 
-    expect(metadata.robots).toEqual({ index: true, follow: true });
+    expect(metadata.robots).toEqual({
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+    });
     expect(robotsTagEntries(await nextConfig.headers?.())).toEqual([]);
   });
 });

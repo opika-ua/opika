@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SITE_ORIGIN } from "../brand";
 import {
   animalBreadcrumbs,
+  animalPageJsonLd,
   cityBreadcrumbs,
   citySpeciesBreadcrumbs,
   galleryTrail,
@@ -35,9 +36,20 @@ describe("json-ld builders", () => {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: "Opika",
+      alternateName: ["Опіка", "opika.org.ua"],
       url: "https://opika.org.ua/",
       logo: "https://opika.org.ua/icons/icon-512.png",
+      email: "hello@opika.org.ua",
       sameAs: ["https://www.instagram.com/opika.ua/"],
+    });
+  });
+
+  it("names the animal page and its first photo, both absolute", () => {
+    expect(animalPageJsonLd("a1", "https://img.opika.org.ua/animals/a1/p1/detail.webp")).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      url: "https://opika.org.ua/tvaryny/a1",
+      primaryImageOfPage: "https://img.opika.org.ua/animals/a1/p1/detail.webp",
     });
   });
 
