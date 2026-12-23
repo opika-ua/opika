@@ -49,18 +49,20 @@ export function ShowcaseScreen({
             </li>
           ))}
         </ul>
-        <Pagination
-          className="mt-6"
-          page={listed.page}
-          totalPages={listed.totalPages}
-          hrefFor={showcasePageHref}
-          navLabel={uk.pagination.navLabel}
-          prevLabel={uk.pagination.prev}
-          nextLabel={uk.pagination.next}
-          pageLabel={uk.pagination.pageLabel}
-          currentLabel={uk.pagination.current}
-          ofTotalLabel={uk.pagination.ofTotal.replace("{total}", String(listed.totalPages))}
-        />
+        <div data-nosnippet="" className="contents">
+          <Pagination
+            className="mt-6"
+            page={listed.page}
+            totalPages={listed.totalPages}
+            hrefFor={showcasePageHref}
+            navLabel={uk.pagination.navLabel}
+            prevLabel={uk.pagination.prev}
+            nextLabel={uk.pagination.next}
+            pageLabel={uk.pagination.pageLabel}
+            currentLabel={uk.pagination.current}
+            ofTotalLabel={uk.pagination.ofTotal.replace("{total}", String(listed.totalPages))}
+          />
+        </div>
         {/* Not a dead end, least of all with one animal: on to the ones still looking. */}
         <LinkButton
           variant="secondary"

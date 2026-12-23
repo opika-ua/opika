@@ -608,6 +608,12 @@ describe("AnimalDetailScreen – the size chip agrees with sex", () => {
 describe("AnimalDetailScreen – the plain text keeps its words apart", () => {
   const textOf = (element: Element | null | undefined) =>
     (element?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const PRESENT = {
+    kind: "present",
+    issuedAt: new Date("2026-01-10T00:00:00Z"),
+    expiresAt: null,
+    reference: null,
+  } as const;
 
   it("in the facts line, the chips and the organisation row", async () => {
     const { AnimalDetailScreen } = await import("./AnimalDetailScreen");
@@ -617,12 +623,18 @@ describe("AnimalDetailScreen – the plain text keeps its words apart", () => {
           listingKind: "reserved",
           coatLength: "long",
           colour: { kind: "preset", colour: "black" },
+          documentReadiness: {
+            kind: "tracked",
+            microchip: PRESENT,
+            rabiesVaccination: PRESENT,
+          },
           temperament: [
             { kind: "preset", trait: "playful" },
             { kind: "custom", text: { uk: "Любить коробки", en: null } },
           ],
         })}
         shelter={makeShelter({
+          verification: "listed_before_verification",
           donation: { url: "https://pay.example.org/domivka", provider: "monobank_jar" },
         })}
         cityName="Бровари"
@@ -631,10 +643,10 @@ describe("AnimalDetailScreen – the plain text keeps its words apart", () => {
     );
     expect(textOf(screen.getByTestId("animal-meta"))).toBe("Кіт хлопчик молодий малий");
     expect(textOf(screen.getByRole("heading", { name: "Про мене" }).nextElementSibling)).toBe(
-      "Молодий Хлопчик Малий Грайливий Любить коробки Чорне забарвлення Довгошерсті",
+      "Молодий Хлопчик Малий Грайливий Любить коробки Чорне забарвлення Довгошерсті Є чип Є щеплення від сказу",
     );
     const row = screen.getByTestId("freshness-block").parentElement?.parentElement;
-    expect(textOf(row)).toMatch(/\S Уже домовляються/u);
+    expect(textOf(row)).toMatch(/\S На перевірці Уже домовляються/u);
     expect(textOf(row)).toMatch(
       /Тестовий притулок Бровари Підтримати притулок ?↗ pay\.example\.org$/u,
     );

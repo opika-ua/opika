@@ -59,6 +59,11 @@ describe("GalleryCard under-review label", () => {
     render(<GalleryCard card={listed} cityName="Бровари" {...NO_CONTEXT} />);
     expect(screen.getByTestId("under-review-badge").textContent).toBe("На перевірці");
     cleanup();
+    // Both badges at once: the plain text keeps them apart, for a search snippet.
+    const both = { ...listed, listingKind: "reserved" } as FeedCardView;
+    render(<GalleryCard card={both} cityName="Бровари" {...NO_CONTEXT} />);
+    expect(screen.getByRole("link").textContent).toContain("Уже домовляються На перевірці");
+    cleanup();
     render(<GalleryCard card={makeCard()} cityName="Бровари" {...NO_CONTEXT} />);
     expect(screen.queryByTestId("under-review-badge")).toBeNull();
   });

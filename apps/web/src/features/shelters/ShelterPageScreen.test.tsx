@@ -239,6 +239,9 @@ describe("the shelter page, filters", () => {
     renderScreen({ animals: many });
     expect(screen.queryByRole("button", { name: /Фільтри/ })).toBeNull();
     expect(screen.queryByTestId("species-toggle-mobile")).toBeNull();
+    // The gallery's block marks its own sort; this one the screen marks itself.
+    const sort = screen.getByRole("navigation", { name: "Сортування" });
+    expect(sort.closest("div[data-nosnippet]")).not.toBeNull();
   });
 
   it("with filterUi: the species switch, the «Фільтри» sheet and the desktop selectors, but no Область or Місто", async () => {

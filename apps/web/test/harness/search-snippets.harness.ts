@@ -190,6 +190,7 @@ test("an animal page: the same shelter's other animals cannot be quoted, the ani
       HEADING,
       { label: "facts", css: "[data-testid='animal-meta']", count: 1 },
       { label: "story", css: "h2", startsWith: "Моя історія", count: 1 },
+      { label: "story text", css: "main h2 + p" },
       { label: "shelter link", css: "main a[href^='/prytulky/']" },
     ],
   );
@@ -198,7 +199,13 @@ test("an animal page: the same shelter's other animals cannot be quoted, the ani
   await expect(page.getByTestId("action-bar")).toHaveText(/Дати сімʼю\s+Поділитись/u);
 });
 
-for (const route of ["/prytulky", "/prytulkam", "/pro", "/polityka-konfidentsiinosti"]) {
+for (const route of [
+  "/prytulky",
+  "/prytulkam",
+  "/pro",
+  "/polityka-konfidentsiinosti",
+  "/uzhe-vdoma",
+]) {
   test(`${route}: the header and the footer cannot be quoted, the page can`, async ({ page }) => {
     await expectSnippetRules(page, route, CHROME, [
       HEADING,
