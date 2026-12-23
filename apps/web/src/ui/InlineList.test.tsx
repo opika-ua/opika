@@ -4,7 +4,7 @@ import { Button } from "./Button";
 import { InlineList } from "./InlineList";
 
 describe("InlineList", () => {
-  it("reads as its items alone, in order: the separators are drawn, not text", () => {
+  it("reads as its items, in order, a space between them: the separators are drawn, not text", () => {
     const { container } = render(
       <InlineList
         items={[
@@ -17,7 +17,7 @@ describe("InlineList", () => {
       />,
     );
     const row = container.firstElementChild as HTMLElement;
-    expect(row.textContent).toBe("Притулок «Домівка»6 картокПоказати");
+    expect(row.textContent).toBe("Притулок «Домівка» 6 карток Показати");
     expect(row.textContent).not.toMatch(/[·•|]/u);
     const items = row.querySelectorAll(".inline-list-row > *");
     expect(Array.from(items).map((item) => item.textContent)).toEqual([

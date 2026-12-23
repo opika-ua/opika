@@ -141,7 +141,7 @@ export function GalleryCard({
         <MetaLine parts={facts} size="caption" testId="card-meta" />
         {cityName && <span className="sr-only">{`, ${cityName}`}</span>}
         {!stacked && (
-          <span aria-hidden="true" className="gcard-pill">
+          <span aria-hidden="true" data-nosnippet="" className="gcard-pill">
             {uk.feed.adoptPill}
           </span>
         )}

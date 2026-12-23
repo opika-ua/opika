@@ -10,7 +10,10 @@ import { MAIN_CONTENT_ID } from "../../ui/landmark";
  */
 export function SkipLink() {
   return (
-    <div className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:top-2 focus-within:left-2 focus-within:z-(--z-toast)">
+    <div
+      data-nosnippet=""
+      className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:top-2 focus-within:left-2 focus-within:z-(--z-toast)"
+    >
       <a href={`#${MAIN_CONTENT_ID}`} data-testid="skip-link" className={buttonClass("primary")}>
         {uk.nav.skipToContent}
       </a>

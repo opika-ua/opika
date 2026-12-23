@@ -34,7 +34,11 @@ const SECTIONS: readonly FooterSection[] = [
 export function SiteFooter({ extraSection }: { extraSection?: ReactNode } = {}) {
   return (
     <footer className="mt-20 bg-ink">
-      <Container className="relative flex flex-col gap-8 py-10 desktop:flex-row desktop:justify-between desktop:py-12">
+      {/* On the inside div: Google ignores `data-nosnippet` on a <footer>. */}
+      <Container
+        noSnippet
+        className="relative flex flex-col gap-8 py-10 desktop:flex-row desktop:justify-between desktop:py-12"
+      >
         <div aria-hidden="true" className="footer-mascots" />
         <div className="flex max-w-80 flex-col gap-4">
           {/* Not prefetched: the gallery is charged to the visitor's per-IP budget. */}

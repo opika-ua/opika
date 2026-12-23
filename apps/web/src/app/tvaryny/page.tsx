@@ -593,7 +593,7 @@ export async function renderGallery(
                   data-testid="pagination-skip-link"
                   className="sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:min-h-target focus:items-center focus:rounded-pill focus:bg-ink focus:px-4 focus:text-label focus:text-on-ink focus-ring"
                 >
-                  {uk.pagination.skipLink}
+                  <span data-nosnippet="">{uk.pagination.skipLink}</span>
                 </a>
               )}
 

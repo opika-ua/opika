@@ -604,6 +604,43 @@ describe("AnimalDetailScreen – the size chip agrees with sex", () => {
   });
 });
 
+/** Google built «Дівчинка5–7 роківсередня» out of flex items with nothing between them (2026-12-23). */
+describe("AnimalDetailScreen – the plain text keeps its words apart", () => {
+  const textOf = (element: Element | null | undefined) =>
+    (element?.textContent ?? "").replace(/\s+/g, " ").trim();
+
+  it("in the facts line, the chips and the organisation row", async () => {
+    const { AnimalDetailScreen } = await import("./AnimalDetailScreen");
+    render(
+      <AnimalDetailScreen
+        animal={makeAnimal({
+          listingKind: "reserved",
+          coatLength: "long",
+          colour: { kind: "preset", colour: "black" },
+          temperament: [
+            { kind: "preset", trait: "playful" },
+            { kind: "custom", text: { uk: "Любить коробки", en: null } },
+          ],
+        })}
+        shelter={makeShelter({
+          donation: { url: "https://pay.example.org/domivka", provider: "monobank_jar" },
+        })}
+        cityName="Бровари"
+        cityPlace="м. Бровари"
+      />,
+    );
+    expect(textOf(screen.getByTestId("animal-meta"))).toBe("Кіт хлопчик молодий малий");
+    expect(textOf(screen.getByRole("heading", { name: "Про мене" }).nextElementSibling)).toBe(
+      "Молодий Хлопчик Малий Грайливий Любить коробки Чорне забарвлення Довгошерсті",
+    );
+    const row = screen.getByTestId("freshness-block").parentElement?.parentElement;
+    expect(textOf(row)).toMatch(/\S Уже домовляються/u);
+    expect(textOf(row)).toMatch(
+      /Тестовий притулок Бровари Підтримати притулок ?↗ pay\.example\.org$/u,
+    );
+  });
+});
+
 describe("AnimalDetailScreen – landmarks", () => {
   it("puts the animal page's heading in the main landmark", async () => {
     const { AnimalDetailScreen } = await import("./AnimalDetailScreen");

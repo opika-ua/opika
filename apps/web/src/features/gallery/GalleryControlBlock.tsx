@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
  * (`children`), always visible. Below it (filters v2): the title, the species switch at full width,
  * one row with the «Фільтри» pill and the sort toggle, the row of active-filter chips, and the
  * result count. The two sets are separate DOM copies, each hidden by CSS at the width the other
- * owns, so neither needs JS to appear.
+ * owns, so neither needs JS to appear. The controls are kept out of search snippets one by one:
+ * the title and the count stay readable to Google.
  */
 export function GalleryControlBlock({
   title,
@@ -35,17 +36,25 @@ export function GalleryControlBlock({
       {title}
 
       <div className="flex flex-col gap-3 desktop:hidden">
-        {mobileSpecies}
+        <div data-nosnippet="" className="contents">
+          {mobileSpecies}
+        </div>
         {/* One row at every phone width (filters v2 M1): the pill and the sort never wrap, except below 360px where they would overflow. */}
-        <div className="flex items-center justify-between gap-x-3 max-compact:flex-wrap max-compact:gap-y-2">
+        <div
+          data-nosnippet=""
+          className="flex items-center justify-between gap-x-3 max-compact:flex-wrap max-compact:gap-y-2"
+        >
           {trailing}
           {mobileSort}
         </div>
-        {mobileChips}
+        <div data-nosnippet="" className="contents">
+          {mobileChips}
+        </div>
         {mobileCount}
       </div>
 
       <div
+        data-nosnippet=""
         data-testid="gallery-filter-row"
         className="hidden items-start justify-between gap-4 desktop:flex"
       >

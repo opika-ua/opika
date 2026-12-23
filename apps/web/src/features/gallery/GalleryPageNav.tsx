@@ -27,7 +27,13 @@ export function GalleryPageNav({
   if (!hasPagination(totalPages)) return null;
 
   return (
-    <div id="pagination" tabIndex={-1} data-testid="gallery-pagination" className="mt-6 pt-2">
+    <div
+      id="pagination"
+      tabIndex={-1}
+      data-nosnippet=""
+      data-testid="gallery-pagination"
+      className="mt-6 pt-2"
+    >
       <Pagination
         page={page}
         totalPages={totalPages}

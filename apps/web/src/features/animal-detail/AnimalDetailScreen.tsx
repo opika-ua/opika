@@ -185,7 +185,7 @@ export function AnimalDetailContent({
                 cityLabel={cityName}
                 organisationWord={word}
               />
-            )}
+            )}{" "}
             <ShareButton animalId={animal.id} animalName={animal.name} />
             <SaveButton animalId={animal.id} animalName={animal.name} />
           </div>
@@ -207,12 +207,12 @@ export function AnimalDetailContent({
           <div className="flex flex-wrap items-center gap-2 desktop:basis-full">
             <span data-testid="freshness-block" className="w-fit">
               <Chip kind="info">{freshnessLabel(animal.freshness)}</Chip>
-            </span>
+            </span>{" "}
             {shelter.verification === "listed_before_verification" && (
               <span data-testid="under-review-badge" className="w-fit">
                 <Chip kind="info">{uk.underReview.card}</Chip>
               </span>
-            )}
+            )}{" "}
             {animal.listingKind === "reserved" && (
               <span data-testid="reserved-badge" className="w-fit">
                 <Chip kind="status" tone="reserved">
@@ -239,7 +239,7 @@ export function AnimalDetailContent({
               <Text as="span" look="label" className="min-w-0 break-words">
                 {shelter.displayName}
               </Text>
-            </Link>
+            </Link>{" "}
             {cityName && (
               <>
                 <MetaDot />
@@ -262,7 +262,7 @@ export function AnimalDetailContent({
                 </span>
               </>
             )}
-          </div>
+          </div>{" "}
           {/* No dot before it: the outline sets it apart, and when it wraps no dot is left at a line's end. */}
           {shelter.donation && (
             <SupportLink
@@ -290,6 +290,7 @@ export function AnimalDetailContent({
           className={`flex flex-col gap-4 max-desktop:pt-2 ${slots.about.className}`}
         >
           <Heading level={2}>{uk.detail.aboutMeHeading}</Heading>
+          {/* The bare spaces between chips are never drawn (a flex row): they keep the plain text apart. */}
           <div className="flex flex-wrap gap-2">
             <FilterableChipLink
               species={animal.species}
@@ -300,34 +301,35 @@ export function AnimalDetailContent({
                   ? ageWordFor(animal.ageBucket, animal.sex)
                   : ageSpanLabel(animal.ageSpan),
               )}
-            />
-            <SexChip species={animal.species} sex={animal.sex} />
+            />{" "}
+            <SexChip species={animal.species} sex={animal.sex} />{" "}
             <FilterableChipLink
               species={animal.species}
               dimension="sizes"
               value={animal.size}
               visibleText={capitalised(sizeWordFor(animal.size, animal.sex))}
-            />
+            />{" "}
             {animal.temperament
               .filter((entry) => entry.kind === "preset")
-              .map((entry) => (
-                <PlainChip key={entry.trait} text={temperamentLabelFor(entry.trait, animal.sex)} />
-              ))}
+              .flatMap((entry) => [
+                <PlainChip key={entry.trait} text={temperamentLabelFor(entry.trait, animal.sex)} />,
+                " ",
+              ])}
             {customTemperament?.kind === "custom" && (
               <PlainChip text={textIn(customTemperament.text, "uk")} />
-            )}
+            )}{" "}
             {animal.colour?.kind === "preset" && (
               <PlainChip text={colourChipLabel(animal.colour.colour)} />
             )}
             {animal.colour?.kind === "custom" && (
               <PlainChip text={textIn(animal.colour.text, "uk")} />
-            )}
-            {animal.coatLength && <PlainChip text={COAT_WORDS[animal.coatLength]} />}
+            )}{" "}
+            {animal.coatLength && <PlainChip text={COAT_WORDS[animal.coatLength]} />}{" "}
             {showDocuments && animal.documentReadiness.kind === "tracked" && (
               <>
                 {animal.documentReadiness.microchip.kind === "present" && (
                   <PlainChip text={uk.documents.chipPresent} />
-                )}
+                )}{" "}
                 {animal.documentReadiness.rabiesVaccination.kind === "present" && (
                   <PlainChip text={uk.documents.rabiesPresent} />
                 )}
@@ -393,7 +395,7 @@ function SupportLink({ url, host, label }: { url: string; host: string; label: s
       <span className={`${buttonLookClass("secondary")} whitespace-nowrap`}>
         {label}
         <span aria-hidden="true">↗</span>
-      </span>
+      </span>{" "}
       <Text as="span" look="hint" className="break-all">
         {host}
       </Text>

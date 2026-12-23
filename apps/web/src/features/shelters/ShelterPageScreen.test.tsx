@@ -156,6 +156,17 @@ describe("the shelter page", () => {
   });
 });
 
+describe("the shelter page's identity as plain text", () => {
+  it("keeps the name, the city, the animals' cities, the trust line and the donation apart", () => {
+    renderScreen({ animalCities: ["Бровари", "Київ"] });
+    const facts = screen.getByTestId("shelter-trust-line").parentElement?.parentElement;
+    expect((facts?.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(
+      "Лапа допомоги м. Бровари Тварини в: Бровари, Київ ✓ Перевірений вручну · на Opika з 2023 р. " +
+        "Підтримати притулок · pay.example.org ↗",
+    );
+  });
+});
+
 describe("the shelter page, states", () => {
   it("an older verified shelter reads «Перевірений вручну · на Opika з 2023 р.»", () => {
     renderScreen({ shelter: makeShelterPageShelter({ verification: "verified" }) });
