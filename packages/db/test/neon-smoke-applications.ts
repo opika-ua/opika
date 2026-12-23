@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   type CityId,
+  holderNameOf,
   type ModeratorId,
   type Shelter,
   type ShelterHistoryEntry,
@@ -174,8 +175,9 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
     `${rejectResult}, ${afterReject?.applicationRejectedAt?.toISOString()}`,
   );
 
-  // «Схвалити й підтвердити» (2026-12-22): application to verified as one audited write, guarded
-  // by the version and the status, its approve line's id the decision's idempotency key.
+  // The one-click verify (2026-12-22; one click since 2026-12-23): application to verified as one
+  // audited write, guarded by the version and the status, the form alone and no premises (0036),
+  // its approve line's id the decision's idempotency key.
   const verifying = await application();
   const before = await shelterRepo(db).findById(verifying);
   if (before === null) throw new Error("no shelter");
@@ -217,26 +219,7 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
         { kind: "verification", verification: verified },
         {
           kind: "legal_entity",
-          legalEntity: {
-            kind: "sole_proprietor",
-            legalName: "ФОП Смоук",
-            edrpou: "12345678" as never,
-          },
-        },
-        {
-          kind: "premises",
-          premises: {
-            kind: "address",
-            address: {
-              line1: "вул. Смоук, 1",
-              line2: null,
-              postalCode: null,
-              cityId: city.id,
-              district: null,
-              coordinates: null,
-            },
-          },
-          publicLocation: at,
+          legalEntity: { kind: "unregistered_initiative", contactPersonName: null },
         },
       ],
       entries: verifyLines(keyed),
@@ -245,14 +228,17 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
     });
   const verifiedWrite = await verifyWrite(before.version, key);
   const [afterVerify] = await db.select().from(shelters).where(eq(shelters.id, verifying));
+  const readBack = await shelterRepo(db).findById(verifying);
   check(
-    "one-step verify: an application is verified in one statement, its early listing cleared",
+    "one-click verify: verified in one statement with the form alone and no premises (0036)",
     verifiedWrite.kind === "ok" &&
       afterVerify?.verificationStatus === "verified" &&
       afterVerify.earlyListingSince === null &&
-      afterVerify.legalEntity?.kind === "sole_proprietor" &&
-      afterVerify.premises === "address",
-    `${verifiedWrite.kind}, ${afterVerify?.verificationStatus}`,
+      afterVerify.premises === null &&
+      readBack?.legalEntity?.kind === "unregistered_initiative" &&
+      readBack.legalEntity.contactPersonName === null &&
+      readBack.premises.kind === "not_recorded",
+    `${verifiedWrite.kind}, ${afterVerify?.verificationStatus}, premises ${afterVerify?.premises}`,
   );
   const keyedLine = await kabinetShelterRepo(db).historyLine(key);
   check(
@@ -294,12 +280,38 @@ export async function runApplicationsSmoke(db: Database): Promise<Outcome[]> {
     },
   });
   await shelterRepo(db).insert(proposing);
+  // A proposal on a shelter verified by the click: no legal name yet (LEGAL_NAME_MISSING's case).
+  const nameless = makeShelter({
+    displayName: "Смоук збір без назви",
+    publicLocation: at,
+    pendingDonation: {
+      link: { url: "https://send.monobank.ua/jar/smoke-2", provider: "monobank_jar" },
+      proposedAt: NOW,
+      proposedBy: null,
+    },
+  });
+  await shelterRepo(db).insert(nameless);
+  await db
+    .update(shelters)
+    .set({
+      legalEntity: { kind: "registered_ngo", legalName: null, edrpou: null, registeredAt: null },
+    })
+    .where(eq(shelters.id, nameless.id));
   const donations = await repo.pendingDonations();
   check(
     "pending donations: a proposal is listed, a JSON null is not",
     donations.some((row) => row.shelterId === proposing.id) &&
       !donations.some((row) => row.shelterId === jsonNull.id),
     `${donations.length} listed`,
+  );
+
+  const namelessRow = donations.find((row) => row.shelterId === nameless.id);
+  check(
+    "pending donations: a form recorded alone reads back with its null name (no holder to check)",
+    namelessRow?.legalEntity?.kind === "registered_ngo" &&
+      holderNameOf(namelessRow.legalEntity) === null &&
+      (await shelterRepo(db).findById(nameless.id))?.legalEntity?.kind === "registered_ngo",
+    namelessRow === undefined ? "not listed" : JSON.stringify(namelessRow.legalEntity),
   );
 
   check(

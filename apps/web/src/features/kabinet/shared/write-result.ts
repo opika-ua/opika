@@ -28,7 +28,7 @@ export type WriteResult =
   | { kind: "too_many_channels" }
   | { kind: "description_too_long" }
   | { kind: "name_too_long" }
-  /** CITY_LOCKED: recorded premises fix the city, so the operator moves it (`cityLockedMessage`). */
+  /** CITY_LOCKED: the city was confirmed in verification, so the operator moves it (`cityLockedMessage`). */
   | { kind: "city_locked" }
   | { kind: "illegal_transition" }
   | { kind: "no_answer" }

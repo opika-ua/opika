@@ -27,6 +27,7 @@ import {
   earlyListingOf,
   FUNNEL_EVENT_KINDS,
   FUNNEL_WINDOW_DAYS,
+  holderNameOf,
   lifecycleOf,
   type ModeratorId,
   rejectApplication,
@@ -154,22 +155,12 @@ function cardOf(
   return null;
 }
 
-/** Only what the holder check shows (D3); the EDRPOU and registration date stay off the queue. */
-function holderOf(entity: ShelterLegalEntity | null): PendingDonationItemView["legalEntity"] {
-  if (entity === null) return null;
-  switch (entity.kind) {
-    case "registered_ngo":
-    case "sole_proprietor":
-      return { kind: entity.kind, name: entity.legalName };
-    case "unregistered_initiative":
-      return { kind: entity.kind, name: entity.contactPersonName };
-    /* v8 ignore next 4 -- exists so the compiler rejects an unhandled kind; unreachable at runtime */
-    default: {
-      const unreachable: never = entity;
-      return unreachable;
-    }
-  }
-}
+/**
+ * Only what the holder check shows (D3); the EDRPOU and registration date stay off the queue. A
+ * registered form with no legal name yet reads `name: null` and cannot be approved.
+ */
+const holderOf = (entity: ShelterLegalEntity | null): PendingDonationItemView["legalEntity"] =>
+  entity === null ? null : { kind: entity.kind, name: holderNameOf(entity) };
 
 export async function applicationsList(
   deps: ApplicationsDeps,

@@ -532,12 +532,10 @@ describe("kabinet K4 copy (final, 2026-10-17)", () => {
     "profileEdit.logo.rateLimited": "Забагато спроб за короткий час. Спробуйте трохи пізніше.",
     "profileEdit.logo.uploadsUnavailable": "На цій версії сайту логотип завантажити не можна.",
     "profileEdit.logo.failed": "Логотип не завантажився. Перевірте зʼєднання і спробуйте ще раз.",
-    // The owner's text, verbatim (2026-11-18): a verified address locks the shelter's city.
+    // The owner's text, verbatim (2026-12-23): the city is locked by status; it replaced the
+    // address (2026-11-18) and foster-homes (2026-11-24) sentences.
     "profileEdit.identity.cityLocked":
-      "Ваша адреса вже перевірена, тому місто змінюю я. Напишіть мені на {email}.",
-    // Owner-approved 2026-11-24 (#570's open question): an initiative in foster homes has no address.
-    "profileEdit.identity.cityLockedFosterHomes":
-      "Місто вже перевірене, тому змінюю його я. Напишіть мені на {email}.",
+      "Місто підтверджено під час перевірки. Щоб змінити його, напишіть мені.",
   };
 
   const leafPaths = (node: unknown, prefix: string): string[] =>
@@ -1070,6 +1068,11 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
     "operator.history.organisation_kind_set": "Вказано тип: {kind}",
     "operator.history.organisation_kind_changed": "Змінено тип: {from} → {to}",
   };
+  /** The one-click verify (owner-approved, 2026-12-23, verbatim): a donation link waits for a name. */
+  const ONE_CLICK_VERIFY_OPERATOR_COPY: Record<string, string> = {
+    "operator.donation.legalNameMissing": "Спершу запишіть юридичну назву в картці притулку.",
+    "operator.donation.contactPersonMissing": "Спершу запишіть контактну особу в картці притулку.",
+  };
   const MINIMAL_CREATE_COPY: Record<string, string> = {
     "operator.shelter.add": "Додати",
     "operator.verification.approveBlocked": "Схвалити поки не можна – бракує:",
@@ -1254,6 +1257,7 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
         ...Object.keys(INITIATIVE_GATE_COPY).filter((path) => path.startsWith("operator.")),
         ...Object.keys(ONGOING_WORK_OPERATOR_COPY),
         ...Object.keys(ORGANISATION_KIND_OPERATOR_COPY),
+        ...Object.keys(ONE_CLICK_VERIFY_OPERATOR_COPY),
       ].sort(),
     );
   });
@@ -1346,6 +1350,20 @@ describe("kabinet R-UI copy (final, 2026-10-17)", () => {
       expect(valueAt(path)).toBe(text);
     },
   );
+
+  it.each(Object.entries(ONE_CLICK_VERIFY_OPERATOR_COPY))(
+    "%s is the owner-approved text",
+    (path, text) => {
+      expect(valueAt(path)).toBe(text);
+    },
+  );
+
+  it("the queue's one-click verify labels are the owner's, verbatim (2026-12-23)", () => {
+    expect(uk.kabinet.applications.verify.confirm).toBe("Перевірено – підтвердити");
+    expect(uk.kabinet.applications.verify.asNgo).toBe("Перевірено – ГО чи фонд");
+    expect(uk.kabinet.applications.verify.asFop).toBe("Перевірено – ФОП");
+    expect(uk.kabinet.applications.verify).not.toHaveProperty("initiativeNote");
+  });
 
   it.each(Object.entries(ONGOING_WORK_OPERATOR_COPY))(
     "%s is the owner-approved text",
@@ -2027,8 +2045,8 @@ describe("his K4 strings use U+02BC only (K4-B4, answer 3)", () => {
     // 74 since PR 6 deleted errors.notAvailable (P6-Q8); 72 since DR1 deleted
     // voice.nameStaysHint, voice.insertName and voice.previewNoAnimals and added
     // errors.nameTokenGone; 84 since pet card PR 3b added the twelve-key
-    // logo.* section (his final text, 2026-10-27); 92 since save bar A added four strings (the plural one has three forms); 98 since the donation safety copy added six; 100 with the Instagram and Facebook errors; 102 with the form field; 103 with the channel cap's message; 94 since the shelter description replaced the sentence editor (five error messages and six voice strings went, aboutTooLong and about.hint came); 95 with the LiqPay checkout-session error; 96 with identity.cityLocked; 97 with identity.cityLockedFosterHomes; 98 with the donation IP-host/port error.
-    expect(k4.length).toBe(98);
+    // logo.* section (his final text, 2026-10-27); 92 since save bar A added four strings (the plural one has three forms); 98 since the donation safety copy added six; 100 with the Instagram and Facebook errors; 102 with the form field; 103 with the channel cap's message; 94 since the shelter description replaced the sentence editor (five error messages and six voice strings went, aboutTooLong and about.hint came); 95 with the LiqPay checkout-session error; 96 with identity.cityLocked; 97 with identity.cityLockedFosterHomes; 98 with the donation IP-host/port error; 97 since the status lock replaced both city sentences with one (2026-12-23).
+    expect(k4.length).toBe(97);
     expect(uk.kabinet.profileEdit.contacts.atLeastOne).toContain(String.fromCodePoint(0x2bc));
   });
 });
@@ -3281,9 +3299,10 @@ describe("the copy audit of 2026-10-22", () => {
         "Я дивлюся відкриті джерела: сайт і сторінки притулку, реєстр організацій, відгуки. Якщо їх не вистачає, я напишу вам і попрошу щось додати – наприклад, рекомендацію або коротку розмову.\n\n" +
         "Поки перевірка триває, я можу дозволити показ карток до 60 днів – з позначкою «на перевірці». Позначку «перевірений» притулок отримує лише після повної перевірки.",
     );
-    // §6b with his 2026-11-24 row 9 (the ongoing-work alternative), approved as written.
+    // §6b, the owner's text verbatim (2026-12-23): initiatives on open sources, a reference or a
+    // call only if that falls short; the second-phone and ongoing-work sentences are gone.
     expect(uk.forShelters.verificationOpenToVolunteers).toBe(
-      "Незареєстровані ініціативи я теж перевіряю дистанційно. Я дивлюся відкриті джерела і прошу одну рекомендацію від когось іншого, ніж ви – сусідній притулок, ветклініка, з якою ви працюєте, будь-хто, хто може підтвердити, що ви існуєте і робите те, що кажете. Ваш другий номер телефону – не рекомендація. Замість рекомендації підійдуть документи вашої постійної роботи – наприклад, чеки ветклініки щонайменше за два різні місяці. На сайті я їх не зберігаю. Якщо відкритих джерел замало, домовимося про коротку розмову.",
+      "Незареєстровані ініціативи я теж перевіряю вручну і дистанційно: дивлюся ваші сторінки, як давно й регулярно ви показуєте тварин і що про вас пишуть інші. Якщо цього замало, я напишу вам і попрошу рекомендацію – від сусіднього притулку чи ветклініки, з якою ви працюєте, – або коротку розмову.",
     );
     expect(uk.kabinet.email.applicationApproved.pending).toBe(
       "Поки біля назви притулку стоїть позначка «На перевірці». Якщо для повної перевірки мені забракне інформації з відкритих джерел, я напишу вам.",

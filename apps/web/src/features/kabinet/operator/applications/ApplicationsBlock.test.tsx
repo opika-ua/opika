@@ -1,6 +1,6 @@
 import type { ApplicationQueueItemView, ApplicationsQueueView } from "@opika/contracts";
 import type { CityId, ShelterId } from "@opika/domain";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { apiError } from "../actions/test-fixtures";
 import { ApplicationsBlock } from "./ApplicationsBlock";
 import type { ApplicationsClient } from "./applications-client";
 import { ApplicationDecision, DonationQueueDecision, reasonOf } from "./QueueDecisions";
-import { legalKindOfOrganisation, UNDO_WINDOW_MS } from "./queue-verify";
+import { UNDO_WINDOW_MS, verifyButtonsOf } from "./queue-verify";
 
 /** The «Заявки» block as the operator meets it: what each card says, and what each button sends. */
 
@@ -286,9 +286,7 @@ function decision(
         name="Лапа"
         emailStatus="confirmed"
         organisationKind="charity_fund"
-        link={LINK}
-        cityName="Бровари"
-        today="2026-11-20"
+        hasLink
         client={client}
         {...props}
       />
@@ -297,8 +295,6 @@ function decision(
 }
 
 const press = (element: HTMLElement) => act(() => element.click());
-const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 /** Lets the send's promise settle and React render what it set. */
 const settle = () => act(async () => {});
@@ -457,153 +453,152 @@ describe("ApplicationDecision: «Схвалити» waits for «Скасуват
 
 describe("ApplicationDecision: the email gate (D1)", () => {
   withWindow();
-  it("neither approval does anything while the email is unconfirmed", async () => {
-    const { client, fns } = fakeClient();
-    decision(client, { emailStatus: "unconfirmed" });
-    const accept = screen.getByRole("button", { name: "Схвалити" });
-    const verify = screen.getByRole("button", { name: "Схвалити й підтвердити" });
-    expect(accept.getAttribute("aria-disabled")).toBe("true");
-    expect(verify.getAttribute("aria-disabled")).toBe("true");
-    await press(accept);
-    await press(verify);
-    await wait(UNDO_WINDOW_MS);
-    expect(screen.queryByRole("textbox", { name: "Код ЄДРПОУ" })).toBeNull();
-    expect(screen.queryByText("Схвалено")).toBeNull();
-    expect(fns.accept).not.toHaveBeenCalled();
-    expect(fns.verify).not.toHaveBeenCalled();
-  });
+  it.each([
+    ["charity_fund", ["Перевірено – підтвердити"]],
+    ["shelter", ["Перевірено – ГО чи фонд", "Перевірено – ФОП"]],
+  ] as const)(
+    "%s: every approval is inert while the email is unconfirmed",
+    async (kind, labels) => {
+      const { client, fns } = fakeClient();
+      decision(client, { emailStatus: "unconfirmed", organisationKind: kind });
+      const buttons = [
+        screen.getByRole("button", { name: "Схвалити" }),
+        ...labels.map((name) => screen.getByRole("button", { name })),
+      ];
+      for (const button of buttons) {
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        // The row's «Email не підтверджено» line says why.
+        expect(button.getAttribute("aria-describedby")).toBe(`${SHELTER}-email`);
+        await press(button);
+      }
+      await wait(UNDO_WINDOW_MS);
+      expect(screen.queryByText("Схвалено")).toBeNull();
+      expect(screen.queryByText("Схвалено й підтверджено")).toBeNull();
+      expect(fns.accept).not.toHaveBeenCalled();
+      expect(fns.verify).not.toHaveBeenCalled();
+      expect(beacon).not.toHaveBeenCalled();
+    },
+  );
 });
 
-describe("ApplicationDecision: «Схвалити й підтвердити»", () => {
+/** The one-click verify (owner, 2026-12-23): which buttons a row offers, by «Хто ви». */
+describe("ApplicationDecision: «Перевірено – …»", () => {
   withWindow();
-  const openForm = () => press(screen.getByRole("button", { name: "Схвалити й підтвердити" }));
-  const submitButton = () => {
-    const buttons = screen.getAllByRole("button", { name: "Схвалити й підтвердити" });
-    return buttons[buttons.length - 1] as HTMLElement;
-  };
-
-  it("opens below the row, prefilled from «Хто ви» and the name, the ЄДРПОУ empty, submit last", async () => {
-    const { client } = fakeClient();
-    decision(client, { organisationKind: "public_organisation", name: "Лапа допомоги" });
-    await openForm();
-    expect(
-      (screen.getByRole("radio", { name: "Громадська організація чи фонд" }) as HTMLInputElement)
-        .checked,
-    ).toBe(true);
-    expect(
-      (screen.getByRole("textbox", { name: "Юридична особа" }) as HTMLInputElement).value,
-    ).toBe("Лапа допомоги");
-    expect((screen.getByRole("textbox", { name: "Код ЄДРПОУ" }) as HTMLInputElement).value).toBe(
-      "",
-    );
-    expect(screen.getByText("Код ЄДРПОУ – 8 цифр.")).toBeTruthy();
-    expect(screen.getByText("Бровари")).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Дата реєстрації" })).toBeTruthy();
-    // The submit is the form's last control, so on a phone nothing needs scrolling back up to.
-    const form = submitButton().closest("form") as HTMLFormElement;
-    const controls = form.querySelectorAll("input, button, a");
-    expect(controls.item(controls.length - 1)).toBe(submitButton());
-  });
+  const verifyButtons = () =>
+    screen.getAllByRole("button").filter((button) => button.textContent?.startsWith("Перевірено"));
 
   it.each([
-    ["shelter", null],
-    [null, null],
-    ["volunteer_initiative", "unregistered_initiative"],
-    ["individual_volunteer", "unregistered_initiative"],
-    ["charity_fund", "registered_ngo"],
-    ["public_organisation", "registered_ngo"],
-  ] as const)("«Хто ви» %s starts the legal form at %s", async (kind, expected) => {
-    expect(legalKindOfOrganisation(kind)).toBe(expected);
-    const { client } = fakeClient();
-    decision(client, { organisationKind: kind });
-    await openForm();
-    const checked = screen
-      .getAllByRole("radio")
-      .filter((radio) => (radio as HTMLInputElement).checked)
-      .map((radio) => radio.getAttribute("value"));
-    expect(checked).toEqual(expected === null ? [] : [expected]);
+    ["charity_fund", [["Перевірено – підтвердити", "registered_ngo"]]],
+    ["public_organisation", [["Перевірено – підтвердити", "registered_ngo"]]],
+    ["volunteer_initiative", [["Перевірено – підтвердити", "unregistered_initiative"]]],
+    ["individual_volunteer", [["Перевірено – підтвердити", "unregistered_initiative"]]],
+    [
+      "shelter",
+      [
+        ["Перевірено – ГО чи фонд", "registered_ngo"],
+        ["Перевірено – ФОП", "sole_proprietor"],
+      ],
+    ],
+    [
+      null,
+      [
+        ["Перевірено – ГО чи фонд", "registered_ngo"],
+        ["Перевірено – ФОП", "sole_proprietor"],
+      ],
+    ],
+  ] as const)("«Хто ви» %s offers %j, each sending its form", async (kind, offered) => {
+    for (const [label, legalForm] of offered) {
+      const { client, fns } = fakeClient();
+      fns.verify.mockResolvedValue({ kind: "decided", status: "verified" });
+      const { unmount } = decision(client, { organisationKind: kind });
+      expect(verifyButtons().map((button) => button.textContent)).toEqual(
+        offered.map(([name]) => name),
+      );
+      // No choice control and no inert button: the click is the choice.
+      expect(screen.queryByRole("radio")).toBeNull();
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      for (const button of verifyButtons()) expect(button.getAttribute("aria-disabled")).toBeNull();
+      await press(screen.getByRole("button", { name: label }));
+      await wait(UNDO_WINDOW_MS);
+      await settle();
+      expect(fns.verify).toHaveBeenCalledTimes(1);
+      expect(fns.verify).toHaveBeenCalledWith({
+        shelterId: SHELTER,
+        expectedVersion: 3,
+        idempotencyKey: KEY,
+        legalForm,
+      });
+      unmount();
+    }
   });
 
-  it("an initiative gets the note and the card link, and no form to send", async () => {
-    const { client } = fakeClient();
-    decision(client, { organisationKind: "volunteer_initiative" });
-    await openForm();
+  it("verifyButtonsOf reads every kind: one form, or ГО/фонд and ФОП", () => {
     expect(
-      screen.getByText(
-        "Ініціативі потрібна рекомендація або документи постійної роботи – перевірте в картці.",
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Відкрити картку" }).getAttribute("href")).toContain(
-      SHELTER,
-    );
-    expect(screen.queryByRole("textbox", { name: "Код ЄДРПОУ" })).toBeNull();
-    expect(screen.getAllByRole("button", { name: "Схвалити й підтвердити" })).toHaveLength(1);
+      (
+        [
+          "charity_fund",
+          "public_organisation",
+          "volunteer_initiative",
+          "individual_volunteer",
+          "shelter",
+          null,
+        ] as const
+      ).map((kind) => verifyButtonsOf(kind)),
+    ).toEqual([
+      { kind: "one", legalForm: "registered_ngo" },
+      { kind: "one", legalForm: "registered_ngo" },
+      { kind: "one", legalForm: "unregistered_initiative" },
+      { kind: "one", legalForm: "unregistered_initiative" },
+      { kind: "ngo_or_fop" },
+      { kind: "ngo_or_fop" },
+    ]);
   });
 
-  it("the submit stays inert until the open sources are ticked; then it waits, and sends once", async () => {
+  it("waits 10 s behind its toast, sends once, says so and re-reads", async () => {
     const { client, fns } = fakeClient();
     fns.verify.mockResolvedValue({ kind: "decided", status: "verified" });
-    decision(client, { organisationKind: null });
-    await openForm();
-    await press(screen.getByRole("radio", { name: "ФОП" }));
-    expect(screen.queryByRole("group", { name: "Дата реєстрації" })).toBeNull();
-    type("Юридична особа", "ФОП Коваль О. І.");
-    type("Код ЄДРПОУ", "12345678");
-    type("Вулиця, будинок", "вул. Липова, 3");
-    expect(submitButton().getAttribute("aria-disabled")).toBe("true");
-    await press(submitButton());
-    expect(screen.queryByText("Схвалено й підтверджено")).toBeNull();
-    expect(screen.getByRole("link", { name: LINK })).toBeTruthy();
-    await press(screen.getByRole("checkbox", { name: "Відкриті джерела перевірено" }));
-    expect(submitButton().getAttribute("aria-disabled")).toBeNull();
-    await press(submitButton());
+    decision(client, { organisationKind: "volunteer_initiative" });
+    await press(screen.getByRole("button", { name: "Перевірено – підтвердити" }));
     expect(screen.getByText("Схвалено й підтверджено")).toBeTruthy();
+    await wait(UNDO_WINDOW_MS - 1);
     expect(fns.verify).not.toHaveBeenCalled();
+    await wait(1);
+    await settle();
+    expect(fns.verify).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Заявку схвалено")).toBeTruthy();
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("«Скасувати» sends nothing, ever: not after the window, not when the tab closes", async () => {
+    const { client, fns } = fakeClient();
+    decision(client, { organisationKind: null });
+    await press(screen.getByRole("button", { name: "Перевірено – ФОП" }));
+    await press(toastUndo());
+    await wait(UNDO_WINDOW_MS);
+    window.dispatchEvent(new Event("pagehide"));
+    await settle();
+    expect(fns.verify).not.toHaveBeenCalled();
+    expect(beacon).not.toHaveBeenCalled();
+    // The buttons work again, the other one included.
+    for (const button of verifyButtons()) expect(button.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("while one waits, the others start nothing more", async () => {
+    const { client, fns } = fakeClient();
+    decision(client, { organisationKind: "shelter" });
+    await press(screen.getByRole("button", { name: "Перевірено – ГО чи фонд" }));
+    for (const button of verifyButtons()) expect(button.getAttribute("aria-disabled")).toBe("true");
+    await press(screen.getByRole("button", { name: "Перевірено – ФОП" }));
     await wait(UNDO_WINDOW_MS);
     await settle();
     expect(fns.verify).toHaveBeenCalledTimes(1);
-    expect(fns.verify).toHaveBeenCalledWith({
-      shelterId: SHELTER,
-      expectedVersion: 3,
-      idempotencyKey: KEY,
-      legalEntity: { kind: "sole_proprietor", legalName: "ФОП Коваль О. І.", edrpou: "12345678" },
-      street: "вул. Липова, 3",
-      openSourcesChecked: true,
-    });
-    expect(screen.getByText("Заявку схвалено")).toBeTruthy();
+    expect(fns.verify.mock.calls[0]?.[0]).toMatchObject({ legalForm: "registered_ngo" });
   });
 
-  it("a missing street or ЄДРПОУ is said on its field, and nothing starts", async () => {
+  it("a tab closing in the window sends it by beacon, once, with the same key", async () => {
     const { client, fns } = fakeClient();
-    decision(client, { organisationKind: null });
-    await openForm();
-    await press(screen.getByRole("radio", { name: "ФОП" }));
-    await press(screen.getByRole("checkbox", { name: "Відкриті джерела перевірено" }));
-    await press(submitButton());
-    expect(screen.getAllByText("Це поле потрібне.")).toHaveLength(2);
-    expect(screen.queryByText("Схвалено й підтверджено")).toBeNull();
-    await wait(UNDO_WINDOW_MS);
-    expect(fns.verify).not.toHaveBeenCalled();
-  });
-
-  it("an application with no link can't be ticked, so the submit stays inert", async () => {
-    const { client } = fakeClient();
-    decision(client, { link: null });
-    await openForm();
-    const tick = screen.getByRole("checkbox", { name: "Відкриті джерела перевірено" });
-    expect((tick as HTMLInputElement).disabled).toBe(true);
-    expect(submitButton().getAttribute("aria-disabled")).toBe("true");
-  });
-
-  it("a tab closing in the window sends the whole form by beacon, once", async () => {
-    const { client, fns } = fakeClient();
-    decision(client, { organisationKind: null });
-    await openForm();
-    await press(screen.getByRole("radio", { name: "ФОП" }));
-    type("Код ЄДРПОУ", "12345678");
-    type("Вулиця, будинок", "вул. Липова, 3");
-    await press(screen.getByRole("checkbox", { name: "Відкриті джерела перевірено" }));
-    await press(submitButton());
+    decision(client, { organisationKind: "individual_volunteer" });
+    await press(screen.getByRole("button", { name: "Перевірено – підтвердити" }));
     window.dispatchEvent(new Event("pagehide"));
     window.dispatchEvent(new Event("pagehide"));
     await wait(UNDO_WINDOW_MS);
@@ -614,11 +609,69 @@ describe("ApplicationDecision: «Схвалити й підтвердити»", 
       shelterId: SHELTER,
       expectedVersion: 3,
       idempotencyKey: KEY,
-      legalEntity: { kind: "sole_proprietor", legalName: "Лапа", edrpou: "12345678" },
-      street: "вул. Липова, 3",
-      openSourcesChecked: true,
+      legalForm: "unregistered_initiative",
     });
     expect(fns.verify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["charity_fund", ["Перевірено – підтвердити"]],
+    [null, ["Перевірено – ГО чи фонд", "Перевірено – ФОП"]],
+  ] as const)(
+    "%s with no link: every verify button is inert, says why and links the card",
+    async (kind, labels) => {
+      const { client, fns } = fakeClient();
+      decision(client, { organisationKind: kind, hasLink: false });
+      const hint = screen.getByText(
+        "У заявці немає посилання на сторінку притулку – перевірте в картці.",
+      );
+      expect(screen.getByRole("link", { name: "Відкрити картку" }).getAttribute("href")).toContain(
+        SHELTER,
+      );
+      for (const name of labels) {
+        const button = screen.getByRole("button", { name });
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        expect(button.getAttribute("aria-describedby")).toBe(hint.id);
+        await press(button);
+      }
+      // «Схвалити» alone needs no link: it stays offered.
+      expect(
+        screen.getByRole("button", { name: "Схвалити" }).getAttribute("aria-disabled"),
+      ).toBeNull();
+      await wait(UNDO_WINDOW_MS);
+      expect(screen.queryByText("Схвалено й підтверджено")).toBeNull();
+      expect(fns.verify).not.toHaveBeenCalled();
+      expect(beacon).not.toHaveBeenCalled();
+    },
+  );
+
+  it("no link and the email unconfirmed: the button names both reasons", () => {
+    const { client } = fakeClient();
+    decision(client, { hasLink: false, emailStatus: "unconfirmed" });
+    expect(
+      screen
+        .getByRole("button", { name: "Перевірено – підтвердити" })
+        .getAttribute("aria-describedby"),
+    ).toBe(`${SHELTER}-email ${SHELTER}-no-link`);
+  });
+
+  it("with a link: no hint, the buttons are live", () => {
+    const { client } = fakeClient();
+    decision(client);
+    expect(
+      screen.queryByText("У заявці немає посилання на сторінку притулку – перевірте в картці."),
+    ).toBeNull();
+  });
+
+  it("a refusal after the window is said in the row", async () => {
+    const { client, fns } = fakeClient();
+    fns.verify.mockRejectedValue(apiError("EVIDENCE_INSUFFICIENT"));
+    decision(client);
+    await press(screen.getByRole("button", { name: "Перевірено – підтвердити" }));
+    await wait(UNDO_WINDOW_MS);
+    await settle();
+    expect(screen.getByRole("alert").textContent).not.toBe("");
+    expect(screen.getByRole("button", { name: "Перевірено – підтвердити" })).toBeTruthy();
   });
 });
 
@@ -667,13 +720,20 @@ describe("reasonOf", () => {
   });
 });
 
-function donation(client: ApplicationsClient) {
+function donation(
+  client: ApplicationsClient,
+  holder: ComponentProps<typeof DonationQueueDecision>["holder"] = {
+    kind: "registered_ngo",
+    name: "ГО «Лапа»",
+  },
+) {
   return render(
     <ToastProvider dismissLabel="Закрити">
       <DonationQueueDecision
         shelterId={SHELTER}
         version={4}
         proposedUrl="https://send.monobank.ua/jar/abc"
+        holder={holder}
         client={client}
       />
     </ToastProvider>,
@@ -728,5 +788,48 @@ describe("DonationQueueDecision", () => {
       await screen.findByText("Пропозиція змінилася, поки сторінка була відкрита. Тут – поточна."),
     ).toBeTruthy();
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "a registered form with no legal name",
+      { kind: "registered_ngo", name: null },
+      "Спершу запишіть юридичну назву в картці притулку.",
+    ],
+    [
+      "an initiative with no contact person",
+      { kind: "unregistered_initiative", name: null },
+      "Спершу запишіть контактну особу в картці притулку.",
+    ],
+    ["no form at all", null, "Спершу запишіть юридичну назву в картці притулку."],
+  ] as const)(
+    "%s: «Схвалити» is inert, says why and links the card",
+    async (_label, holder, hint) => {
+      const { client, fns } = fakeClient();
+      donation(client, holder);
+      const approve = screen.getByRole("button", { name: "Схвалити" });
+      expect(approve.getAttribute("aria-disabled")).toBe("true");
+      expect(approve.getAttribute("aria-describedby")).toBe(screen.getByText(hint).id);
+      expect(screen.getByRole("link", { name: "Відкрити картку" }).getAttribute("href")).toContain(
+        SHELTER,
+      );
+      await press(approve);
+      await wait(UNDO_WINDOW_MS);
+      expect(screen.queryByText("Посилання схвалено")).toBeNull();
+      expect(fns.approve).not.toHaveBeenCalled();
+      expect(beacon).not.toHaveBeenCalled();
+    },
+  );
+
+  it("a server LEGAL_NAME_MISSING (the name cleared meanwhile) is said with the same text", async () => {
+    const { client, fns } = fakeClient();
+    fns.approve.mockRejectedValue(apiError("LEGAL_NAME_MISSING"));
+    donation(client, { kind: "unregistered_initiative", name: "Олена" });
+    await press(screen.getByRole("button", { name: "Схвалити" }));
+    await wait(UNDO_WINDOW_MS);
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Спершу запишіть контактну особу в картці притулку.",
+    );
   });
 });

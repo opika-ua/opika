@@ -148,6 +148,64 @@ describe("donation decision", () => {
     });
   });
 
+  // Owner, 2026-12-23: no approval without the name the holder check compares the account with.
+  describe("a holder name not yet recorded", () => {
+    it.each([
+      [
+        "a registered form without its legal name",
+        { kind: "registered_ngo", legalName: null, edrpou: null, registeredAt: null },
+        "Спершу запишіть юридичну назву в картці притулку.",
+      ],
+      [
+        "a ФОП without its legal name",
+        { kind: "sole_proprietor", legalName: null, edrpou: null },
+        "Спершу запишіть юридичну назву в картці притулку.",
+      ],
+      [
+        "an initiative without its contact person",
+        { kind: "unregistered_initiative", contactPersonName: null },
+        "Спершу запишіть контактну особу в картці притулку.",
+      ],
+    ] as const)(
+      "%s: «Схвалити» is inert and says why; reject still works",
+      async (_label, legalEntity, hint) => {
+        const approve = vi.fn(async () => approvedView);
+        renderWithActions(<DonationDecision />, {
+          view: { ...withProposal, legalEntity },
+          client: { donation: { approve } },
+        });
+        const button = screen.getByRole("button", { name: "Схвалити" });
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        expect(button.getAttribute("aria-describedby")).toBe(screen.getByText(hint).id);
+        await userEvent.click(button);
+        expect(approve).not.toHaveBeenCalled();
+        expect(
+          screen.getByRole("button", { name: "Відхилити" }).getAttribute("aria-disabled"),
+        ).toBeNull();
+      },
+    );
+
+    it("the server's LEGAL_NAME_MISSING is said with the same text, by form", async () => {
+      renderWithActions(<DonationDecision />, {
+        view: {
+          ...withProposal,
+          legalEntity: { kind: "unregistered_initiative", contactPersonName: "Олена" },
+        },
+        client: {
+          donation: {
+            approve: vi.fn(async () => {
+              throw apiError("LEGAL_NAME_MISSING");
+            }),
+          },
+        },
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Схвалити" }));
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Спершу запишіть контактну особу в картці притулку.",
+      );
+    });
+  });
+
   it("approve sends the version read, then says so", async () => {
     const approve = vi.fn(async () => approvedView);
     const { reread } = renderWithActions(<DonationDecision />, {

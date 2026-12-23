@@ -69,6 +69,28 @@ type Stage = "application" | "accepted" | "operator";
 
 const MOD = "11111111-1111-4111-8111-111111111111" as ModeratorId;
 
+/** The three statuses that come from approval, each as stored. */
+const VERIFIED_FACTS = { verifiedAt: NOW, verifiedBy: MOD };
+const VERIFIED_AS: Record<"verified" | "paused" | "suspended", ShelterVerification> = {
+  verified: { status: "verified", ...VERIFIED_FACTS, evidence: EVIDENCE },
+  paused: {
+    status: "paused",
+    ...VERIFIED_FACTS,
+    pausedAt: NOW,
+    pausedBy: { kind: "shelter_admin", shelterAdminId: ADMIN },
+    reason: { code: "relocation", note: null },
+    evidence: EVIDENCE,
+  },
+  suspended: {
+    status: "suspended",
+    suspendedAt: NOW,
+    suspendedBy: MOD,
+    reason: { code: "unresponsive", note: null },
+    priorState: { status: "verified", ...VERIFIED_FACTS },
+    evidence: EVIDENCE,
+  },
+};
+
 /**
  * A shelter in the test's city: an application, an accepted one (moved to pending by the
  * operator's `accept_application`, as the queue does), or one the operator created.
@@ -476,6 +498,40 @@ describe("shelter.profile.updateIdentity (§4, D4)", () => {
       expect(result.status).toBe(200);
       expect((await shelterRepo(db).findById(shelter.id))?.publicLocation.cityId).toBe(otherCityId);
     });
+
+    it.each(["verified", "paused", "suspended"] as const)(
+      "%s with no premises on file: the city is locked by status, CITY_LOCKED, nothing written",
+      async (status) => {
+        // As the one-click verify leaves a shelter (owner, 2026-12-23): the form alone, no premises.
+        const shelter = makeShelter({
+          verification: VERIFIED_AS[status],
+          legalEntity: {
+            kind: "registered_ngo",
+            legalName: null,
+            edrpou: null,
+            registeredAt: null,
+          },
+          premises: { kind: "not_recorded" },
+          publicLocation: { precision: "city", cityId, district: null },
+        } as never);
+        await shelterRepo(db).insert(shelter);
+        const before = await kabinetShelterRepo(db).historyOf(shelter.id);
+        const result = await call<{ code?: string }>(shelter, "shelter.profile.updateIdentity", {
+          cityId: otherCityId,
+          expectedVersion: shelter.version,
+        });
+        expect(result.status).toBe(409);
+        expect(result.body.code).toBe("CITY_LOCKED");
+        expect(await shelterRepo(db).findById(shelter.id)).toEqual(shelter);
+        expect(await kabinetShelterRepo(db).historyOf(shelter.id)).toEqual(before);
+        // A rename alone still lands.
+        const renamed = await call(shelter, "shelter.profile.updateIdentity", {
+          displayName: "Хвостики",
+          expectedVersion: shelter.version,
+        });
+        expect(renamed.status).toBe(200);
+      },
+    );
 
     it("sending the city it already has is no change, not a refusal", async () => {
       const shelter = await shelterAt("accepted", "verified");

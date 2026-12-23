@@ -1,0 +1,2 @@
+ALTER TABLE "shelters" DROP CONSTRAINT "shelters_verified_has_verified_data";--> statement-breakpoint
+ALTER TABLE "shelters" ADD CONSTRAINT "shelters_verified_has_verified_data" CHECK ("shelters"."verification_status" IN ('application', 'pending', 'under_review', 'rejected') OR "shelters"."legal_entity" IS NOT NULL);

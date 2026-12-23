@@ -118,17 +118,14 @@ export const uk = {
       "Поки перевірка триває, я можу дозволити показ карток до 60 днів – з позначкою «на перевірці». " +
       "Позначку «перевірений» притулок отримує лише після повної перевірки.",
     /**
-     * §6b - the owner's R5 text (2026-11-19), for unregistered initiatives only: the reference is (a′)'s,
-     * which registered forms don't need (`verification-claim.test.ts`); the call is the fallback.
-     * The ongoing-work sentences are his 2026-11-24 row 9: the reference's alternative.
+     * §6b - the owner's text, verbatim (2026-12-23): an initiative is verified on the operator's
+     * open-sources check like any form; a reference or a call only when that falls short, matching
+     * DEFAULT_VERIFICATION_POLICY (`verification-claim.test.ts`).
      */
     verificationOpenToVolunteers:
-      "Незареєстровані ініціативи я теж перевіряю дистанційно. Я дивлюся відкриті джерела і прошу одну рекомендацію " +
-      "від когось іншого, ніж ви – сусідній притулок, ветклініка, з якою ви працюєте, будь-хто, хто може підтвердити, що ви " +
-      "існуєте і робите те, що кажете. Ваш другий номер телефону – не рекомендація. " +
-      "Замість рекомендації підійдуть документи вашої постійної роботи – наприклад, чеки ветклініки щонайменше " +
-      "за два різні місяці. На сайті я їх не зберігаю. " +
-      "Якщо відкритих джерел замало, домовимося про коротку розмову.",
+      "Незареєстровані ініціативи я теж перевіряю вручну і дистанційно: дивлюся ваші сторінки, як давно й " +
+      "регулярно ви показуєте тварин і що про вас пишуть інші. Якщо цього замало, я напишу вам і попрошу " +
+      "рекомендацію – від сусіднього притулку чи ветклініки, з якою ви працюєте, – або коротку розмову.",
     /**
      * §7 - practical, answerable in ten seconds. Not a form. Commitment 6.
      * Owner-approved 2026-11-19 (R2): what registration needs, the donation
@@ -451,15 +448,18 @@ export const uk = {
       accept: "Схвалити",
       reject: "Відхилити",
       /**
-       * «Схвалити й підтвердити» in the queue row, owner-approved 2026-12-22, verbatim. The form
-       * reuses S2's labels; an initiative gets the note and the card link instead of the form.
+       * The queue row's one-click verify (owner-approved 2026-12-23, verbatim): one button for a
+       * fund, a public organisation or either kind of volunteer, two for «Притулок» or none chosen.
+       * `openSourcesChecked` is the check's own note; `openCard` sits by a donation link that waits
+       * for a name.
        */
       verify: {
-        open: "Схвалити й підтвердити",
-        submit: "Схвалити й підтвердити",
+        confirm: "Перевірено – підтвердити",
+        asNgo: "Перевірено – ГО чи фонд",
+        asFop: "Перевірено – ФОП",
         openSourcesChecked: "Відкриті джерела перевірено",
-        initiativeNote:
-          "Ініціативі потрібна рекомендація або документи постійної роботи – перевірте в картці.",
+        /** Beside inert verify buttons when the application has no link (owner, 2026-12-23). */
+        noLink: "У заявці немає посилання на сторінку притулку – перевірте в картці.",
         openCard: "Відкрити картку",
       },
       /** The deferred send's toasts and its inline failure (owner, 2026-12-22, verbatim). */
@@ -860,10 +860,11 @@ export const uk = {
     profileEdit: {
       /** The shelter's name and city (§4). `{email}` is the operator's address (owner, 2026-11-18). */
       identity: {
-        cityLocked: "Ваша адреса вже перевірена, тому місто змінюю я. Напишіть мені на {email}.",
-        /** The same refusal for an initiative in foster homes, which has no address (owner-approved, 2026-11-24). */
-        cityLockedFosterHomes:
-          "Місто вже перевірене, тому змінюю його я. Напишіть мені на {email}.",
+        /**
+         * The city lock, by status since 2026-12-23 (owner-approved, verbatim), followed by the
+         * operator's contact link; it replaces the address and foster-homes sentences.
+         */
+        cityLocked: "Місто підтверджено під час перевірки. Щоб змінити його, напишіть мені.",
       },
       saveBar: {
         unsaved: "Є незбережені зміни",
@@ -1980,6 +1981,10 @@ export const uk = {
         approveHint: "Перевірте, що власник рахунку збігається з організацією",
         /** The same hint for an unregistered initiative, which has no organisation (owner, 2026-11-11). */
         approveHintInitiative: "Перевірте, що власник рахунку – контактна особа ініціативи",
+        /** «Схвалити» waits for a recorded legal name, here and in the queue (owner-approved, 2026-12-23). */
+        legalNameMissing: "Спершу запишіть юридичну назву в картці притулку.",
+        /** The same for an initiative, whose holder is its contact person (owner-approved, 2026-12-23). */
+        contactPersonMissing: "Спершу запишіть контактну особу в картці притулку.",
         reject: "Відхилити",
         approved: "Посилання схвалено.",
         rejected: "Посилання відхилено.",

@@ -246,7 +246,8 @@ const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
 
   profileTabs: 5,
 
-  profileEdit: 97,
+  // -1: one status city-lock sentence replaced the address and foster-homes ones (2026-12-23).
+  profileEdit: 96,
 
   listingStatus: 5,
 
@@ -276,7 +277,8 @@ const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
   // +13: open sources (2026-11-19).
   // +13: «Видалити притулок» (2026-11-20).
   // +3: «Хто ви», the read-only label and two history lines (2026-12-22).
-  operator: 335,
+  // +2: a donation link waits for a legal name or a contact person (2026-12-23).
+  operator: 337,
 
   verificationDecision: 8,
 
@@ -287,7 +289,8 @@ const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
 
   location: 4,
 
-  applications: 29,
+  // +1: the verify buttons' no-link hint (2026-12-23).
+  applications: 30,
 };
 
 /**

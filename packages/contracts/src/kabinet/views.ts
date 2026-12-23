@@ -10,6 +10,7 @@ import {
   EmailStatusSchema,
   FreshnessSchema,
   FunnelEventKindSchema,
+  LEGAL_ENTITY_KINDS,
   LISTING_KINDS,
   ListedAnimalSchema,
   MAX_ANIMAL_PHOTOS,
@@ -25,7 +26,6 @@ import {
   ShelterFacingVerificationSchema,
   ShelterHistoryEntrySchema,
   ShelterIdSchema,
-  type ShelterLegalEntity,
   ShelterSchema,
   VerificationStatusSchema,
 } from "@opika/domain";
@@ -499,12 +499,6 @@ export const ListedUnverifiedItemViewSchema = z.object({
 });
 export type ListedUnverifiedItemView = z.infer<typeof ListedUnverifiedItemViewSchema>;
 
-const LEGAL_ENTITY_KINDS = [
-  "registered_ngo",
-  "sole_proprietor",
-  "unregistered_initiative",
-] as const satisfies readonly ShelterLegalEntity["kind"][];
-
 /** A proposed donation link waiting in the same block; decided with `registry.donation.*`. */
 export const PendingDonationItemViewSchema = z.object({
   shelterId: ShelterIdSchema,
@@ -513,9 +507,12 @@ export const PendingDonationItemViewSchema = z.object({
   proposedUrl: z.url(),
   /**
    * The holder check S4 shows beside «Схвалити» (D3): who the account should belong to, and only
-   * that (the legal or contact person's name). Null until recorded.
+   * that (the legal or contact person's name). Null until a form is recorded; `name` null while the
+   * form has no such name on file, and approval is refused then (`LEGAL_NAME_MISSING`).
    */
-  legalEntity: z.object({ kind: z.enum(LEGAL_ENTITY_KINDS), name: z.string().min(1) }).nullable(),
+  legalEntity: z
+    .object({ kind: z.enum(LEGAL_ENTITY_KINDS), name: z.string().min(1).nullable() })
+    .nullable(),
 });
 export type PendingDonationItemView = z.infer<typeof PendingDonationItemViewSchema>;
 

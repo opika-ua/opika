@@ -252,8 +252,8 @@ describe("allowEarlyListing", () => {
     expect(verdict([QUALIFYING[name] as EvidenceItem])).toBe("ok");
   });
 
-  it("leaves approval as it was: one call, reference or registry-less check is short for every form", () => {
-    for (const item of [VISIT, REFERENCE, OPEN_SOURCES, ONGOING_WORK]) {
+  it("leaves approval as it was: one call, reference or record is short for every form", () => {
+    for (const item of [VISIT, REFERENCE, ONGOING_WORK]) {
       expect(verdict([item])).toBe("ok");
       for (const entity of FORMS) {
         const approval = evidenceGaps(
@@ -263,6 +263,18 @@ describe("allowEarlyListing", () => {
         );
         expect(approval.length, `${entity.kind} ${item.kind}`).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it("an open-sources check alone approves every form (owner, 2026-12-23)", () => {
+    expect(verdict([OPEN_SOURCES])).toBe("ok");
+    for (const entity of FORMS) {
+      const approval = evidenceGaps(
+        entity,
+        { items: [OPEN_SOURCES], submittedAt: AT },
+        DEFAULT_VERIFICATION_POLICY,
+      );
+      expect(approval, entity.kind).toEqual([]);
     }
   });
 

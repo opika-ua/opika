@@ -651,10 +651,8 @@ describe("the minimal shelter: created without legal data or address", () => {
 
     const version = (await reload(id)).version;
     expect((await update(id, version, { field: "legal_entity", next: LEGAL })).status).toBe(200);
-    expect((await approve()).body).toMatchObject({
-      code: "VERIFIED_DATA_MISSING",
-      data: { missing: ["exact_address"] },
-    });
+    // No address is asked for since 2026-12-23 (owner): the evidence gaps come straight after.
+    expect((await approve()).body).toMatchObject({ code: "EVIDENCE_INSUFFICIENT" });
 
     const added = await update(id, version + 1, {
       field: "premises",
@@ -668,7 +666,12 @@ describe("the minimal shelter: created without legal data or address", () => {
       code: "EVIDENCE_INSUFFICIENT",
       data: {
         gaps: [
-          { rule: "registry_entry", minimum: 1, provided: 0 },
+          {
+            rule: "any_of",
+            kinds: ["open_sources_review", "edrpou_registration"],
+            minimum: 1,
+            provided: 0,
+          },
           { rule: "any_of", kinds: ["site_visit", "open_sources_review"], minimum: 1, provided: 0 },
         ],
       },
@@ -676,8 +679,8 @@ describe("the minimal shelter: created without legal data or address", () => {
     expect((await reload(id)).verification.status).toBe("under_review");
   });
 
-  /** Owner, 2026-11-19: open sources stand in for the call, never for the legal entity (0024). */
-  it("approves a registered NGO on open sources alone, but only once the legal entity and address are in", async () => {
+  /** Open sources stand in for the call (2026-11-19), and need no address (2026-12-23); never for the form. */
+  it("approves a registered NGO on open sources alone once the legal entity is in, with no address", async () => {
     const { id } = await created();
     const evidence = await call("registry.verification.addEvidence", {
       shelterId: id,
@@ -696,16 +699,10 @@ describe("the minimal shelter: created without legal data or address", () => {
     });
     const version = (await reload(id)).version;
     expect((await update(id, version, { field: "legal_entity", next: LEGAL })).status).toBe(200);
-    expect((await approve()).body).toMatchObject({
-      code: "VERIFIED_DATA_MISSING",
-      data: { missing: ["exact_address"] },
-    });
-    await update(id, version + 1, {
-      field: "premises",
-      next: { kind: "address", address: { ...ADDRESS, cityId } },
-    });
     expect((await approve()).status).toBe(200);
-    expect((await reload(id)).verification.status).toBe("verified");
+    const stored = await reload(id);
+    expect(stored.verification.status).toBe("verified");
+    expect(stored.premises).toEqual({ kind: "not_recorded" });
   });
 
   it("records an added legal entity with a null previous, and premises over not recorded", async () => {
@@ -763,12 +760,10 @@ describe("the minimal shelter: created without legal data or address", () => {
     const approve = (id: string) =>
       call<{ code: string; data: unknown }>("registry.verification.approve", { shelterId: id });
 
-    it("is blocked with premises while they are not recorded", async () => {
-      const { id } = await underReview([OPEN_SOURCES_ONLY, REFERENCE]);
-      expect((await approve(id)).body).toMatchObject({
-        code: "VERIFIED_DATA_MISSING",
-        data: { missing: ["premises"] },
-      });
+    it("is approved with no premises recorded since 2026-12-23 (owner)", async () => {
+      const { id } = await underReview([OPEN_SOURCES_ONLY]);
+      expect((await approve(id)).status).toBe(200);
+      expect((await reload(id)).premises).toEqual({ kind: "not_recorded" });
     });
 
     it("in foster homes on (a′), open sources and a reference: approved, located by the city alone", async () => {
@@ -786,8 +781,8 @@ describe("the minimal shelter: created without legal data or address", () => {
       expect(stored.premises).toEqual({ kind: "foster_homes" });
     });
 
-    it("in foster homes without a reference or an ongoing-work record: blocked on the evidence", async () => {
-      const { id, version } = await underReview([OPEN_SOURCES_ONLY]);
+    it("in foster homes on a reference alone, with no call or open sources: blocked on the evidence", async () => {
+      const { id, version } = await underReview([REFERENCE]);
       await update(id, version, { field: "premises", next: { kind: "foster_homes" } });
       expect((await approve(id)).body).toMatchObject({
         code: "EVIDENCE_INSUFFICIENT",
@@ -795,7 +790,7 @@ describe("the minimal shelter: created without legal data or address", () => {
           gaps: [
             {
               rule: "any_of",
-              kinds: ["reference_contact", "ongoing_work_record"],
+              kinds: ["site_visit", "open_sources_review"],
               minimum: 1,
               provided: 0,
             },
@@ -1443,7 +1438,12 @@ describe("registry.verification.*", () => {
     });
     expect(refused.status).toBe(422);
     expect(refused.body.data.gaps).toEqual([
-      { rule: "registry_entry", minimum: 1, provided: 0 },
+      {
+        rule: "any_of",
+        kinds: ["open_sources_review", "edrpou_registration"],
+        minimum: 1,
+        provided: 0,
+      },
       { rule: "any_of", kinds: ["site_visit", "open_sources_review"], minimum: 1, provided: 0 },
     ]);
     expect((await reload(s.id)).verification.status).toBe("under_review");

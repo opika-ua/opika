@@ -83,17 +83,26 @@ const OPEN_SOURCES_REGISTRY: EvidenceItem = {
   },
 } as EvidenceItem;
 
-const REGISTRY_ENTRY_GAP = { rule: "registry_entry", minimum: 1, provided: 0 } as const;
+/** A registered form's first line (owner, 2026-12-23): open sources, or the ЄДР registration. */
+const REGISTRATION_OR_OPEN_SOURCES_GAP = {
+  rule: "any_of",
+  kinds: ["open_sources_review", "edrpou_registration"],
+  minimum: 1,
+  provided: 0,
+} as const;
 const CALL_OR_OPEN_SOURCES_GAP = {
   rule: "any_of",
   kinds: ["site_visit", "open_sources_review"],
   minimum: 1,
   provided: 0,
 } as const;
-/** (a′) as amended (owner, 2026-11-24): a reference or documented ongoing work. */
-const NO_REFERENCE_OR_RECORD = {
+/**
+ * An initiative's second line (owner, 2026-12-23): open sources, or (with a call) a reference or
+ * documented ongoing work.
+ */
+const OPEN_SOURCES_REFERENCE_OR_RECORD_GAP = {
   rule: "any_of",
-  kinds: ["reference_contact", "ongoing_work_record"],
+  kinds: ["open_sources_review", "reference_contact", "ongoing_work_record"],
   minimum: 1,
   provided: 0,
 } as const;
@@ -123,37 +132,50 @@ const TABLE: ReadonlyArray<{
   {
     name: "nothing",
     items: [],
-    registered: [REGISTRY_ENTRY_GAP, CALL_OR_OPEN_SOURCES_GAP],
-    initiative: [CALL_OR_OPEN_SOURCES_GAP, NO_REFERENCE_OR_RECORD],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP, CALL_OR_OPEN_SOURCES_GAP],
+    initiative: [CALL_OR_OPEN_SOURCES_GAP, OPEN_SOURCES_REFERENCE_OR_RECORD_GAP],
+  },
+  {
+    // Owner's review, 2026-12-23: the applicant's own link is a lead, never evidence on its own.
+    name: "a self-registered application's public link alone",
+    items: [{ kind: "public_link", url: "https://www.instagram.com/lapa_help/" }],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP, CALL_OR_OPEN_SOURCES_GAP],
+    initiative: [CALL_OR_OPEN_SOURCES_GAP, OPEN_SOURCES_REFERENCE_OR_RECORD_GAP],
+  },
+  {
+    name: "a registration alone",
+    items: [EDRPOU_ITEM],
+    registered: [CALL_OR_OPEN_SOURCES_GAP],
+    initiative: [CALL_OR_OPEN_SOURCES_GAP, OPEN_SOURCES_REFERENCE_OR_RECORD_GAP],
   },
   {
     name: "registration and a video call",
     items: [EDRPOU_ITEM, VIDEO_CALL],
     registered: [],
-    initiative: [NO_REFERENCE_OR_RECORD],
+    initiative: [OPEN_SOURCES_REFERENCE_OR_RECORD_GAP],
   },
   {
     name: "open sources with the registry, alone",
     items: [OPEN_SOURCES_REGISTRY],
     registered: [],
-    initiative: [NO_REFERENCE_OR_RECORD],
+    initiative: [],
   },
   {
     name: "open sources without the registry, alone",
     items: [OPEN_SOURCES],
-    registered: [REGISTRY_ENTRY_GAP],
-    initiative: [NO_REFERENCE_OR_RECORD],
+    registered: [],
+    initiative: [],
   },
   {
     name: "registration and open sources without the registry",
     items: [EDRPOU_ITEM, OPEN_SOURCES],
     registered: [],
-    initiative: [NO_REFERENCE_OR_RECORD],
+    initiative: [],
   },
   {
     name: "open sources without the registry and a reference",
     items: [OPEN_SOURCES, reference("Ветклініка")],
-    registered: [REGISTRY_ENTRY_GAP],
+    registered: [],
     initiative: [],
   },
   {
@@ -165,8 +187,8 @@ const TABLE: ReadonlyArray<{
   {
     name: "two open-sources checks",
     items: [OPEN_SOURCES, { ...OPEN_SOURCES, checkedAt: new Date(2) } as EvidenceItem],
-    registered: [REGISTRY_ENTRY_GAP],
-    initiative: [NO_REFERENCE_OR_RECORD],
+    registered: [],
+    initiative: [],
   },
   {
     name: "registration, banking and a reference",
@@ -177,43 +199,49 @@ const TABLE: ReadonlyArray<{
   {
     name: "a video call alone",
     items: [VIDEO_CALL],
-    registered: [REGISTRY_ENTRY_GAP],
-    initiative: [NO_REFERENCE_OR_RECORD],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP],
+    initiative: [OPEN_SOURCES_REFERENCE_OR_RECORD_GAP],
   },
   {
     name: "a video call and a reference",
     items: [VIDEO_CALL, reference("Ветклініка")],
-    registered: [REGISTRY_ENTRY_GAP],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP],
     initiative: [],
   },
   {
     name: "open sources and an ongoing-work record",
     items: [OPEN_SOURCES, ONGOING_WORK],
-    registered: [REGISTRY_ENTRY_GAP],
+    registered: [],
     initiative: [],
   },
   {
     name: "a video call and an ongoing-work record",
     items: [VIDEO_CALL, ONGOING_WORK],
-    registered: [REGISTRY_ENTRY_GAP],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP],
     initiative: [],
   },
   {
     name: "an ongoing-work record alone",
     items: [ONGOING_WORK],
-    registered: [REGISTRY_ENTRY_GAP, CALL_OR_OPEN_SOURCES_GAP],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP, CALL_OR_OPEN_SOURCES_GAP],
     initiative: [CALL_OR_OPEN_SOURCES_GAP],
   },
   {
     name: "two ongoing-work records",
     items: [ONGOING_WORK, { ...ONGOING_WORK, notes: "Ще одна" } as EvidenceItem],
-    registered: [REGISTRY_ENTRY_GAP, CALL_OR_OPEN_SOURCES_GAP],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP, CALL_OR_OPEN_SOURCES_GAP],
+    initiative: [CALL_OR_OPEN_SOURCES_GAP],
+  },
+  {
+    name: "a reference alone",
+    items: [reference("Ветклініка")],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP, CALL_OR_OPEN_SOURCES_GAP],
     initiative: [CALL_OR_OPEN_SOURCES_GAP],
   },
   {
     name: "two references",
     items: [reference("Ветклініка"), reference("Сусідня організація")],
-    registered: [REGISTRY_ENTRY_GAP, CALL_OR_OPEN_SOURCES_GAP],
+    registered: [REGISTRATION_OR_OPEN_SOURCES_GAP, CALL_OR_OPEN_SOURCES_GAP],
     initiative: [CALL_OR_OPEN_SOURCES_GAP],
   },
 ];
@@ -255,26 +283,51 @@ describe("evidence requirements", () => {
     }
   });
 
-  it("counts only an open-sources check carrying the registry as a registry entry", () => {
+  it("lets one open-sources check, registry part or not, fill both registered lines", () => {
     for (const entity of [NGO, FOP]) {
-      expect(evidenceGaps(entity, evidence([OPEN_SOURCES]), DEFAULT_VERIFICATION_POLICY)).toEqual([
-        REGISTRY_ENTRY_GAP,
+      for (const check of [OPEN_SOURCES, OPEN_SOURCES_REGISTRY]) {
+        expect(evidenceGaps(entity, evidence([check]), DEFAULT_VERIFICATION_POLICY)).toEqual([]);
+      }
+    }
+  });
+
+  it("refuses a registered form a registration alone and a call alone", () => {
+    for (const entity of [NGO, FOP]) {
+      expect(evidenceGaps(entity, evidence([EDRPOU_ITEM]), DEFAULT_VERIFICATION_POLICY)).toEqual([
+        CALL_OR_OPEN_SOURCES_GAP,
+      ]);
+      expect(evidenceGaps(entity, evidence([VIDEO_CALL]), DEFAULT_VERIFICATION_POLICY)).toEqual([
+        REGISTRATION_OR_OPEN_SOURCES_GAP,
       ]);
     }
   });
 
-  it("lets an initiative's open sources replace the call, never the reference", () => {
-    const checks = evidence([OPEN_SOURCES, OPEN_SOURCES_REGISTRY]);
-    expect(evidenceGaps(INITIATIVE, checks, DEFAULT_VERIFICATION_POLICY)).toEqual([
-      NO_REFERENCE_OR_RECORD,
+  it("verifies an initiative on one open-sources check, with no reference (owner, 2026-12-23)", () => {
+    for (const check of [OPEN_SOURCES, OPEN_SOURCES_REGISTRY]) {
+      expect(evidenceGaps(INITIATIVE, evidence([check]), DEFAULT_VERIFICATION_POLICY)).toEqual([]);
+    }
+  });
+
+  it("keeps an initiative's older path: a call with a reference or a record, never a call alone", () => {
+    for (const second of [reference("Ветклініка"), ONGOING_WORK]) {
+      expect(
+        evidenceGaps(INITIATIVE, evidence([VIDEO_CALL, second]), DEFAULT_VERIFICATION_POLICY),
+      ).toEqual([]);
+      expect(evidenceGaps(INITIATIVE, evidence([second]), DEFAULT_VERIFICATION_POLICY)).toEqual([
+        CALL_OR_OPEN_SOURCES_GAP,
+      ]);
+    }
+    expect(evidenceGaps(INITIATIVE, evidence([VIDEO_CALL]), DEFAULT_VERIFICATION_POLICY)).toEqual([
+      OPEN_SOURCES_REFERENCE_OR_RECORD_GAP,
     ]);
-    expect(
-      meetsEvidenceRequirements(
-        INITIATIVE,
-        evidence([OPEN_SOURCES, reference("Ветклініка")]),
-        DEFAULT_VERIFICATION_POLICY,
-      ),
-    ).toBe(true);
+  });
+
+  it("requires a reference or a record from no legal form unconditionally", () => {
+    for (const entity of [NGO, FOP, INITIATIVE]) {
+      expect(
+        meetsEvidenceRequirements(entity, evidence([OPEN_SOURCES]), DEFAULT_VERIFICATION_POLICY),
+      ).toBe(true);
+    }
   });
 
   it("requires a call from no legal form unconditionally", () => {
@@ -348,16 +401,24 @@ const AT_ADDRESS: ShelterPremises = { kind: "address", address: ADDRESS };
 const FOSTER_HOMES: ShelterPremises = { kind: "foster_homes" };
 const NOT_RECORDED: ShelterPremises = { kind: "not_recorded" };
 
+/** What the queue's one click records: the form alone (owner, 2026-12-23). */
+const FORM_ONLY: readonly ShelterLegalEntity[] = [
+  { kind: "registered_ngo", legalName: null, edrpou: null, registeredAt: null },
+  { kind: "sole_proprietor", legalName: null, edrpou: null },
+  { kind: "unregistered_initiative", contactPersonName: null },
+];
+
 /**
- * The gate per form (owner, 2026-11-24, D1-D3): no form is `legal_form`; a registered form needs an
- * address (`exact_address`); an initiative needs an address or foster homes (`premises`).
+ * The verified data approval asks for (owner, 2026-12-23): a form, and nothing more of any form.
+ * Premises, names and ЄДРПОУ are written in S4 when known.
  */
-describe("approval gaps: the verified data per form", () => {
+describe("approval gaps: the verified data", () => {
   it("asks for the form alone while none is picked, whatever the premises", () => {
     for (const premises of [NOT_RECORDED, AT_ADDRESS, FOSTER_HOMES]) {
+      const shelter = { legalEntity: null, premises };
       expect(
         approvalGaps(
-          { legalEntity: null, premises },
+          shelter,
           evidence([OPEN_SOURCES_REGISTRY, EDRPOU_ITEM, VIDEO_CALL, reference("Ветклініка")]),
           DEFAULT_VERIFICATION_POLICY,
         ),
@@ -365,141 +426,76 @@ describe("approval gaps: the verified data per form", () => {
     }
   });
 
-  it("blocks an organisation without an address with exact_address, foster homes included", () => {
-    for (const entity of [NGO, FOP]) {
-      for (const premises of [NOT_RECORDED, FOSTER_HOMES]) {
+  it("asks no form for premises, names or registry details", () => {
+    for (const entity of [NGO, FOP, INITIATIVE, ...FORM_ONLY]) {
+      for (const premises of [NOT_RECORDED, AT_ADDRESS, FOSTER_HOMES]) {
+        const shelter = { legalEntity: entity, premises };
         expect(
-          approvalGaps(
-            { legalEntity: entity, premises },
-            evidence([OPEN_SOURCES_REGISTRY]),
-            DEFAULT_VERIFICATION_POLICY,
-          ),
-        ).toEqual([{ on: "verified_data", field: "exact_address" }]);
-      }
-    }
-  });
-
-  it("approves an organisation with an address, its registry entry and open sources or a call", () => {
-    for (const entity of [NGO, FOP]) {
-      for (const items of [[OPEN_SOURCES_REGISTRY], [EDRPOU_ITEM, VIDEO_CALL]]) {
-        expect(
-          approvalGaps(
-            { legalEntity: entity, premises: AT_ADDRESS },
-            evidence(items),
-            DEFAULT_VERIFICATION_POLICY,
-          ),
+          approvalGaps(shelter, evidence([OPEN_SOURCES]), DEFAULT_VERIFICATION_POLICY),
+          `${entity.kind} ${premises.kind}`,
         ).toEqual([]);
       }
     }
   });
 
-  it("blocks an initiative whose premises are not recorded with premises", () => {
-    expect(
-      approvalGaps(
-        { legalEntity: INITIATIVE, premises: NOT_RECORDED },
-        evidence([OPEN_SOURCES, reference("Ветклініка")]),
-        DEFAULT_VERIFICATION_POLICY,
-      ),
-    ).toEqual([{ on: "verified_data", field: "premises" }]);
+  it("names the form as the only verified-data gap, for every form", () => {
+    expect(verifiedDataGapOf(null)).toBe("legal_form");
+    for (const entity of [NGO, FOP, INITIATIVE, ...FORM_ONLY]) {
+      expect(verifiedDataGapOf(entity)).toBeNull();
+    }
   });
 
-  it("approves an initiative in foster homes or at an address on (a′): open sources or a call, and a reference", () => {
-    for (const premises of [FOSTER_HOMES, AT_ADDRESS]) {
-      for (const seen of [OPEN_SOURCES, VIDEO_CALL]) {
+  it("approves an organisation on open sources, or a registration and a call", () => {
+    for (const entity of [NGO, FOP]) {
+      for (const items of [[OPEN_SOURCES], [OPEN_SOURCES_REGISTRY], [EDRPOU_ITEM, VIDEO_CALL]]) {
         expect(
-          approvalGaps(
-            { legalEntity: INITIATIVE, premises },
-            evidence([seen, reference("Ветклініка")]),
-            DEFAULT_VERIFICATION_POLICY,
-          ),
+          approvalGaps({ legalEntity: entity }, evidence(items), DEFAULT_VERIFICATION_POLICY),
         ).toEqual([]);
       }
     }
   });
 
-  it("approves an initiative on open sources and an ongoing-work record, no reference (owner, 2026-11-24)", () => {
-    for (const premises of [FOSTER_HOMES, AT_ADDRESS]) {
+  it("approves an initiative on open sources, or a call with a reference or a record", () => {
+    for (const items of [
+      [OPEN_SOURCES],
+      [VIDEO_CALL, reference("Ветклініка")],
+      [VIDEO_CALL, ONGOING_WORK],
+      [OPEN_SOURCES, ONGOING_WORK],
+    ]) {
       expect(
-        approvalGaps(
-          { legalEntity: INITIATIVE, premises },
-          evidence([OPEN_SOURCES, ONGOING_WORK]),
-          DEFAULT_VERIFICATION_POLICY,
-        ),
+        approvalGaps({ legalEntity: INITIATIVE }, evidence(items), DEFAULT_VERIFICATION_POLICY),
       ).toEqual([]);
     }
   });
 
-  it("blocks an initiative on open sources alone with the reference-or-record line", () => {
-    expect(
-      approvalGaps(
-        { legalEntity: INITIATIVE, premises: AT_ADDRESS },
-        evidence([OPEN_SOURCES]),
-        DEFAULT_VERIFICATION_POLICY,
-      ),
-    ).toEqual([
-      {
-        on: "evidence",
-        rule: "any_of",
-        kinds: ["reference_contact", "ongoing_work_record"],
-        minimum: 1,
-        provided: 0,
-      },
-    ]);
-  });
-
-  it("keeps the registered forms' lines as they were: a record stands in for nothing there", () => {
+  it("pins every form's lines: open sources, or the older pair", () => {
     expect(DEFAULT_VERIFICATION_POLICY.requirementsByLegalEntity.registered_ngo).toEqual([
-      { rule: "registry_entry", minimum: 1 },
+      { rule: "any_of", kinds: ["open_sources_review", "edrpou_registration"], minimum: 1 },
       { rule: "any_of", kinds: ["site_visit", "open_sources_review"], minimum: 1 },
     ]);
     expect(DEFAULT_VERIFICATION_POLICY.requirementsByLegalEntity.sole_proprietor).toEqual(
       DEFAULT_VERIFICATION_POLICY.requirementsByLegalEntity.registered_ngo,
     );
+    expect(DEFAULT_VERIFICATION_POLICY.requirementsByLegalEntity.unregistered_initiative).toEqual([
+      { rule: "any_of", kinds: ["site_visit", "open_sources_review"], minimum: 1 },
+      {
+        rule: "any_of",
+        kinds: ["open_sources_review", "reference_contact", "ongoing_work_record"],
+        minimum: 1,
+      },
+    ]);
   });
 
-  it("blocks an initiative in foster homes without a reference on the evidence", () => {
+  it("gives a known form its evidence gaps only", () => {
     expect(
       approvalGaps(
-        { legalEntity: INITIATIVE, premises: FOSTER_HOMES },
-        evidence([OPEN_SOURCES]),
-        DEFAULT_VERIFICATION_POLICY,
-      ),
-    ).toEqual([{ on: "evidence", ...NO_REFERENCE_OR_RECORD }]);
-  });
-
-  it("follows a missing address with the evidence gaps of the known legal form", () => {
-    expect(
-      approvalGaps(
-        { legalEntity: NGO, premises: NOT_RECORDED },
+        { legalEntity: INITIATIVE },
         evidence([VIDEO_CALL]),
         DEFAULT_VERIFICATION_POLICY,
       ),
-    ).toEqual([
-      { on: "verified_data", field: "exact_address" },
-      { on: "evidence", ...REGISTRY_ENTRY_GAP },
-    ]);
-  });
-
-  it("names one gap per form and premises, the whole table", () => {
-    const rows = [NGO, FOP, INITIATIVE, null].flatMap((entity) =>
-      [NOT_RECORDED, AT_ADDRESS, FOSTER_HOMES].map(
-        (premises) =>
-          `${entity?.kind ?? "none"} ${premises.kind}: ${verifiedDataGapOf(entity, premises) ?? "-"}`,
-      ),
-    );
-    expect(rows).toEqual([
-      "registered_ngo not_recorded: exact_address",
-      "registered_ngo address: -",
-      "registered_ngo foster_homes: exact_address",
-      "sole_proprietor not_recorded: exact_address",
-      "sole_proprietor address: -",
-      "sole_proprietor foster_homes: exact_address",
-      "unregistered_initiative not_recorded: premises",
-      "unregistered_initiative address: -",
-      "unregistered_initiative foster_homes: -",
-      "none not_recorded: legal_form",
-      "none address: legal_form",
-      "none foster_homes: legal_form",
-    ]);
+    ).toEqual([{ on: "evidence", ...OPEN_SOURCES_REFERENCE_OR_RECORD_GAP }]);
+    expect(
+      approvalGaps({ legalEntity: NGO }, evidence([VIDEO_CALL]), DEFAULT_VERIFICATION_POLICY),
+    ).toEqual([{ on: "evidence", ...REGISTRATION_OR_OPEN_SOURCES_GAP }]);
   });
 });

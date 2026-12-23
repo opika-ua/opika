@@ -7,6 +7,7 @@ import { uk } from "@opika/i18n";
 import { useRef, useState } from "react";
 import { Button } from "../../../../ui/Button";
 import { Text } from "../../../../ui/Text";
+import { holderMissingTextFor, holderMissingTextOf } from "../donation-holder";
 import { DonationRemoveDialog } from "./DonationRemoveDialog";
 import { useOperatorActions } from "./operator-actions";
 import { ACTIONS, NOTICE } from "./styles";
@@ -21,6 +22,7 @@ type Notice =
   | { kind: "conflict" }
   | { kind: "remove_conflict" }
   | { kind: "link_refused"; problem: DonationUrlProblem }
+  | { kind: "legal_name_missing" }
   | { kind: "failed" };
 
 /**
@@ -33,7 +35,8 @@ type Notice =
  * The proposal itself (`donation.proposed`, the live link beside it) is the
  * read-only donation section's; this sits under it (`ShelterActionsScreen`).
  * A link a new proposal could not be (a LiqPay checkout session, say) is not
- * offered for approval, and the server refuses it too (`DONATION_LINK_REFUSED`).
+ * offered for approval, and the server refuses it too (`DONATION_LINK_REFUSED`). With no holder
+ * name on file «Схвалити» waits for it, said beside it (owner, 2026-12-23; `LEGAL_NAME_MISSING`).
  */
 export function DonationDecision() {
   const { view, phase, run } = useOperatorActions();
@@ -44,11 +47,14 @@ export function DonationDecision() {
   const pending = view.pendingDonation;
   const problem = pending === null ? null : donationUrlProblemOf(pending.link.url);
   const approvable = view.verification.status !== "suspended" && problem === null;
+  const missingName = holderMissingTextOf(view.legalEntity);
+  const hintId = `${view.id}-holder-missing`;
   const [removing, setRemoving] = useState(false);
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
   const decide = async (decision: Decision) => {
     if (busy || pending === null) return;
+    if (decision === "approve" && missingName !== null) return;
     setNotice({ kind: "none" });
     const input = { shelterId: view.id, expectedVersion: view.version };
     const liveBefore = view.donation?.url ?? null;
@@ -79,7 +85,9 @@ export function DonationDecision() {
             ? { kind: "conflict" }
             : settled.failure.kind === "donation_link_refused"
               ? { kind: "link_refused", problem: settled.failure.problem }
-              : { kind: "failed" },
+              : settled.failure.kind === "legal_name_missing"
+                ? { kind: "legal_name_missing" }
+                : { kind: "failed" },
         );
         return;
       /* v8 ignore next 4 -- exists so the compiler rejects an unhandled outcome; unreachable at runtime */
@@ -116,13 +124,19 @@ export function DonationDecision() {
         </Text>
       ) : null}
       {problem !== null ? <Text look="body">{t.donation.cannotApprove[problem]}</Text> : null}
+      {pending !== null && approvable && missingName !== null ? (
+        <Text look="body" id={hintId}>
+          {missingName}
+        </Text>
+      ) : null}
       {pending !== null ? (
         <div className={ACTIONS}>
           {/* Not offered while suspended (a reinstatement must not publish it unseen) or refused. */}
           {approvable ? (
             <Button
-              aria-disabled={busy || undefined}
+              aria-disabled={busy || missingName !== null || undefined}
               aria-busy={mine || undefined}
+              aria-describedby={missingName === null ? undefined : hintId}
               onClick={() => decide("approve")}
             >
               {t.donation.approve}
@@ -155,11 +169,15 @@ export function DonationDecision() {
                   ? t.donation.removeConflict
                   : null}
       </p>
-      {notice.kind === "failed" || notice.kind === "link_refused" ? (
+      {notice.kind === "failed" ||
+      notice.kind === "link_refused" ||
+      notice.kind === "legal_name_missing" ? (
         <p role="alert" className={NOTICE}>
           {notice.kind === "link_refused"
             ? t.donation.cannotApprove[notice.problem]
-            : t.errors.failed}
+            : notice.kind === "legal_name_missing"
+              ? holderMissingTextFor(view.legalEntity?.kind ?? null)
+              : t.errors.failed}
         </p>
       ) : null}
       {removing ? (

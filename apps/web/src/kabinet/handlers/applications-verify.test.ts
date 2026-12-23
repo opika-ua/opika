@@ -5,7 +5,6 @@ import { authUser } from "@opika/db/schema";
 import { makeCity, makeShelter, setupTestDatabase, truncateAll } from "@opika/db/test";
 import {
   type CityId,
-  type Edrpou,
   type ModeratorId,
   type Shelter,
   type ShelterAdminId,
@@ -35,9 +34,10 @@ import {
 } from "./applications-verify";
 
 /**
- * «Схвалити й підтвердити» (owner, 2026-12-22): an application to `verified` in one write, the
- * separate steps' history lines, one «verified» mail, and a decision key that makes a repeat (the
- * timer, then the tab-close beacon) write and mail nothing twice.
+ * The queue's one-click verify (owner, 2026-12-22; one click since 2026-12-23): an application to
+ * `verified` in one write, the form alone and one open-sources check, the separate steps' history
+ * lines, one «verified» mail, and a decision key that makes a repeat (the timer, then the
+ * tab-close beacon) write and mail nothing twice.
  */
 
 let db: Awaited<ReturnType<typeof setupTestDatabase>>["db"];
@@ -101,13 +101,24 @@ const raw = (strings: TemplateStringsArray, ...values: unknown[]) =>
     db as unknown as { $client: (s: TemplateStringsArray, ...v: unknown[]) => Promise<unknown> }
   ).$client(strings, ...values);
 
+/**
+ * A self-registered application as it arrives: no legal entity, no premises, the city alone.
+ * `onFile` keeps the fixture's full registered NGO at an address (an operator's S4 edit).
+ */
 async function application(
-  input: { confirmed?: boolean; withLink?: boolean } = {},
+  input: { confirmed?: boolean; withLink?: boolean; onFile?: boolean } = {},
 ): Promise<{ id: ShelterId; version: number }> {
   const appliedAt = new Date(NOW.getTime() - HOUR);
   const items = input.withLink === false ? [] : [{ kind: "public_link" as const, url: LINK }];
+  const asRegistered = input.onFile
+    ? { publicLocation: { ...makeShelter().publicLocation, cityId } }
+    : {
+        legalEntity: null,
+        premises: { kind: "not_recorded" },
+        publicLocation: { precision: "city", cityId, district: null },
+      };
   const shelter = makeShelter({
-    publicLocation: { ...makeShelter().publicLocation, cityId },
+    ...asRegistered,
     displayName: "Лапа допомоги",
     verification: { status: "application", appliedAt, evidence: { items, submittedAt: appliedAt } },
   } as never);
@@ -125,8 +136,6 @@ async function application(
   return { id: shelter.id, version: shelter.version };
 }
 
-const EDRPOU = "12345678" as Edrpou;
-
 const verifyInput = (
   app: { id: ShelterId; version: number },
   overrides: Partial<AcceptAndVerifyInput> = {},
@@ -134,108 +143,147 @@ const verifyInput = (
   shelterId: app.id,
   expectedVersion: app.version,
   idempotencyKey: randomUUID(),
-  legalEntity: {
-    kind: "registered_ngo",
-    legalName: "ГО «Лапа допомоги»",
-    edrpou: EDRPOU,
-    registeredOn: "2021-03-15",
-  },
-  street: "вул. Липова, 3",
-  openSourcesChecked: true,
+  legalForm: "registered_ngo",
   ...overrides,
 });
+
+/** The form alone, as the click records it. */
+const FORM_ONLY = {
+  registered_ngo: { kind: "registered_ngo", legalName: null, edrpou: null, registeredAt: null },
+  sole_proprietor: { kind: "sole_proprietor", legalName: null, edrpou: null },
+  unregistered_initiative: { kind: "unregistered_initiative", contactPersonName: null },
+} as const;
+
+const keyedLine = async (key: string) =>
+  (await raw`SELECT kind, entry->'event'->>'type' AS event FROM shelter_history WHERE id = ${key}`) as {
+    kind: string;
+    event: string | null;
+  }[];
 
 const historyOf = (id: ShelterId) => kabinetShelterRepo(db).historyOf(id);
 const intentsOf = (lines: readonly HistoryLine[], shelter: Shelter) =>
   planEventIntents(shelter, lines).map((intent) => intent.kind);
 
 describe("registry.applications.acceptAndVerify", () => {
-  it("ends verified with the separate steps' lines in order, one «verified» mail and no other", async () => {
-    const app = await application();
-    const before = (await shelterRepo(db).findById(app.id)) as Shelter;
-    const result = await applicationsAcceptAndVerify(
-      deps(),
-      OPERATOR,
-      POLICY,
-      verifyInput(app),
-      errors,
-    );
-    expect(result).toEqual({ kind: "decided", status: "verified" });
+  it.each(["registered_ngo", "sole_proprietor", "unregistered_initiative"] as const)(
+    "%s: verified on the form alone and one open-sources check, one «verified» mail",
+    async (legalForm) => {
+      const app = await application();
+      const before = (await shelterRepo(db).findById(app.id)) as Shelter;
+      const input = verifyInput(app, { legalForm });
+      const result = await applicationsAcceptAndVerify(deps(), OPERATOR, input, errors);
+      expect(result).toEqual({ kind: "decided", status: "verified" });
 
+      const shelter = await shelterRepo(db).findById(app.id);
+      expect(shelter?.verification.status).toBe("verified");
+      expect(shelter?.earlyListingSince).toBeNull();
+      expect(shelter?.legalEntity).toEqual(FORM_ONLY[legalForm]);
+      // The premises stay as registered: none, the city alone.
+      expect(shelter?.premises).toEqual({ kind: "not_recorded" });
+      expect(shelter?.publicLocation).toEqual(before.publicLocation);
+      expect(shelter?.verification.evidence.items.map((item) => item.kind)).toEqual([
+        "public_link",
+        "open_sources_review",
+      ]);
+      const openSources = shelter?.verification.evidence.items.find(
+        (item) => item.kind === "open_sources_review",
+      );
+      expect(openSources).toMatchObject({
+        pages: [LINK],
+        registry: null,
+        checkedAt: new Date("2026-12-22T00:00:00.000Z"),
+        checkedBy: OPERATOR,
+      });
+
+      // Newest first on read; oldest first is the order the steps ran in.
+      const history = (await historyOf(app.id)).reverse();
+      expect(
+        history.map((entry) =>
+          entry.kind === "verification" ? `verification:${entry.event.type}` : entry.kind,
+        ),
+      ).toEqual([
+        "verification:accept_application",
+        "verification:start_review",
+        "verified_data_changed",
+        "evidence_added",
+        "verification:approve",
+      ]);
+      expect(history[2]).toMatchObject({
+        change: { field: "legal_entity", previous: null, next: FORM_ONLY[legalForm] },
+      });
+      expect(history[3]).toMatchObject({
+        items: [{ kind: "open_sources_review" }],
+        statusAt: "under_review",
+      });
+      // The key is the approve line's id.
+      expect(await keyedLine(input.idempotencyKey)).toEqual([
+        { kind: "verification", event: "approve" },
+      ]);
+
+      expect(handed).toHaveLength(1);
+      expect(intentsOf(handed[0] ?? [], before)).toEqual(["approved"]);
+      expect((await funnelRepo(db).countsSince(NOW)).approved).toBe(1);
+    },
+  );
+
+  it("keeps a form already on file of the same kind, and its premises, untouched", async () => {
+    const app = await application({ onFile: true });
+    const before = (await shelterRepo(db).findById(app.id)) as Shelter;
+    await applicationsAcceptAndVerify(deps(), OPERATOR, verifyInput(app), errors);
     const shelter = await shelterRepo(db).findById(app.id);
     expect(shelter?.verification.status).toBe("verified");
-    expect(shelter?.earlyListingSince).toBeNull();
-    expect(shelter?.legalEntity).toEqual({
-      kind: "registered_ngo",
-      legalName: "ГО «Лапа допомоги»",
-      edrpou: EDRPOU,
-      registeredAt: new Date("2021-03-15T00:00:00.000Z"),
-    });
-    expect(shelter?.premises).toMatchObject({
-      kind: "address",
-      address: { line1: "вул. Липова, 3", cityId, coordinates: null },
-    });
-    expect(shelter?.verification.evidence.items.map((item) => item.kind)).toEqual([
-      "public_link",
-      "edrpou_registration",
-      "open_sources_review",
-    ]);
-    const openSources = shelter?.verification.evidence.items.find(
-      (item) => item.kind === "open_sources_review",
+    expect(shelter?.legalEntity).toEqual(before.legalEntity);
+    expect(shelter?.premises).toEqual(before.premises);
+    expect((await historyOf(app.id)).some((entry) => entry.kind === "verified_data_changed")).toBe(
+      false,
     );
-    expect(openSources).toMatchObject({
-      pages: [LINK],
-      registry: null,
-      checkedAt: new Date("2026-12-22T00:00:00.000Z"),
-      checkedBy: OPERATOR,
-    });
-
-    // Newest first on read; oldest first is the order the steps ran in.
-    const history = (await historyOf(app.id)).reverse();
-    expect(
-      history.map((entry) =>
-        entry.kind === "verification" ? `verification:${entry.event.type}` : entry.kind,
-      ),
-    ).toEqual([
-      "verification:accept_application",
-      "verification:start_review",
-      "verified_data_changed",
-      "premises_changed",
-      "evidence_added",
-      "verification:approve",
-    ]);
-    expect(history[4]).toMatchObject({
-      items: [{ kind: "edrpou_registration" }, { kind: "open_sources_review" }],
-      statusAt: "under_review",
-    });
-
-    expect(handed).toHaveLength(1);
-    expect(intentsOf(handed[0] ?? [], before)).toEqual(["approved"]);
-    expect((await funnelRepo(db).countsSince(NOW)).approved).toBe(1);
   });
 
-  it("takes a ФОП on its ЄДР entry and open sources, with no registration date", async () => {
+  it.each([
+    [
+      "a registered NGO on file, the initiative clicked",
+      { onFile: true },
+      "unregistered_initiative",
+    ],
+    ["a registered NGO on file, the ФОП clicked", { onFile: true }, "sole_proprietor"],
+  ] as const)(
+    "another form on file is CONFLICT, never replaced: %s",
+    async (_label, setup, legalForm) => {
+      const app = await application(setup);
+      const before = (await shelterRepo(db).findById(app.id)) as Shelter;
+      const input = verifyInput(app, { legalForm });
+      await expect(
+        applicationsAcceptAndVerify(deps(), OPERATOR, input, errors),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      const after = await shelterRepo(db).findById(app.id);
+      expect(after?.verification.status).toBe("application");
+      expect(after?.legalEntity).toEqual(before.legalEntity);
+      expect(after?.version).toBe(before.version);
+      expect(await historyOf(app.id)).toEqual([]);
+      expect(await keyedLine(input.idempotencyKey)).toEqual([]);
+      expect(handed).toEqual([]);
+    },
+  );
+
+  it("an initiative on file in foster homes, the initiative clicked: kept, verified", async () => {
     const app = await application();
+    const initiative = { kind: "unregistered_initiative", contactPersonName: "Олена" };
+    await raw`UPDATE shelters SET legal_entity = ${JSON.stringify(initiative)}::jsonb, premises = 'foster_homes' WHERE id = ${app.id}`;
     const result = await applicationsAcceptAndVerify(
       deps(),
       OPERATOR,
-      POLICY,
-      verifyInput(app, {
-        legalEntity: { kind: "sole_proprietor", legalName: "ФОП Коваль О. І.", edrpou: EDRPOU },
-      }),
+      verifyInput(app, { legalForm: "unregistered_initiative" }),
       errors,
     );
     expect(result).toEqual({ kind: "decided", status: "verified" });
-    expect((await shelterRepo(db).findById(app.id))?.legalEntity).toEqual({
-      kind: "sole_proprietor",
-      legalName: "ФОП Коваль О. І.",
-      edrpou: EDRPOU,
-    });
+    const after = await shelterRepo(db).findById(app.id);
+    expect(after?.legalEntity).toEqual(initiative);
+    expect(after?.premises).toEqual({ kind: "foster_homes" });
   });
 
   it("allows no early listing: the column stays NULL and no allow line is written", async () => {
     const app = await application();
-    await applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, verifyInput(app), errors);
+    await applicationsAcceptAndVerify(deps(), OPERATOR, verifyInput(app), errors);
     const [row] = await db.query.shelters.findMany({ where: (t, { eq }) => eq(t.id, app.id) });
     expect(row?.earlyListingSince).toBeNull();
     expect((await historyOf(app.id)).some((entry) => entry.kind === "early_listing_allowed")).toBe(
@@ -246,34 +294,29 @@ describe("registry.applications.acceptAndVerify", () => {
 
   it("is refused while the email is unconfirmed (D1), and writes and hands over nothing", async () => {
     const app = await application({ confirmed: false });
-    const result = await applicationsAcceptAndVerify(
-      deps(),
-      OPERATOR,
-      POLICY,
-      verifyInput(app),
-      errors,
-    );
+    const result = await applicationsAcceptAndVerify(deps(), OPERATOR, verifyInput(app), errors);
     expect(result).toEqual({ kind: "email_unconfirmed" });
     expect((await shelterRepo(db).findById(app.id))?.verification.status).toBe("application");
     expect(await historyOf(app.id)).toEqual([]);
     expect(handed).toEqual([]);
   });
 
-  it.each([
-    ["the open sources unticked", { openSourcesChecked: false }, {}],
-    ["no link on the application", {}, { withLink: false }],
-  ] as const)("%s: approvalGaps refuses it and nothing is written", async (_label, input, app) => {
-    const shelter = await application(app);
+  it("no link on the application: no check to record, so approvalGaps refuses it", async () => {
+    const shelter = await application({ withLink: false });
     const refused = await applicationsAcceptAndVerify(
       deps(),
       OPERATOR,
-      POLICY,
-      verifyInput(shelter, input),
+      verifyInput(shelter),
       errors,
     ).catch((error: unknown) => error);
     expect(refused).toMatchObject({
       code: "EVIDENCE_INSUFFICIENT",
-      data: { gaps: [{ rule: "any_of", kinds: ["site_visit", "open_sources_review"] }] },
+      data: {
+        gaps: [
+          { rule: "any_of", kinds: ["open_sources_review", "edrpou_registration"] },
+          { rule: "any_of", kinds: ["site_visit", "open_sources_review"] },
+        ],
+      },
     });
     expect((await shelterRepo(db).findById(shelter.id))?.verification.status).toBe("application");
     expect(await historyOf(shelter.id)).toEqual([]);
@@ -286,7 +329,6 @@ describe("registry.applications.acceptAndVerify", () => {
       applicationsAcceptAndVerify(
         deps(),
         OPERATOR,
-        POLICY,
         verifyInput(app, { expectedVersion: app.version + 1 }),
         errors,
       ),
@@ -299,10 +341,10 @@ describe("registry.applications.acceptAndVerify", () => {
   it("the same key twice is one decision: one set of lines, one hand-over, the same answer", async () => {
     const app = await application();
     const input = verifyInput(app);
-    const first = await applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors);
-    const second = await applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors);
+    const first = await applicationsAcceptAndVerify(deps(), OPERATOR, input, errors);
+    const second = await applicationsAcceptAndVerify(deps(), OPERATOR, input, errors);
     expect(second).toEqual(first);
-    expect(await historyOf(app.id)).toHaveLength(6);
+    expect(await historyOf(app.id)).toHaveLength(5);
     expect(handed).toHaveLength(1);
     expect((await funnelRepo(db).countsSince(NOW)).approved).toBe(1);
   });
@@ -311,29 +353,23 @@ describe("registry.applications.acceptAndVerify", () => {
     const app = await application();
     const input = verifyInput(app);
     const results = await Promise.all([
-      applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors),
-      applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors),
+      applicationsAcceptAndVerify(deps(), OPERATOR, input, errors),
+      applicationsAcceptAndVerify(deps(), OPERATOR, input, errors),
     ]);
     expect(results).toEqual([
       { kind: "decided", status: "verified" },
       { kind: "decided", status: "verified" },
     ]);
-    expect(await historyOf(app.id)).toHaveLength(6);
+    expect(await historyOf(app.id)).toHaveLength(5);
     expect(handed).toHaveLength(1);
   });
 
   it("a different decision after it answers already_decided and writes nothing", async () => {
     const app = await application();
-    await applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, verifyInput(app), errors);
-    const again = await applicationsAcceptAndVerify(
-      deps(),
-      OPERATOR,
-      POLICY,
-      verifyInput(app),
-      errors,
-    );
+    await applicationsAcceptAndVerify(deps(), OPERATOR, verifyInput(app), errors);
+    const again = await applicationsAcceptAndVerify(deps(), OPERATOR, verifyInput(app), errors);
     expect(again).toEqual({ kind: "already_decided", status: "verified" });
-    expect(await historyOf(app.id)).toHaveLength(6);
+    expect(await historyOf(app.id)).toHaveLength(5);
     expect(handed).toHaveLength(1);
   });
 
@@ -348,7 +384,7 @@ describe("registry.applications.acceptAndVerify", () => {
     );
     expect(accepted).toEqual({ kind: "decided", status: "pending" });
     await expect(
-      applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors),
+      applicationsAcceptAndVerify(deps(), OPERATOR, input, errors),
     ).rejects.toMatchObject({ code: "CONFLICT" });
     expect((await shelterRepo(db).findById(app.id))?.verification.status).toBe("pending");
     expect(await historyOf(app.id)).toHaveLength(2);
@@ -363,7 +399,7 @@ describe("registry.applications.acceptAndVerify", () => {
     await raw`INSERT INTO shelter_history (id, shelter_id, kind, at, entry)
       VALUES (${input.idempotencyKey}, ${app.id}, 'verification', ${NOW.toISOString()}::timestamptz, ${malformed}::text::jsonb)`;
     await expect(
-      applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors),
+      applicationsAcceptAndVerify(deps(), OPERATOR, input, errors),
     ).rejects.toMatchObject({ code: "CONFLICT" });
     expect((await shelterRepo(db).findById(app.id))?.verification.status).toBe("application");
     expect(handed).toEqual([]);
@@ -372,7 +408,7 @@ describe("registry.applications.acceptAndVerify", () => {
   it("a key already used on another shelter is CONFLICT, and nothing is written", async () => {
     const one = await application();
     const input = verifyInput(one);
-    await applicationsAcceptAndVerify(deps(), OPERATOR, POLICY, input, errors);
+    await applicationsAcceptAndVerify(deps(), OPERATOR, input, errors);
     const other = makeShelter({
       publicLocation: { ...makeShelter().publicLocation, cityId },
     } as never);
@@ -381,7 +417,6 @@ describe("registry.applications.acceptAndVerify", () => {
       applicationsAcceptAndVerify(
         deps(),
         OPERATOR,
-        POLICY,
         { ...input, shelterId: other.id, expectedVersion: other.version },
         errors,
       ),
@@ -465,10 +500,28 @@ describe("through the served route", () => {
       origin,
     });
 
-  const wire = (app: { id: ShelterId; version: number }) => {
-    const { legalEntity, ...rest } = verifyInput(app);
-    return { ...rest, legalEntity };
-  };
+  const wire = (app: { id: ShelterId; version: number }) => verifyInput(app);
+
+  /** Owner's review, 2026-12-23: the applicant's own link is a lead, never evidence on its own. */
+  it("S4's approve on a self-registered application holding only its public link is EVIDENCE_INSUFFICIENT", async () => {
+    // The fixture's full registered NGO on file, so the evidence is what is measured.
+    const app = await application({ onFile: true });
+    await applicationsAccept(
+      { db, now: NOW, newId: () => randomUUID(), transactionalMail: null },
+      OPERATOR,
+      { shelterId: app.id, expectedVersion: app.version, idempotencyKey: randomUUID() },
+      errors,
+    );
+    expect((await json("registry/verification/startReview", { shelterId: app.id })).status).toBe(
+      200,
+    );
+    const items = (await shelterRepo(db).findById(app.id))?.verification.evidence.items ?? [];
+    expect(items.map((item) => item.kind)).toEqual(["public_link"]);
+    const refused = await json("registry/verification/approve", { shelterId: app.id });
+    expect(refused.status).toBe(422);
+    expect(String(refused.body)).toContain("EVIDENCE_INSUFFICIENT");
+    expect((await shelterRepo(db).findById(app.id))?.verification.status).toBe("under_review");
+  });
 
   it("operator only: a shelter admin is refused and nothing moves", async () => {
     const app = await application();
@@ -489,7 +542,7 @@ describe("through the served route", () => {
     expect(sent).toEqual({ status: 200, body: { kind: "decided", status: "verified" } });
     const again = await beacon("registry/applications/acceptAndVerify", input);
     expect(again).toEqual({ status: 200, body: { kind: "decided", status: "verified" } });
-    expect(await historyOf(app.id)).toHaveLength(6);
+    expect(await historyOf(app.id)).toHaveLength(5);
     expect(handed).toHaveLength(1);
     await Promise.all(sends);
     expect(provider.sent).toEqual([]);
@@ -528,12 +581,11 @@ describe("through the served route", () => {
   });
 
   it.each([
-    [
-      "an initiative",
-      { legalEntity: { kind: "unregistered_initiative", contactPersonName: "Олена" } },
-    ],
-    ["no ЄДРПОУ", { legalEntity: { kind: "sole_proprietor", legalName: "ФОП Коваль О. І." } }],
-    ["a blank street", { street: "   " }],
+    ["an unknown form", { legalForm: "charity_fund" }],
+    ["no form", { legalForm: undefined }],
+    // #636's form fields: the input is strict, so they are refused, not dropped.
+    ["the old street field", { street: "вул. Липова, 3" }],
+    ["the old legal entity", { legalEntity: FORM_ONLY.registered_ngo }],
   ])("%s is refused by the input, and nothing is written", async (_label, override) => {
     const app = await application();
     const refused = await json("registry/applications/acceptAndVerify", {
@@ -544,8 +596,9 @@ describe("through the served route", () => {
     expect(await historyOf(app.id)).toEqual([]);
   });
 
-  const proposing = async () => {
+  const proposing = async (legalEntity?: unknown) => {
     const shelter = makeShelter({
+      ...(legalEntity === undefined ? {} : { legalEntity }),
       publicLocation: { ...makeShelter().publicLocation, cityId },
       verification: {
         status: "verified",
@@ -594,5 +647,68 @@ describe("through the served route", () => {
     expect([one.status, two.status]).toEqual([200, 200]);
     expect((await historyOf(shelter.id)).map((entry) => entry.kind)).toEqual(["donation_decided"]);
     expect(handed).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      "a registered form with no legal name",
+      FORM_ONLY.registered_ngo,
+      {
+        kind: "registered_ngo",
+        legalName: "ГО «Лапа допомоги»",
+        edrpou: "12345678",
+        registeredAt: new Date("2021-03-15T00:00:00.000Z"),
+      },
+    ],
+    [
+      "an initiative with no contact person",
+      FORM_ONLY.unregistered_initiative,
+      {
+        kind: "unregistered_initiative",
+        contactPersonName: "Олена",
+      },
+    ],
+  ] as const)(
+    "donation approve: %s is LEGAL_NAME_MISSING, then approved once it is written",
+    async (_label, formOnly, full) => {
+      const shelter = await proposing(formOnly);
+      const refused = await json("registry/donation/approve", {
+        shelterId: shelter.id,
+        expectedVersion: shelter.version,
+        idempotencyKey: randomUUID(),
+      });
+      expect(refused.status).toBe(409);
+      expect(String(refused.body)).toContain("LEGAL_NAME_MISSING");
+      expect(await historyOf(shelter.id)).toEqual([]);
+      expect((await shelterRepo(db).findById(shelter.id))?.donation).toBeNull();
+
+      const recorded = await json("registry/shelters/updateVerifiedData", {
+        shelterId: shelter.id,
+        expectedVersion: shelter.version,
+        change: { field: "legal_entity", next: full },
+      });
+      expect(recorded.status).toBe(200);
+      const after = await shelterRepo(db).findById(shelter.id);
+      const approved = await json("registry/donation/approve", {
+        shelterId: shelter.id,
+        expectedVersion: after?.version,
+        idempotencyKey: randomUUID(),
+      });
+      expect(approved.status).toBe(200);
+      expect((await shelterRepo(db).findById(shelter.id))?.donation?.url).toBe(
+        "https://send.monobank.ua/jar/abc",
+      );
+    },
+  );
+
+  it("the S4 editor stays strict: a legal entity with a null name is refused by the input", async () => {
+    const shelter = await proposing();
+    const refused = await json("registry/shelters/updateVerifiedData", {
+      shelterId: shelter.id,
+      expectedVersion: shelter.version,
+      change: { field: "legal_entity", next: FORM_ONLY.registered_ngo },
+    });
+    expect(refused.status).toBe(400);
+    expect(await historyOf(shelter.id)).toEqual([]);
   });
 });

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { ShelterLegalEntity } from "../legal-entity";
-import type { ShelterPremises } from "../premises";
 import {
   countEvidence,
   type EvidenceKind,
@@ -35,25 +34,35 @@ const CALL_OR_OPEN_SOURCES: EvidenceRequirement = {
 };
 
 /**
- * A registered form (NGO or ФОП) shows its ЄДР entry (a registration, or an open-sources check
- * with its registry part) and is seen by a person: a call or an open-sources check. An
- * unregistered group, with no entry to show, gives a call or an open-sources check and one
- * independent reference (owner, 2026-11-19, (a′)) or documented ongoing work (owner, 2026-11-24:
- * "(open sources OR a call) AND (one independent reference OR documented ongoing work)"; one
- * valid record counts, its two months are the item's own rule). No form needs the call
- * unconditionally.
- * Bank-account and further reference items stay addable but are not required (2026-11-10).
+ * Every form is verified on the operator's open-sources check alone, one click in the queue (owner,
+ * 2026-12-23), or on the older paths: a registered NGO or ФОП on its ЄДР registration and a call,
+ * an unregistered group on a call and an independent reference or documented ongoing work (owner,
+ * 2026-11-24; one valid record counts, its two months are the item's own rule). As lines that all
+ * must hold, so one check fills each: (open sources OR registration) AND (call OR open sources) for
+ * a registered form, (call OR open sources) AND (open sources OR reference OR record) for a group.
+ * No form needs the call, a reference or a record unconditionally. Bank-account and further
+ * reference items stay addable but are not required (2026-11-10). `registry_entry` stays in the
+ * rule union, unused, so stored gap data keeps its shape.
  *
  * Thresholds live here, not inside the check, so they can be tuned against the first real
  * shelters without hunting for a number inside a conditional.
  */
+const REGISTERED_FORM: readonly EvidenceRequirement[] = [
+  { rule: "any_of", kinds: ["open_sources_review", "edrpou_registration"], minimum: 1 },
+  CALL_OR_OPEN_SOURCES,
+];
+
 export const DEFAULT_VERIFICATION_POLICY: VerificationPolicy = {
   requirementsByLegalEntity: {
-    registered_ngo: [{ rule: "registry_entry", minimum: 1 }, CALL_OR_OPEN_SOURCES],
-    sole_proprietor: [{ rule: "registry_entry", minimum: 1 }, CALL_OR_OPEN_SOURCES],
+    registered_ngo: REGISTERED_FORM,
+    sole_proprietor: REGISTERED_FORM,
     unregistered_initiative: [
       CALL_OR_OPEN_SOURCES,
-      { rule: "any_of", kinds: ["reference_contact", "ongoing_work_record"], minimum: 1 },
+      {
+        rule: "any_of",
+        kinds: ["open_sources_review", "reference_contact", "ongoing_work_record"],
+        minimum: 1,
+      },
     ],
   },
 };
@@ -122,9 +131,10 @@ export const meetsEvidenceRequirements = (
 ): boolean => evidenceGaps(legalEntity, evidence, policy).length === 0;
 
 /**
- * What approval asks of the verified data before any evidence (owner, 2026-11-24, D1-D3): a form
- * picked (`legal_form`); a registered form an address (`exact_address`); an initiative an address
- * or foster homes (`premises`).
+ * What approval asks of the verified data before any evidence: a form picked (`legal_form`). Since
+ * 2026-12-23 (owner) no form needs more: name, ЄДРПОУ, contact person and premises are written in
+ * S4 when known. `exact_address` and `premises` stay in the list, unused, so stored gap data keeps
+ * its shape.
  */
 export const VERIFIED_DATA_GAPS = ["legal_form", "exact_address", "premises"] as const;
 export const VerifiedDataGapSchema = z.enum(VERIFIED_DATA_GAPS);
@@ -134,36 +144,21 @@ export type ApprovalGap =
   | { on: "verified_data"; field: VerifiedDataGap }
   | ({ on: "evidence" } & EvidenceGap);
 
-/** The one verified-data gap the form and premises leave, per form; with no form, the form. */
+/** The one verified-data gap left: with no form, the form. */
 export const verifiedDataGapOf = (
   legalEntity: ShelterLegalEntity | null,
-  premises: ShelterPremises,
-): VerifiedDataGap | null => {
-  if (legalEntity === null) return "legal_form";
-  switch (legalEntity.kind) {
-    case "registered_ngo":
-    case "sole_proprietor":
-      return premises.kind === "address" ? null : "exact_address";
-    case "unregistered_initiative":
-      return premises.kind === "not_recorded" ? "premises" : null;
-    /* v8 ignore next 4 -- exists so the compiler rejects an unhandled kind; unreachable at runtime */
-    default: {
-      const unreachable: never = legalEntity;
-      return unreachable;
-    }
-  }
-};
+): VerifiedDataGap | null => (legalEntity === null ? "legal_form" : null);
 
 /**
  * Verified data first, then evidence. Evidence requirements depend on the legal form, so with no
  * legal entity there is nothing to measure evidence against yet.
  */
 export const approvalGaps = (
-  shelter: { legalEntity: ShelterLegalEntity | null; premises: ShelterPremises },
+  shelter: { legalEntity: ShelterLegalEntity | null },
   evidence: VerificationEvidence,
   policy: VerificationPolicy,
 ): readonly ApprovalGap[] => {
-  const field = verifiedDataGapOf(shelter.legalEntity, shelter.premises);
+  const field = verifiedDataGapOf(shelter.legalEntity);
   return [
     ...(field === null ? [] : [{ on: "verified_data", field } as const]),
     ...(shelter.legalEntity === null

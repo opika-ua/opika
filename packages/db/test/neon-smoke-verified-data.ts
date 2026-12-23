@@ -121,5 +121,23 @@ export async function runVerifiedDataSmoke(db: Database): Promise<Outcome[]> {
     verifiedBare,
   );
 
+  // 0036 (owner, 2026-12-23): a verified shelter of any form may have no premises on file.
+  for (const legalEntity of [
+    { kind: "registered_ngo", legalName: null, edrpou: null, registeredAt: null },
+    { kind: "unregistered_initiative", contactPersonName: null },
+  ] as const) {
+    const formOnly = await seed(`0036 ${legalEntity.kind}`);
+    const noPremises = await outcomeOf(async () => {
+      await db.execute(
+        sql`UPDATE shelters SET verification_status = 'verified', legal_entity = ${JSON.stringify(legalEntity)}::jsonb, premises = NULL, exact_address = NULL, exact_lat = NULL, exact_lng = NULL WHERE id = ${formOnly.id}`,
+      );
+    });
+    check(
+      `0036: a verified ${legalEntity.kind} with the form alone and no premises is accepted`,
+      noPremises === "accepted",
+      noPremises,
+    );
+  }
+
   return out;
 }

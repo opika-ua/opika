@@ -322,6 +322,17 @@ export const apiErrors = {
     message: "That donation link can't be approved.",
     data: z.object({ problem: z.enum(DONATION_URL_PROBLEMS) }),
   },
+  /**
+   * Approving a donation link while the shelter has no holder name on file (owner, 2026-12-23): a
+   * registered form's legal name, an initiative's contact person (`holderNameOf`). The holder check
+   * needs a name to compare the account with; it is recorded in S4 first. One code for both forms:
+   * the screen already knows the form and says which name to record.
+   */
+  LEGAL_NAME_MISSING: {
+    status: 409,
+    message:
+      "Record the shelter's legal name or contact person before approving its donation link.",
+  },
   /** The evidence list would pass the most a shelter can hold (`data.limit`). */
   EVIDENCE_LIMIT_REACHED: {
     status: 422,
@@ -394,12 +405,12 @@ export const apiErrors = {
     data: z.object({ max: z.int().positive() }),
   },
   /**
-   * The shelter's address is on file (verified by the operator), so its city follows that address
-   * and only the operator moves it (owner, 2026-11-18). The rest of the request is refused too.
+   * The shelter's city was confirmed in its verification (owner, 2026-12-23: locked by status, not
+   * by recorded premises), so only the operator moves it. The rest of the request is refused too.
    */
   CITY_LOCKED: {
     status: 409,
-    message: "This shelter's city follows its verified address.",
+    message: "This shelter's city was confirmed in its verification.",
   },
 } as const;
 

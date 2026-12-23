@@ -255,13 +255,18 @@ function LegalCard({ view, edit }: { view: RegistryShelterView; edit: ReactNode 
           <Text>{t.create.legalKind[legal.kind]}</Text>
           <dl className="flex flex-col gap-3">
             {legal.kind === "unregistered_initiative" ? (
-              <Fact label={p.contactPerson}>{legal.contactPersonName}</Fact>
+              <Fact label={p.contactPerson}>{legal.contactPersonName ?? notFilledYet}</Fact>
             ) : (
               <>
-                <Fact label={p.legalName}>{legal.legalName}</Fact>
-                <Fact label={p.edrpou}>{groupEdrpou(legal.edrpou)}</Fact>
+                {/* Null since the one-click verify (owner, 2026-12-23): written here later. */}
+                <Fact label={p.legalName}>{legal.legalName ?? notFilledYet}</Fact>
+                <Fact label={p.edrpou}>
+                  {legal.edrpou === null ? notFilledYet : groupEdrpou(legal.edrpou)}
+                </Fact>
                 {legal.kind === "registered_ngo" ? (
-                  <Fact label={t.create.registeredAt}>{formatDate(legal.registeredAt)}</Fact>
+                  <Fact label={t.create.registeredAt}>
+                    {legal.registeredAt === null ? notFilledYet : formatDate(legal.registeredAt)}
+                  </Fact>
                 ) : null}
               </>
             )}

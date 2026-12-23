@@ -146,7 +146,7 @@ describe("0028: the database holds the self-registration facts together", () => 
     expect(await refusal(application(registrant))).toBe("shelters_registrant_user_id_unique");
   });
 
-  it("an application needs no legal entity or address; verified still does", async () => {
+  it("an application needs no legal entity or address; verified still needs the entity", async () => {
     const id = await application(null);
     await db
       .update(shelters)
