@@ -90,6 +90,24 @@ describe("withoutKabinetQuery", () => {
   });
 });
 
+describe("a custom event (the kabinet install count)", () => {
+  const ANIMAL = "/kabinet/tvaryny/0b6f2c1e-5a53-4a55-9a53-0a7f3a1f2b3c";
+  const sent = (type: string, url: string) => stripKabinetQuery({ type, url }).url;
+
+  it("names no page of the kabinet, so an animal's id never says which shelter installed", () => {
+    expect(sent("event", `https://example.org${ANIMAL}?token=abc123#top`)).toBe(
+      "https://example.org/kabinet",
+    );
+    expect(sent("event", ANIMAL)).toBe("/kabinet");
+  });
+
+  it("changes nothing for a page view, a public page's event or an unparseable URL", () => {
+    expect(sent("pageview", ANIMAL)).toBe(ANIMAL);
+    expect(sent("event", "/tvaryny?stor=3")).toBe("/tvaryny?stor=3");
+    expect(sent("event", "not a url")).toBe("not a url");
+  });
+});
+
 describe("SiteAnalytics", () => {
   it("hands both libraries the one beforeSend", () => {
     render(<SiteAnalytics />);

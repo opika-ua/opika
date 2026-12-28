@@ -29,9 +29,27 @@ export function withoutKabinetQuery(url: string): string {
 }
 
 /**
- * The one `beforeSend` both Vercel Analytics and Speed Insights are given (`SiteAnalytics`):
- * the event as it is, its URL through `withoutKabinetQuery`.
+ * A custom event's URL: any kabinet page becomes `/kabinet`. An animal's id in the path leads to one
+ * shelter, and the privacy policy says the install count carries nothing about who installed.
  */
-export function stripKabinetQuery<Event extends { url: string }>(event: Event): Event {
-  return { ...event, url: withoutKabinetQuery(event.url) };
+function withoutKabinetPage(url: string): string {
+  const relative = url.startsWith("/");
+  try {
+    const parsed = new URL(url, relative ? "http://relative.invalid" : undefined);
+    if (!isKabinetPage(parsed.pathname)) return url;
+    return relative ? KABINET_PATH : `${parsed.origin}${KABINET_PATH}`;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * The one `beforeSend` both Vercel Analytics and Speed Insights are given (`SiteAnalytics`): the
+ * event as it is, its URL through `withoutKabinetQuery`, or `withoutKabinetPage` for a custom event.
+ */
+export function stripKabinetQuery<Event extends { url: string; type?: string }>(
+  event: Event,
+): Event {
+  const clean = event.type === "event" ? withoutKabinetPage : withoutKabinetQuery;
+  return { ...event, url: clean(event.url) };
 }

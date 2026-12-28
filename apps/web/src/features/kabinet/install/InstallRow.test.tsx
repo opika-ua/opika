@@ -2,6 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MAIN_LANDMARK } from "../../../ui/landmark";
+
 const track = vi.hoisted(() => vi.fn());
 vi.mock("@vercel/analytics", () => ({ track }));
 
@@ -86,6 +88,30 @@ describe("InstallRow", () => {
       "Прокрутіть список і виберіть «На Початковий екран».",
       "Натисніть «Додати».",
     ]);
+  });
+
+  it("offers nothing inside the app itself, which iOS tells only through navigator.standalone", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE);
+    Object.defineProperty(navigator, "standalone", { value: true, configurable: true });
+    try {
+      const { InstallRow } = await fresh();
+      render(<InstallRow />);
+      expect(region()).toBeNull();
+    } finally {
+      Reflect.deleteProperty(navigator, "standalone");
+    }
+  });
+
+  it("moves focus to the page's content when the row goes with the pressed button", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE);
+    const { InstallRow } = await fresh();
+    render(
+      <main {...MAIN_LANDMARK}>
+        <InstallRow />
+      </main>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Не зараз" }));
+    expect(document.activeElement).toBe(screen.getByRole("main"));
   });
 
   it("«Не зараз» hides it for 30 days, also when storage is blocked", async () => {
