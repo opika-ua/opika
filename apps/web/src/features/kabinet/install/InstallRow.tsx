@@ -21,8 +21,9 @@ const focusContent = () => document.getElementById(MAIN_CONTENT_ID)?.focus({ pre
 
 /**
  * «Кабінет на екрані телефона»: one compact line above the shelter's list, on a phone or tablet that
- * can install the kabinet and hasn't. Android opens the browser's own dialog; Safari on iOS has none,
- * so the same button opens the three steps. The server renders nothing.
+ * hasn't installed the kabinet. Chromium on Android opens its own dialog; elsewhere the same button
+ * opens the steps. An app's built-in browser can't add an icon, so its row only says where to go.
+ * The server renders nothing.
  */
 export function InstallRow({ clock = () => new Date() }: { clock?: () => Date }) {
   const kind = useSyncExternalStore(
@@ -30,27 +31,30 @@ export function InstallRow({ clock = () => new Date() }: { clock?: () => Date })
     () => installRowKind(clock()),
     () => "hidden" as const,
   );
-  const [stepsOpen, setStepsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   if (kind === "hidden") return null;
 
   const install = async () => {
-    if (kind === "ios_steps") {
-      setStepsOpen(true);
+    if (kind !== "prompt") {
+      setHelpOpen(true);
       return;
     }
     await openInstallPrompt();
     focusContent();
   };
+  const inApp = kind === "open_in_browser";
 
   return (
     <section aria-labelledby="kabinet-install" className="flex items-center gap-1">
       <div className="min-w-0 flex-1">
         <Text look="label" id="kabinet-install">
-          {t.title}
+          {inApp ? t.openInBrowser : t.title}
         </Text>
-        <Text look="hint" className="hidden tablet:block">
-          {t.body}
-        </Text>
+        {inApp ? null : (
+          <Text look="hint" className="hidden tablet:block">
+            {t.body}
+          </Text>
+        )}
       </div>
       <Button
         variant="ghost"
@@ -62,34 +66,58 @@ export function InstallRow({ clock = () => new Date() }: { clock?: () => Date })
       >
         {t.notNow}
       </Button>
-      {/* On a phone the label takes two lines inside the 48px pill, so the title keeps to two as well. */}
-      <Button
-        variant="secondary"
-        size="compact"
-        className="w-min tablet:w-auto"
-        onClick={() => void install()}
-      >
-        {t.action}
-      </Button>
-      {kind === "ios_steps" ? (
+      {inApp ? null : (
+        // On a phone the label takes two lines inside the 48px pill, so the title keeps to two as well.
+        <Button
+          variant="secondary"
+          size="compact"
+          className="w-min tablet:w-auto"
+          onClick={() => void install()}
+        >
+          {t.action}
+        </Button>
+      )}
+      {inApp || kind === "prompt" ? null : (
         <Modal
-          open={stepsOpen}
-          onClose={() => setStepsOpen(false)}
+          open={helpOpen}
+          onClose={() => setHelpOpen(false)}
           title={t.title}
           description={t.body}
           closeLabel={t.close}
         >
-          <ol className="flex list-decimal flex-col gap-3 pl-5 text-body text-ink">
-            <li>
-              {t.iosSteps.share.before}{" "}
-              <Icon name="share" size="md" className="inline-block align-text-bottom" />
-              {t.iosSteps.share.after}
-            </li>
-            <li>{t.iosSteps.choose}</li>
-            <li>{t.iosSteps.add}</li>
-          </ol>
+          {kind === "menu_hint" ? (
+            <Text>{t.menuHint}</Text>
+          ) : (
+            <ol className="flex list-decimal flex-col gap-3 pl-5 text-body text-ink">
+              <li>{kind === "chrome_steps" ? <ChromeShareStep /> : <SafariShareStep />}</li>
+              <li>{t.iosSteps.choose}</li>
+              <li>{t.iosSteps.add}</li>
+            </ol>
+          )}
         </Modal>
-      ) : null}
+      )}
     </section>
   );
 }
+
+const SafariShareStep = () => (
+  <>
+    {t.iosSteps.share.before}{" "}
+    <Icon name="share" size="md" className="inline-block align-text-bottom" />
+    {t.iosSteps.share.after}
+  </>
+);
+
+/** Chrome's icon has no caption, so here it carries the name VoiceOver reads on Chrome's own button. */
+const ChromeShareStep = () => (
+  <>
+    {t.iosSteps.chromeShare.before}{" "}
+    <Icon
+      name="share"
+      size="md"
+      className="inline-block align-text-bottom"
+      label={t.iosSteps.chromeShare.icon}
+    />{" "}
+    {t.iosSteps.chromeShare.after}
+  </>
+);

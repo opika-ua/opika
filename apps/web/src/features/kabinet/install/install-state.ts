@@ -1,25 +1,51 @@
 /** What the install row on the shelter's list shows, decided without a browser (owner, 2026-12-28). */
 
-/** `ios_safari` alone has fixed steps to describe; other mobile browsers get the row only with a prompt. */
-export type InstallPlatform = "ios_safari" | "android" | "other";
+/**
+ * `android` is Chromium there, which offers its own prompt. `other_mobile` can add an icon from a menu
+ * whose words differ; `in_app` (Instagram, Telegram) can't add one at all.
+ */
+export type InstallPlatform =
+  | "ios_safari"
+  | "ios_chrome"
+  | "android"
+  | "other_mobile"
+  | "in_app"
+  | "desktop";
 
 export type InstallMemory =
   | { kind: "none" }
   | { kind: "dismissed"; at: Date }
   | { kind: "installed" };
 
-export type InstallRow = { kind: "hidden" } | { kind: "prompt" } | { kind: "ios_steps" };
+export type InstallRow = {
+  kind: "hidden" | "prompt" | "safari_steps" | "chrome_steps" | "menu_hint" | "open_in_browser";
+};
 
 export const INSTALL_DISMISSED_FOR_DAYS = 30;
 const DAY_MS = 86_400_000;
 
-/** iPadOS Safari calls itself a Mac; only its touch points give it away. */
-export function installPlatformOf(userAgent: string, maxTouchPoints: number): InstallPlatform {
-  if (/Android/.test(userAgent)) return "android";
+/** Instagram, Facebook and Messenger, then any Android WebView that says so. */
+const IN_APP = /Instagram|FBA[NV]|FB_IAB|; wv\)/;
+/** Safari's own string, whole: Edge, Opera and DuckDuckGo on iOS add a word to the same one. */
+const SAFARI = /\(KHTML, like Gecko\) Version\/\S+ (?:Mobile\/\S+ )?Safari\/\S+$/;
+
+export function installPlatformOf(browser: {
+  userAgent: string;
+  maxTouchPoints: number;
+  /** Telegram's browser sends Safari's or Chrome's user agent; only its object on the page tells. */
+  telegram: boolean;
+}): InstallPlatform {
+  const { userAgent, maxTouchPoints, telegram } = browser;
+  const android = /Android/.test(userAgent);
+  // iPadOS calls itself a Mac; only its touch points give it away.
   const ios =
     /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-  // In-app browsers carry no `Version/… Safari/…`; Chrome, Edge and Firefox on iOS carry no `Version/`.
-  return ios && /Version\/\S+.*Safari\//.test(userAgent) ? "ios_safari" : "other";
+  if (!android && !ios) return "desktop";
+  // An iOS web view without a name of its own sends no `Safari/`.
+  if (telegram || IN_APP.test(userAgent) || (ios && !/Safari\//.test(userAgent))) return "in_app";
+  if (android) return /Chrome\//.test(userAgent) ? "android" : "other_mobile";
+  if (/CriOS\//.test(userAgent)) return "ios_chrome";
+  return SAFARI.test(userAgent) ? "ios_safari" : "other_mobile";
 }
 
 export function installRowOf(input: {
@@ -32,10 +58,17 @@ export function installRowOf(input: {
   if (input.standalone || isQuiet(input.memory, input.now)) return { kind: "hidden" };
   switch (input.platform) {
     case "ios_safari":
-      return { kind: "ios_steps" };
+      return { kind: "safari_steps" };
+    case "ios_chrome":
+      return { kind: "chrome_steps" };
     case "android":
+      // No prompt can also mean the kabinet is installed already.
       return input.promptReady ? { kind: "prompt" } : { kind: "hidden" };
-    case "other":
+    case "other_mobile":
+      return { kind: "menu_hint" };
+    case "in_app":
+      return { kind: "open_in_browser" };
+    case "desktop":
       return { kind: "hidden" };
     /* v8 ignore next 4 -- exists so the compiler rejects an unhandled platform; unreachable at runtime */
     default: {

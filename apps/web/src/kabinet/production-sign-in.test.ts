@@ -266,8 +266,9 @@ const KABINET_STRINGS_PER_GROUP: Readonly<Record<string, number>> = {
 
   signInCard: 1,
 
-  // The install row, its iOS steps and the app's two names (owner-approved 2026-12-28).
-  install: 11,
+  // The install row, its steps per browser and the app's two names (owner-approved 2026-12-28).
+  install: 16,
+
   inviteLanding: 4,
 
   registry: 1,
