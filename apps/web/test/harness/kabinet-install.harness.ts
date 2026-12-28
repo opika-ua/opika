@@ -86,7 +86,7 @@ test.describe("installing the kabinet", () => {
   const openList = async (
     browser: Browser,
     device: Parameters<Browser["newContext"]>[0],
-    { standalone = false } = {},
+    { standalone = false, telegram = false } = {},
   ): Promise<{ page: Page; context: BrowserContext }> => {
     if (server === undefined || session === undefined) throw new Error("not signed in");
     const context = await browser.newContext({
@@ -107,6 +107,9 @@ test.describe("installing the kabinet", () => {
         );
       });
     });
+    if (telegram) {
+      await context.addInitScript(() => Object.assign(window, { TelegramWebviewProxy: {} }));
+    }
     if (standalone) {
       // Chromium's media emulation has no display-mode, so the one query is answered here.
       await context.addInitScript(() => {
@@ -180,6 +183,27 @@ test.describe("installing the kabinet", () => {
     await row(page).getByRole("button", { name: "Додати іконку" }).click();
     await expect(page.getByRole("dialog").getByText("«На Початковий екран»")).toBeVisible();
     await context.close();
+  });
+
+  test("Chrome on iPhone gets its own step, Telegram's browser only the way out", async ({
+    browser,
+  }) => {
+    const chrome = await openList(browser, {
+      ...IPHONE,
+      userAgent: IPHONE.userAgent.replace(/Version\/\S+/, "CriOS/160.0.0.0"),
+    });
+    await row(chrome.page).getByRole("button", { name: "Додати іконку" }).click();
+    await expect(
+      chrome.page.getByRole("dialog").getByRole("img", { name: "Надіслати…" }),
+    ).toBeVisible();
+    await chrome.context.close();
+
+    const telegram = await openList(browser, IPHONE, { telegram: true });
+    const wayOut = telegram.page.getByRole("region", {
+      name: "Щоб додати іконку, відкрийте цю сторінку в браузері",
+    });
+    await expect(wayOut.getByRole("button")).toHaveText(["Не зараз"]);
+    await telegram.context.close();
   });
 
   test("nothing in the installed app, nor on a desktop", async ({ browser }) => {

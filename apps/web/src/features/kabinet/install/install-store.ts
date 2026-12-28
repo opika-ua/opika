@@ -56,7 +56,11 @@ const isStandalone = () =>
 /** A plain string, so `useSyncExternalStore` can compare snapshots. */
 export function installRowKind(now: Date): InstallRow["kind"] {
   return installRowOf({
-    platform: installPlatformOf(navigator.userAgent, navigator.maxTouchPoints),
+    platform: installPlatformOf({
+      userAgent: navigator.userAgent,
+      maxTouchPoints: navigator.maxTouchPoints,
+      telegram: "TelegramWebviewProxy" in window,
+    }),
     standalone: isStandalone(),
     promptReady: offered !== null,
     memory: readMemory(now),

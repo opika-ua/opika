@@ -1387,10 +1387,17 @@ export const en = {
       action: "Add icon",
       notNow: "Not now",
       close: "Close",
+      menuHint: "Open the browser's menu and choose “Add to Home Screen” or a similar item.",
+      openInBrowser: "To add an icon, open this page in a browser",
       iosSteps: {
         share: {
           before: "Tap “Share”",
           after: ". If you can't see it, tap “…” first.",
+        },
+        chromeShare: {
+          before: "Tap",
+          icon: "Share…",
+          after: "next to the address bar.",
         },
         choose: "Scroll the list and choose “Add to Home Screen”.",
         add: "Tap “Add”.",

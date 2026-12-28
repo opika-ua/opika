@@ -1396,12 +1396,23 @@ export const uk = {
       action: "Додати іконку",
       notNow: "Не зараз",
       close: "Закрити",
-      /** Safari on iOS; the names in «» are iOS's own (Apple's Ukrainian iPhone guide). */
+      /** Firefox, Edge and the rest: the menus differ, so no exact button (owner, 2026-12-28). */
+      menuHint:
+        "Відкрийте меню браузера й виберіть «На Початковий екран», «Додати на головний екран» або схожий пункт.",
+      /** Instagram, Facebook and Telegram's own browsers, in place of the title; no button. */
+      openInBrowser: "Щоб додати іконку, відкрийте цю сторінку в браузері",
+      /** iOS; the names in «» are iOS's own (Apple's Ukrainian iPhone guide). */
       iosSteps: {
         /** The share icon stands between the two parts. */
         share: {
           before: "Натисніть «Поширити»",
           after: ". Якщо її не видно, спершу натисніть «…».",
+        },
+        /** Chrome shows the icon without a caption; `icon` is what VoiceOver reads on it there. */
+        chromeShare: {
+          before: "Натисніть",
+          icon: "Надіслати…",
+          after: "біля адресного рядка.",
         },
         choose: "Прокрутіть список і виберіть «На Початковий екран».",
         add: "Натисніть «Додати».",
