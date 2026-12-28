@@ -5,6 +5,7 @@ import { Panel } from "../../../ui/Panel";
 import { Text } from "../../../ui/Text";
 import { ApplicationBanners } from "../application/ApplicationBanners";
 import { applicationBannersOf } from "../application/application-banners";
+import { InstallRow } from "../install/InstallRow";
 import { KabinetNav } from "../KabinetNav";
 import { ShelterShell } from "../ShelterShell";
 import { VerificationDecision } from "../VerificationDecision";
@@ -62,6 +63,8 @@ export function AnimalListScreen({
         first={page.first}
         viewer={page.viewer}
         editing={page.editing}
+        // The operator's support view is on the operator's own device: nothing to install there.
+        aboveCards={support ? null : <InstallRow />}
         attention={
           <>
             <VerificationDecision

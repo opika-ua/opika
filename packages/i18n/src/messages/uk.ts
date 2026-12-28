@@ -1385,6 +1385,28 @@ export const uk = {
         dateTooOld: "Ця дата надто давня – понад {years} тому.",
       },
     },
+    /** The kabinet as an app on a phone, and the row that offers it (owner-approved 2026-12-28). */
+    install: {
+      /** Under the icon: a phone cuts anything past about 12 characters. */
+      appName: "Кабінет",
+      /** The full name, through `titled()`. */
+      appTitle: "Кабінет притулку",
+      title: "Кабінет на екрані телефона",
+      body: "Додайте іконку – і кабінет відкриватиметься одним дотиком.",
+      action: "Додати іконку",
+      notNow: "Не зараз",
+      close: "Закрити",
+      /** Safari on iOS; the names in «» are iOS's own (Apple's Ukrainian iPhone guide). */
+      iosSteps: {
+        /** The share icon stands between the two parts. */
+        share: {
+          before: "Натисніть «Поширити»",
+          after: ". Якщо її не видно, спершу натисніть «…».",
+        },
+        choose: "Прокрутіть список і виберіть «На Початковий екран».",
+        add: "Натисніть «Додати».",
+      },
+    },
     /**
      * K2 · the animal list at `/kabinet/tvaryny` (`docs/k2-copy-sheet.md`):
      * Oleksii's final Ukrainian (`k2-copy-uk.md`, 2026-10-18), verbatim, U+02BC
@@ -2550,7 +2572,7 @@ export const uk = {
    */
   privacy: {
     title: "Політика конфіденційності",
-    /** `{date}`: `PRIVACY_POLICY_UPDATED`, formatted by `Intl` («20 листопада 2026 р.»). */
+    /** `{date}`: `PRIVACY_POLICY_UPDATED`, formatted by `Intl` («28 грудня 2026 р.»). */
     updated: "Оновлено {date}.",
     intro:
       "{site} робить одна людина – я, Олексій Колотенко. Я вирішую, які дані збирає сайт і навіщо, тож відповідаю за них саме я. Тут простими словами: що сайт знає про вас, навіщо, скільки це зберігається, хто це бачить і як це видалити. Питання й запити – на {email}.",
@@ -2569,8 +2591,8 @@ export const uk = {
         "Список збережених тварин зберігається лише в цьому браузері. Щоб показати його актуальним, сайт запитує дані про цих тварин без кукі й не зберігає, яких саме.",
       limits:
         "Щоб захистити сайт від зловживань, він рахує запити з кожної IP-адреси. Сама адреса при цьому не зберігається – лише її незворотний цифровий відбиток, який зникає сам, щонайдовше за 2 доби.",
-      /** `about.analytics` (also on /pro), then the Vercel Analytics sentence (verified 2026-11-20). */
-      stats: `${ukPublic.about.analytics} Для цього я використовую Vercel Analytics, який не ставить кукі.`,
+      /** `about.analytics` (also on /pro), the install count (owner, 2026-12-28), then Vercel Analytics (verified 2026-11-20). */
+      stats: `${ukPublic.about.analytics} Також рахую, скільки разів кабінет притулку встановили як застосунок, – без даних про те, хто це зробив. Для цього я використовую Vercel Analytics, який не ставить кукі.`,
       /** H5, his sentence (2026-11-01); what the code sends is pinned by `apps/web/src/observability`. */
       errors:
         "Якщо на сайті стається збій, до сервісу відстеження помилок Sentry (сервери в ЄС) надсилається лише технічний опис: тип помилки, місце в коді, адреса сторінки без параметрів, браузер і система. Контакти, пошта, номери телефонів, вміст форм і кукі туди не потрапляють, а IP-адреси не зберігаються. Якщо фото не вдалося обробити – ще тип файлу, його розмір і розміри в пікселях. Саме фото, його назву й дані про місце зйомки я не отримую.",

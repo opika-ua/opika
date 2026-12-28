@@ -1,6 +1,9 @@
+import { uk } from "@opika/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { INSTALL_CAPTURE_SCRIPT } from "../../features/kabinet/install/capture-script";
+import { InstallListener } from "../../features/kabinet/install/InstallListener";
 import { kabinetAuthAvailability } from "../../kabinet/auth-route";
 
 /**
@@ -21,6 +24,10 @@ import { kabinetAuthAvailability } from "../../kabinet/auth-route";
  */
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
+  // Its own installable app, opening at the kabinet and not the gallery (`kabinet.webmanifest`).
+  manifest: "/kabinet.webmanifest",
+  // The label iOS puts under the icon.
+  appleWebApp: { title: uk.kabinet.install.appName },
 };
 
 /** The availability is read per request: it depends on runtime env, never on the build. */
@@ -28,5 +35,11 @@ export const dynamic = "force-dynamic";
 
 export default function KabinetLayout({ children }: { children: ReactNode }) {
   if (kabinetAuthAvailability(process.env).kind === "unavailable") notFound();
-  return <div className="min-h-dvh bg-page">{children}</div>;
+  return (
+    <div className="min-h-dvh bg-page">
+      <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
+      <InstallListener />
+      {children}
+    </div>
+  );
 }

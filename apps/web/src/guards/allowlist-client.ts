@@ -73,6 +73,9 @@ export const CLIENT_FILES: Readonly<Record<string, string>> = {
     "card menus, dialogs, toasts, browser-client mutations",
   "features/kabinet/animal-list/AnimalManageCard.tsx":
     "the card's status and ⋯ menus (kit Menu, controlled)",
+  "features/kabinet/install/InstallRow.tsx":
+    "browser-only install state (prompt event, display mode, localStorage) and the steps dialog",
+  "features/kabinet/install/InstallListener.tsx": "appinstalled listener and its analytics event",
   "features/kabinet/animal-list/ListDialogs.tsx": "three confirm dialogs with local state",
   "features/kabinet/operator/HistoryList.tsx":
     'SERVER CANDIDATE (server list + small load-more island): "load more" through the browser client',
