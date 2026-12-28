@@ -13,7 +13,7 @@ import { Text } from "../../ui/Text";
 import { TextLink } from "../../ui/TextLink";
 
 /** The date the policy last changed: move it with every material edit (`privacy.changes`). */
-export const PRIVACY_POLICY_UPDATED = new Date(Date.UTC(2026, 10, 20));
+export const PRIVACY_POLICY_UPDATED = new Date(Date.UTC(2026, 11, 28));
 
 export const metadata: Metadata = {
   ...PRIVACY_SEO,

@@ -71,6 +71,25 @@ const renderScreen = (
     />,
   );
 
+describe("the install row", () => {
+  it("is offered to the shelter's own admin, never in the operator's support view", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+    );
+    const shelter = shelterIn(
+      { status: "verified", since: AT } as unknown as KabinetShelterView["verification"],
+      { kind: "none" } as unknown as KabinetShelterView["earlyListing"],
+    );
+    const row = () => screen.queryByRole("region", { name: "Кабінет на екрані телефона" });
+    const admin = renderScreen(shelter, "admin");
+    expect(row()).not.toBeNull();
+    admin.unmount();
+    renderScreen(shelter, "support");
+    expect(row()).toBeNull();
+    vi.restoreAllMocks();
+  });
+});
+
 describe("the kabinet banner while cards are shown before verification", () => {
   it("says «на перевірці» exactly once on the page: the dated banner, not the note or the list line", () => {
     renderScreen(

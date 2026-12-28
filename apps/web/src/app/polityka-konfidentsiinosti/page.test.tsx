@@ -28,7 +28,7 @@ describe("the privacy policy page", () => {
   it("names the controller and the date it was updated", () => {
     render(renderPrivacyPage(false));
     expect(screen.getByText(/^Opika робить одна людина – я, Олексій Колотенко\./)).toBeTruthy();
-    expect(screen.getByText("Оновлено 20 листопада 2026 р.")).toBeTruthy();
+    expect(screen.getByText("Оновлено 28 грудня 2026 р.")).toBeTruthy();
   });
 
   it("says the opened-contact records are deleted after 90 days", () => {

@@ -149,6 +149,8 @@ type AnimalListProps = {
   clock?: () => Date;
   /** Server-rendered notices that govern everything below (rejected, suspended, pending), shown under the title. */
   attention?: ReactNode;
+  /** One line right above the cards (or the empty state), below everything that needs attention. */
+  aboveCards?: ReactNode;
 };
 
 /** The list inside the kit's toast region (the confirm and reserve/release undos, «Посилання скопійовано.»). */
@@ -168,6 +170,7 @@ function AnimalListBody({
   client = kabinetAnimalListBrowserClient,
   clock = () => new Date(),
   attention = null,
+  aboveCards = null,
 }: AnimalListProps) {
   const toast = useToast();
   const editable = editing.kind === "open" && viewer === "admin";
@@ -723,21 +726,24 @@ function AnimalListBody({
       ) : null}
 
       {total === 0 && !stale ? (
-        <EmptyState
-          inset="none"
-          title={t.empty.title}
-          {...(shown ? { body: t.empty.body } : {})}
-          action={
-            editable ? (
-              <>
-                <LinkButton href={NEW_ANIMAL_PATH} prefetch={false}>
-                  {t.empty.add}
-                </LinkButton>
-                <Text look="hint">{t.empty.caption}</Text>
-              </>
-            ) : undefined
-          }
-        />
+        <>
+          {aboveCards}
+          <EmptyState
+            inset="none"
+            title={t.empty.title}
+            {...(shown ? { body: t.empty.body } : {})}
+            action={
+              editable ? (
+                <>
+                  <LinkButton href={NEW_ANIMAL_PATH} prefetch={false}>
+                    {t.empty.add}
+                  </LinkButton>
+                  <Text look="hint">{t.empty.caption}</Text>
+                </>
+              ) : undefined
+            }
+          />
+        </>
       ) : (
         <>
           {/* For the shelter's own admins only, and not beside the stale strip, which says the same (owner, 2026-11-18). */}
@@ -768,6 +774,8 @@ function AnimalListBody({
               <div className="flex">{staleButton}</div>
             )
           ) : null}
+
+          {aboveCards}
 
           <FilterTabs
             label={t.filter.label}

@@ -1379,6 +1379,23 @@ export const en = {
         dateTooOld: "That date is too far back: more than {years} ago.",
       },
     },
+    install: {
+      appName: "Dashboard",
+      appTitle: "Shelter dashboard",
+      title: "The dashboard on your phone's screen",
+      body: "Add an icon, and the dashboard opens with one tap.",
+      action: "Add icon",
+      notNow: "Not now",
+      close: "Close",
+      iosSteps: {
+        share: {
+          before: "Tap “Share”",
+          after: ". If you can't see it, tap “…” first.",
+        },
+        choose: "Scroll the list and choose “Add to Home Screen”.",
+        add: "Tap “Add”.",
+      },
+    },
     animalList: {
       pageTitle: "Animals",
       title: "Animals",
@@ -2240,7 +2257,7 @@ export const en = {
       limits:
         "To protect the site from abuse, it counts requests from each IP address. The address itself is not stored – only an irreversible fingerprint of it, which disappears on its own within 2 days at most.",
       stats:
-        "The site collects basic visit statistics – how many people visit and how fast the pages load – with no advertising. For this I use Vercel Analytics, which sets no cookie.",
+        "The site collects basic visit statistics – how many people visit and how fast the pages load – with no advertising. I also count how many times the shelter dashboard was installed as an app, with no data about who did it. For this I use Vercel Analytics, which sets no cookie.",
       errors:
         "If something breaks on the site, only a technical description is sent to the error-tracking service Sentry (servers in the EU): the error type, the place in the code, the page address without parameters, the browser and the operating system. Contacts, email addresses, phone numbers, form contents and cookies are never sent there, and IP addresses are not stored. If a photo can't be processed, also the file type, its size and its dimensions in pixels. I never receive the photo itself, its name or its location data.",
     },

@@ -4,6 +4,7 @@ import { getScriptNonceFromHeader } from "next/dist/server/app-render/get-script
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sentOn } from "../test/next-headers";
 import { SAVED_PREPAINT_SCRIPT } from "./features/chrome/saved-prepaint";
+import { INSTALL_CAPTURE_SCRIPT } from "./features/kabinet/install/capture-script";
 import { STRIP_TOKEN_FROM_ADDRESS_BAR } from "./kabinet/strip-token-script";
 import { securityReportUrlOf } from "./observability/dsn";
 import {
@@ -122,7 +123,7 @@ describe("kabinetContentSecurityPolicy", () => {
 
   // Hashes the same constants the code does, so it passes by construction; the drift guard is
   // `kabinet-csp.harness.ts`, which checks every served inline script body against the policy.
-  it("lets scripts in by the nonce, two inline scripts' hashes and strict-dynamic only", () => {
+  it("lets scripts in by the nonce, three inline scripts' hashes and strict-dynamic only", () => {
     const sha256 = (script: string) =>
       `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
     expect(kabinet(false).get("script-src")).toEqual([
@@ -130,6 +131,7 @@ describe("kabinetContentSecurityPolicy", () => {
       `'nonce-${NONCE}'`,
       "'strict-dynamic'",
       sha256(SAVED_PREPAINT_SCRIPT),
+      sha256(INSTALL_CAPTURE_SCRIPT),
       sha256(STRIP_TOKEN_FROM_ADDRESS_BAR),
     ]);
   });

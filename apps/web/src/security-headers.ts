@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { SAVED_PREPAINT_SCRIPT } from "./features/chrome/saved-prepaint";
+import { INSTALL_CAPTURE_SCRIPT } from "./features/kabinet/install/capture-script";
 import { STRIP_TOKEN_FROM_ADDRESS_BAR } from "./kabinet/strip-token-script";
 import { securityReportUrlOf } from "./observability/dsn";
 
@@ -173,11 +174,12 @@ const scriptHashSource = (script: string): string =>
   `'sha256-${createHash("sha256").update(script, "utf8").digest("base64")}'`;
 
 /**
- * The inline scripts a kabinet response carries without a nonce: the root layout's pre-paint one, and
- * the token strip on the email-link pages, which are route handlers writing their own HTML.
+ * The inline scripts a kabinet response carries without a nonce: the root layout's pre-paint one, the
+ * kabinet layout's install-prompt capture, and the token strip on the email-link pages, which are route handlers writing their own HTML.
  */
 const KABINET_INLINE_SCRIPT_HASHES: readonly string[] = [
   scriptHashSource(SAVED_PREPAINT_SCRIPT),
+  scriptHashSource(INSTALL_CAPTURE_SCRIPT),
   scriptHashSource(STRIP_TOKEN_FROM_ADDRESS_BAR),
 ];
 

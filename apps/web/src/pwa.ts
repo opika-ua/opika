@@ -1,3 +1,4 @@
+import type { MetadataRoute } from "next";
 import { SITE_TITLE, titled, WORDMARK } from "./brand";
 import { PAGE_COLOR_RGB } from "./pwa-colors";
 
@@ -20,3 +21,18 @@ export const PWA_ICONS = [
 ] as const;
 
 export const PWA_NAMES = { name: titled(SITE_TITLE), shortName: WORDMARK } as const;
+
+type AppIdentity = Required<
+  Pick<MetadataRoute.Manifest, "name" | "short_name" | "start_url" | "scope">
+> &
+  Pick<MetadataRoute.Manifest, "id">;
+
+/** What the public app and the kabinet's share: the same icons, colours and standalone window. */
+export const webManifest = (app: AppIdentity): MetadataRoute.Manifest => ({
+  ...app,
+  display: "standalone",
+  lang: "uk",
+  theme_color: PAGE_COLOR,
+  background_color: PAGE_COLOR,
+  icons: PWA_ICONS.map((icon) => ({ ...icon })),
+});

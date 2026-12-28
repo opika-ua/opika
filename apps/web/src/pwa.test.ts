@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { GET as kabinetManifest } from "./app/kabinet.webmanifest/route";
 import manifest from "./app/manifest";
 import { PAGE_COLOR, PWA_ICONS } from "./pwa";
 
@@ -39,6 +40,21 @@ describe("web app manifest", () => {
       const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
       expect(`${w}x${h}`).toBe(icon.sizes);
     }
+  });
+
+  it("the kabinet's is another app: its own id, start and scope, the same icons and colours", async () => {
+    const kabinet = await kabinetManifest().json();
+    expect(kabinet).toEqual({
+      ...m,
+      id: "/kabinet",
+      name: "Кабінет притулку – Opika",
+      short_name: "Кабінет",
+      start_url: "/kabinet",
+      scope: "/kabinet",
+    });
+    expect(kabinet.short_name.length).toBeLessThanOrEqual(12);
+    // Without an `id` the public app's is its `start_url`, "/": the two never collide.
+    expect(m.id).toBeUndefined();
   });
 
   it("has a favicon.ico holding 16, 32 and 48px PNG images, as a file convention", () => {
